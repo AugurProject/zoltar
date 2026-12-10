@@ -7,9 +7,7 @@ import { createStatoblastInitCodes } from '@zoltar/statoblast-shared/deployment/
 import { mapSecurityPoolModules, SECURITY_POOL_MODULE_IDS, type SecurityPoolModuleId } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
 import { statoblast_Multicall3_Multicall3 } from '@zoltar/ui-core-shared/contractArtifact.js'
 import {
-	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 	statoblast_QuestionForker_QuestionForker,
-	statoblast_SecurityPool_SecurityPool,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
 	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate,
 	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate,
@@ -51,13 +49,11 @@ const SECURITY_POOL_MODULES: Readonly<Record<SecurityPoolModuleId, { artifact: M
 
 const statoblastInitCodes = createStatoblastInitCodes(
 	{
-		escalationGameDepositDelegate: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
 		escalationGameFactory: statoblast_factories_EscalationGameFactory_EscalationGameFactory,
 		multicall3: statoblast_Multicall3_Multicall3,
 		openOracle: statoblast_openOracle_OpenOracle_OpenOracle,
 		sharedPoolPriceFeed: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
 		securityPoolFactory: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
-		securityPool: statoblast_SecurityPool_SecurityPool,
 		questionForker: statoblast_QuestionForker_QuestionForker,
 		securityPoolModules: mapSecurityPoolModules(id => SECURITY_POOL_MODULES[id].artifact),
 		shareTokenFactory: statoblast_factories_ShareTokenFactory_ShareTokenFactory,
@@ -65,14 +61,14 @@ const statoblastInitCodes = createStatoblastInitCodes(
 	{ proxyDeployerAddress: PROXY_DEPLOYER_ADDRESS, zeroSalt: ZERO_SALT },
 )
 
-const { getEscalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getSecurityPoolModuleByteCode, getShareTokenFactoryByteCode } = statoblastInitCodes
+const { escalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getSecurityPoolModuleByteCode, getShareTokenFactoryByteCode } = statoblastInitCodes
 
-export { getEscalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getShareTokenFactoryByteCode }
+export { escalationGameFactoryByteCode, getSharedPoolPriceFeedImplementationByteCode, getSecurityPoolFactoryByteCode, getQuestionForkerByteCode, getShareTokenFactoryByteCode }
 
-/** The linked creation code the canonical factory pins by hash and deploys for every security pool. */
-export const getSecurityPoolCreationCode = statoblastInitCodes.getSecurityPoolCreationCode
-
-export const getSecurityPoolRuntimeCode = (): Hex => `0x${statoblast_SecurityPool_SecurityPool.evm.deployedBytecode.object}`
+/** The security pool implementation, the second contract the canonical factory's constructor creates. */
+export function getSecurityPoolImplementationAddress(profile: NetworkProfile = getRuntimeNetworkProfile()): Address {
+	return getCreateAddress({ from: getInfraContractAddresses(profile).securityPoolFactory, nonce: 2n })
+}
 
 export function getInfraContractAddresses(profile: NetworkProfile = getRuntimeNetworkProfile()) {
 	const zoltarAddresses = getZoltarContractAddresses(profile)
@@ -93,26 +89,27 @@ export function getInfraStepConstructorArguments(profile: NetworkProfile = getRu
 		sharedPoolPriceFeedImplementation: constructorArgumentsFromInitCode(getSharedPoolPriceFeedImplementationByteCode(profile.wethAddress, addresses.openOracle), statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.evm.bytecode.object),
 		...mapSecurityPoolModules(id => constructorArgumentsFromInitCode(getSecurityPoolModuleByteCode(id), SECURITY_POOL_MODULES[id].artifact.evm.bytecode.object)),
 		questionForker: constructorArgumentsFromInitCode(getQuestionForkerByteCode(addresses.zoltar), statoblast_QuestionForker_QuestionForker.evm.bytecode.object),
-		escalationGameDepositDelegate: '',
-		escalationGameFactory: constructorArgumentsFromInitCode(getEscalationGameFactoryByteCode(addresses.escalationGameDepositDelegate), statoblast_factories_EscalationGameFactory_EscalationGameFactory.evm.bytecode.object),
+		escalationGameFactory: '',
 		securityPoolFactory: constructorArgumentsFromInitCode(getSecurityPoolFactoryByteCode(addresses), statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.evm.bytecode.object),
 	}
 }
 
 type BootstrapDescendantAddresses = {
 	[id: string]: Address
-	securityPoolSettlementWriter: Address
+	escalationGameImplementation: Address
 	questionLedgerImplementation: Address
+	securityPoolImplementation: Address
+	securityPoolSettlementWriter: Address
 	sharedPoolReportCallback: Address
 }
 
 export function getBootstrapDescendantAddresses(profile: NetworkProfile = getRuntimeNetworkProfile()): BootstrapDescendantAddresses {
 	const infrastructure = getInfraContractAddresses(profile)
 	return {
-		escalationGameCreationCodePartOne: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }),
-		escalationGameCreationCodePartTwo: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 2n }),
-		// The security pool factory constructor creates only the question ledger implementation.
+		// Each factory constructor creates the implementations its clones forward to.
+		escalationGameImplementation: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }),
 		questionLedgerImplementation: getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }),
+		securityPoolImplementation: getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 2n }),
 		securityPoolSettlementWriter: getCreateAddress({ from: infrastructure.securityPoolSettlementBookImplementation, nonce: 1n }),
 		// The shared price feed implementation constructor creates only the report settlement relay.
 		sharedPoolReportCallback: getCreateAddress({ from: infrastructure.sharedPoolPriceFeedImplementation, nonce: 1n }),

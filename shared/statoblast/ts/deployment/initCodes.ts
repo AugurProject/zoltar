@@ -1,4 +1,4 @@
-import { concatHex, encodeAbiParameters, encodeDeployData, keccak256, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { concatHex, encodeAbiParameters, encodeDeployData, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
 	ORACLE_DISPUTE_DELAY,
 	ORACLE_ESCALATION_HALT_MULTIPLIER_BPS,
@@ -29,13 +29,11 @@ type ContractArtifact = BytecodeArtifact & Readonly<{ abi: Abi }>
 
 /** Compiled artifacts for the proxy-deployed statoblast infrastructure; callers supply them from their own artifact module. */
 type StatoblastInfrastructureArtifacts = {
-	escalationGameDepositDelegate: BytecodeArtifact
-	escalationGameFactory: ContractArtifact
+	escalationGameFactory: BytecodeArtifact
 	multicall3: BytecodeArtifact
 	openOracle: BytecodeArtifact
 	sharedPoolPriceFeed: BytecodeArtifact
 	securityPoolFactory: ContractArtifact
-	securityPool: BytecodeArtifact
 	questionForker: ContractArtifact
 	securityPoolModules: Readonly<Record<SecurityPoolModuleId, BytecodeArtifact>>
 	shareTokenFactory: ContractArtifact
@@ -61,14 +59,12 @@ const bytecodeOf = (artifact: BytecodeArtifact): Hex => `0x${artifact.evm.byteco
 /** Init-code builders for the statoblast infrastructure, deployed through the CREATE2 proxy deployer. */
 export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArtifacts, { proxyDeployerAddress, zeroSalt }: { proxyDeployerAddress: Address; zeroSalt: Hex }) {
 	const getShareTokenFactoryByteCode = (zoltar: Address) => encodeDeployData({ abi: artifacts.shareTokenFactory.abi, bytecode: bytecodeOf(artifacts.shareTokenFactory), args: [zoltar] })
-	const getEscalationGameFactoryByteCode = (depositDelegate: Address) => encodeDeployData({ abi: artifacts.escalationGameFactory.abi, bytecode: bytecodeOf(artifacts.escalationGameFactory), args: [depositDelegate] })
+	const escalationGameFactoryByteCode = bytecodeOf(artifacts.escalationGameFactory)
 	/** Init code of the one shared price feed implementation every security pool feed clones. */
 	const getSharedPoolPriceFeedImplementationByteCode = (weth: Address, openOracle: Address) => concatHex([bytecodeOf(artifacts.sharedPoolPriceFeed), encodeSharedPoolPriceFeedArguments(weth, openOracle)])
 	const getQuestionForkerByteCode = (zoltar: Address) => encodeDeployData({ abi: artifacts.questionForker.abi, bytecode: bytecodeOf(artifacts.questionForker), args: [zoltar] })
 	/** Init code of a shared module implementation. Only the settlement book implementation takes an argument. */
 	const getSecurityPoolModuleByteCode = (id: SecurityPoolModuleId): Hex => (id === 'securityPoolSettlementBookImplementation' ? concatHex([bytecodeOf(artifacts.securityPoolModules[id]), encodeAbiParameters([{ type: 'uint48' }], [SETTLEMENT_FEE_END_GRANULARITY_SECONDS])]) : bytecodeOf(artifacts.securityPoolModules[id]))
-	/** The only security pool creation code the factory deploys; its hash is a factory constructor argument. */
-	const getSecurityPoolCreationCode = (): Hex => `0x${artifacts.securityPool.evm.bytecode.object}`
 	const getSecurityPoolFactoryByteCode = (inputs: SecurityPoolFactoryInputs) =>
 		encodeDeployData({
 			abi: artifacts.securityPoolFactory.abi,
@@ -81,7 +77,6 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 				inputs.zoltar,
 				inputs.shareTokenFactory,
 				inputs.sharedPoolPriceFeedImplementation,
-				keccak256(getSecurityPoolCreationCode()),
 				// The order is the security pool constructor's `Modules` order.
 				securityPoolModuleList(inputs),
 			],
@@ -90,8 +85,7 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 	/** CREATE2 addresses of every infrastructure contract for one WETH deployment and Zoltar core. */
 	const createInfraContractAddresses = (weth: Address, zoltar: ZoltarAddressSources) =>
 		createInfraContractAddressHelper({
-			escalationGameDepositDelegateBytecode: bytecodeOf(artifacts.escalationGameDepositDelegate),
-			getEscalationGameFactoryByteCode,
+			escalationGameFactoryBytecode: escalationGameFactoryByteCode,
 			getSecurityPoolFactoryByteCode,
 			getQuestionForkerByteCode,
 			getShareTokenFactoryByteCode,
@@ -107,10 +101,9 @@ export function createStatoblastInitCodes(artifacts: StatoblastInfrastructureArt
 
 	return {
 		createInfraContractAddresses,
-		getEscalationGameFactoryByteCode,
+		escalationGameFactoryByteCode,
 		getSharedPoolPriceFeedImplementationByteCode,
 		getSecurityPoolFactoryByteCode,
-		getSecurityPoolCreationCode,
 		getQuestionForkerByteCode,
 		getSecurityPoolModuleByteCode,
 		getShareTokenFactoryByteCode,

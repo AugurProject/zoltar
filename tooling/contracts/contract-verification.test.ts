@@ -29,19 +29,19 @@ test('every manifest deployment step is either verifiable or explicitly skipped,
 	}
 })
 
-test('verification authenticates the directly deployed shared escalation deposit delegate', async () => {
+test('verification authenticates the directly deployed escalation game factory without constructor arguments', async () => {
 	const artifactLookup = await loadRealArtifactLookup()
 	const manifest = await loadRealManifest('sepolia')
-	const delegateStep = manifest.deploymentSteps.find(step => step.id === 'escalationGameDepositDelegate')
-	if (delegateStep === undefined) throw new Error('Missing escalation game deposit delegate deployment')
-	const delegate = buildVerificationPlan(manifest, artifactLookup).jobs.find(job => job.id === 'escalationGameDepositDelegate')
-	expect(delegate).toEqual({
-		address: delegateStep.address,
+	const factoryStep = manifest.deploymentSteps.find(step => step.id === 'escalationGameFactory')
+	if (factoryStep === undefined) throw new Error('Missing escalation game factory deployment')
+	const factory = buildVerificationPlan(manifest, artifactLookup).jobs.find(job => job.id === 'escalationGameFactory')
+	expect(factory).toEqual({
+		address: factoryStep.address,
 		compilerProfile: 'main',
 		constructorArguments: '',
-		contractIdentifier: 'contracts/statoblast/EscalationGameDepositDelegate.sol:EscalationGameDepositDelegate',
-		id: 'escalationGameDepositDelegate',
-		label: delegateStep.label,
+		contractIdentifier: 'contracts/statoblast/factories/EscalationGameFactory.sol:EscalationGameFactory',
+		id: 'escalationGameFactory',
+		label: factoryStep.label,
 	})
 })
 

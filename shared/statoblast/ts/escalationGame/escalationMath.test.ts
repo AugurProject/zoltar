@@ -93,11 +93,12 @@ describe('escalation math', () => {
 	})
 
 	test('projects a resumed continuation with only its remaining curve time', () => {
-		const base = { activationTime: 0n, nonDecisionThresholdAttoRep: 8n, startBondAttoRep: 1n, balancesAttoRep: [0n, 4n, 2n] } as const
+		const base = { nonDecisionThresholdAttoRep: 8n, startBondAttoRep: 1n, balancesAttoRep: [0n, 4n, 2n] } as const
 		const curveElapsed = computeEscalationFinalityElapsed(1n, 8n, 2n)
-		expect(projectEscalationEndTime({ ...base, continuation: { forkElapsedAtStart: curveElapsed + 5n, forkResumedAt: 100n } })).toBe(100n)
-		expect(projectEscalationEndTime({ ...base, continuation: { forkElapsedAtStart: curveElapsed - 600n, forkResumedAt: 100n } })).toBe(700n)
-		expect(projectEscalationEndTime({ ...base, continuation: { forkElapsedAtStart: -ESCALATION_ACTIVATION_DELAY, forkResumedAt: 100n } })).toBe(100n + curveElapsed + ESCALATION_ACTIVATION_DELAY)
+		// Resumed at 100 with curveElapsed - 600 seconds already on the curve: 600 seconds remain.
+		expect(projectEscalationEndTime({ ...base, activationTime: 100n - (curveElapsed - 600n) })).toBe(700n)
+		// Resumed at 100 with the source's activation delay still pending.
+		expect(projectEscalationEndTime({ ...base, activationTime: 100n + ESCALATION_ACTIVATION_DELAY })).toBe(100n + curveElapsed + ESCALATION_ACTIVATION_DELAY)
 	})
 
 	test('requires two outcomes to reach the non-decision threshold', () => {

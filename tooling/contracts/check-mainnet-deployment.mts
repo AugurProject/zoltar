@@ -203,11 +203,6 @@ async function loadComputedManifest(manifestId: ManifestId): Promise<DeploymentM
 					label: 'Security Pool Factory',
 					address: readStringField(infraContractAddresses, 'securityPoolFactory', 'infraContractAddresses.securityPoolFactory'),
 				},
-				{
-					id: 'escalationGameDepositDelegate',
-					label: 'Escalation Game Deposit Delegate',
-					address: readStringField(infraContractAddresses, 'escalationGameDepositDelegate', 'infraContractAddresses.escalationGameDepositDelegate'),
-				},
 			],
 		}
 	} catch (error) {

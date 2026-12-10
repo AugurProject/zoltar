@@ -27,7 +27,7 @@ describe('a carried game: pause and resume the pure curve', () => {
 	const securityPool = () => ({ abi: securityPoolArtifact.abi, address: fixture.securityPool })
 	const forker = () => ({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker })
 	const gameFor = (pool: Address) => fixture.owner().readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGame' })
-	const readGame = <const Name extends 'getFinalQuestionResolution' | 'getQuestionResolution' | 'totalCostAttoRep' | 'getEscalationGameEndDate' | 'forkResumedAt' | 'activationTime' | 'startBondAttoRep' | 'getBindingCapitalAttoRep'>(game: Address, functionName: Name) =>
+	const readGame = <const Name extends 'getFinalQuestionResolution' | 'getQuestionResolution' | 'totalCostAttoRep' | 'getEscalationGameEndDate' | 'forkResumed' | 'startTime' | 'startBondAttoRep' | 'getBindingCapitalAttoRep'>(game: Address, functionName: Name) =>
 		fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName })
 	const depositRaw = (sender: WriteClient, pool: Address, outcome: number, amount: bigint) => writeContractAndWait(sender, () => sender.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
 	const deposit = async (sender: WriteClient, pool: Address, outcome: number, amount: bigint, universe = fixture.base.genesisUniverse) => {
@@ -59,7 +59,7 @@ describe('a carried game: pause and resume the pure curve', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [universe, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
 		const activatedAt = await latestBlockTimestamp()
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materialize', args: [source, child, true] }))
 		const pool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		return { pool, game: await gameFor(pool), universe: child, forkTime, activatedAt }
 	}
@@ -74,11 +74,11 @@ describe('a carried game: pause and resume the pure curve', () => {
 		const parentEnd = await readGame(parentGame, 'getEscalationGameEndDate')
 		await fixture.base.mockWindow.setTime(parentEnd - 600n)
 		const child = await forkUnrelatedAndMaterializeYesChild(sourcePool(), activationDelay)
-		const resumedAt = await readGame(child.game, 'forkResumedAt')
+		// Activation counts as the branch's first second of security pool time, so the curve resumes one second before it.
+		const resumedAt = child.activatedAt - 1n
+		expect(await readGame(child.game, 'forkResumed')).toBe(true)
 		const initialEnd = await readGame(child.game, 'getEscalationGameEndDate')
 		expect(initialEnd).toBe(resumedAt + parentEnd - child.forkTime)
-		// Activation counts as the branch's first second of security pool time, so the curve resumes one second before it.
-		expect(resumedAt).toBe(child.activatedAt - 1n)
 		expect(initialEnd - resumedAt).toBeLessThan(600n)
 		expect(await readGame(child.game, 'getFinalQuestionResolution')).toBe(3n)
 

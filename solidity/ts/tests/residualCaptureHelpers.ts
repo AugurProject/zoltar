@@ -23,7 +23,7 @@ export async function advancePastOrdinaryEscalationDeadline(client: WriteClient,
 	const activationTime = await client.readContract({
 		abi: statoblast_EscalationGame_EscalationGame.abi,
 		address: escalationGame,
-		functionName: 'activationTime',
+		functionName: 'startTime',
 		args: [],
 	})
 	await mockWindow.setTime(activationTime + 49n * DAY + 1n)

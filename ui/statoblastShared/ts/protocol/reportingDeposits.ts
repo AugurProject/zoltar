@@ -9,7 +9,7 @@ import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfil
 import { getInfraContractAddresses } from './deploymentHelpers.js'
 import { statoblast_QuestionLedger_QuestionLedger as ledgerArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../contractArtifact.js'
 
-const depositEvent = parseAbiItem('event DepositOnOutcome(address indexed depositor, uint8 indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep, uint256 resultingTotalDisputeStakedAttoRep)')
+const depositEvent = parseAbiItem('event DepositOnOutcome(address indexed depositor, uint8 indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep)')
 const depositEventSelector = toEventSelector(depositEvent)
 const reportingOutcomes = ['invalid', 'yes', 'no'] as const
 

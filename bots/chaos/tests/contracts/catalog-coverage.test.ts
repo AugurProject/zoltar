@@ -90,7 +90,6 @@ const expectedCanonicalManifest = [
 	'QuestionForker:contracts/statoblast/QuestionForker.sol:static-endpoint',
 	'EscalationGameFactory:contracts/statoblast/factories/EscalationGameFactory.sol:static-endpoint',
 	'EscalationGame:contracts/statoblast/EscalationGame.sol:dynamic-endpoint',
-	'EscalationGameDepositDelegate:contracts/statoblast/EscalationGameDepositDelegate.sol:delegate-module',
 	'ShareTokenFactory:contracts/statoblast/factories/ShareTokenFactory.sol:static-endpoint',
 	'ShareToken:contracts/statoblast/tokens/ShareToken.sol:dynamic-endpoint',
 	'OpenOracle:contracts/statoblast/openOracle/OpenOracle.sol:static-endpoint',
@@ -385,7 +384,7 @@ describe('contract operation classification', () => {
 		const stepSelectors = new Set<string>()
 		const tradingFiles = readdirSync(path.resolve(import.meta.dir, '../../src/operations/trading')).map(file => `trading/${file}`)
 		const openOracleFiles = readdirSync(path.resolve(import.meta.dir, '../../src/operations/open-oracle')).map(file => `open-oracle/${file}`)
-		for (const file of [...openOracleFiles, 'statoblast.ts', 'statoblast/complete-sets.ts', 'statoblast/child-preparation.ts', ...tradingFiles, 'zoltar.ts']) {
+		for (const file of [...openOracleFiles, 'statoblast.ts', 'statoblast/complete-sets.ts', ...tradingFiles, 'zoltar.ts']) {
 			for (const selector of operationStepSelectors(path.resolve(import.meta.dir, '../../src/operations', file))) stepSelectors.add(selector)
 		}
 		for (const entry of MUTATING_CONTRACT_SURFACE.filter(candidate => candidate.classification === 'prerequisite')) {

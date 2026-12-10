@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
@@ -90,22 +91,19 @@ describe('Statoblast: shared fork deadlines and fixed outcomes', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [fixture.base.genesisUniverse, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
 		await fixture.base.mockWindow.advanceTime(365n * DAY)
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'prepareSecurityPoolQuestion', args: [pool(), child] }))
+		// One materialization installs the whole carry and activates the child, however late.
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materialize', args: [pool(), child, false] }))
 		const childPool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
-		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'systemState' })).toBe(2n)
-		await expect(owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'depositWalletRepToEscalationGame', args: [1, unit] })).rejects.toThrow(own ? 'Forked' : 'Pool inactive')
-		// One materialization installs the whole carry and activates the child.
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'systemState' })).toBe(0n)
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarryInitialized' })).toBe(true)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).not.toBe(zeroAddress)
 		const carry = async () => ({
 			source: await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' }),
 			totals: await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getCarryTotalsAttoRep' }),
 			balances: await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'getOutcomeBalancesAttoRep' }),
 		})
 		const before = await carry()
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materialize', args: [pool(), child, true] }))
 		expect(await carry()).toEqual(before)
 	})
 
@@ -125,7 +123,7 @@ describe('Statoblast: shared fork deadlines and fixed outcomes', () => {
 		await fixture.base.mockWindow.setTime(firstForkTime + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [fixture.base.genesisUniverse, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [pool(), child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materialize', args: [pool(), child, true] }))
 		const childPool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		expect([...(await owner.readContract({ ...(await forkCoordinatorOf(owner, securityPool().address)), functionName: 'inheritedFixedOutcome', args: [child, fixture.base.questionId] }))]).toEqual([true, 1n])
 		await expect(owner.writeContract({ ...securityPool(), functionName: 'createCompleteSet', args: [child, fixture.base.questionId, unit, owner.account.address, 0n, 2n * unit - unit], value: 0n })).rejects.toThrow()

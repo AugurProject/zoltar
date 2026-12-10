@@ -56,7 +56,7 @@ describe('security pool security regression coverage', () => {
 		await depositOnOutcome(fixture.owner(), game, fixture.owner().account.address, QuestionOutcome.No, 25n * unit - 1n)
 		await depositOnOutcome(fixture.owner(), game, fixture.owner().account.address, QuestionOutcome.No, 10n * unit)
 		expect((await getEscalationGameOutcomeState(fixture.owner(), game, QuestionOutcome.No)).balanceAttoRep).toBe(25n * unit)
-		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'nonDecisionTimestamp' })).toBeGreaterThan(0n)
+		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'nonDecisionTime' })).toBeGreaterThan(0n)
 	})
 
 	test('external scalar forks support security pool choices and question continuation', async () => {
@@ -72,7 +72,7 @@ describe('security pool security regression coverage', () => {
 		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ ...forks, functionName: 'startBranch', args: [fixture.base.genesisUniverse, outcome] }))
 		const child = getChildUniverseId(fixture.base.genesisUniverse, outcome)
 		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ ...forks, functionName: 'finalizeBranch', args: [child] }))
-		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'prepareSecurityPoolQuestion', args: [pool().address, child] }))
+		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'materialize', args: [pool().address, child, false] }))
 		const childPool = await fixture.owner().readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		expect(childPool).not.toBe(zeroAddress)
 		expect(await contractExists(fixture.owner(), childPool)).toBe(true)

@@ -66,7 +66,6 @@ try {
 		maximumQuestionHorizonSeconds: 20n * 365n * DAY,
 		questionAdmissionPolicy: policy,
 		economics: { annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 10n ** 15n, purchaseFeePeriod: 7n * DAY, resolutionFeePeriod: 7n * DAY },
-		creationCode: `0x${securityPoolArtifact.evm.bytecode.object}`,
 	})
 	const deployed = await measure('1. Security pool deployment', 'Deploy and set up shared security pool', owner, () => owner.sendTransaction({ ...deployment, gas: 16_777_216n }))
 	const securityPoolAddress = securityPoolAddressFromDeploymentLogs(deployed.logs, infra.securityPoolFactory)
@@ -111,7 +110,7 @@ try {
 	await anvil.setTime(forkTime + 63n * DAY)
 	await measure('3. Shared fork', 'Activate shared branch', owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
 	const forker = { abi: forkerArtifact.abi, address: infra.questionForker }
-	await measure('3. Shared fork', 'Materialize question without reporter history', owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [poolAddress, child] }))
+	await measure('3. Shared fork', 'Materialize question without reporter history', owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [poolAddress, child, true] }))
 	console.log('Measured one-question security pool lifecycle; infrastructure, approvals and oracle funding are setup costs excluded from these rows.')
 	console.log('For auction and large-history transaction bounds, run the security pool auction and bounded fork gas test suites.')
 	const labelWidth = results.reduce((max, result) => (result.label.length > max ? result.label.length : max), 0)

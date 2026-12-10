@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: '59a958a7274b95211c9bda7f54105ece6f20661ee6eb03e502e5224b4a072051',
+	compiledAbiFingerprint: 'd925ef92f19133a20282a0c6fb3895b28ac0ed0e569f21973d6d0022c040a355',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -185,7 +185,7 @@ export const questionLedgerContractReference: ContractReference = {
 			call: '`depositWalletRepToEscalationGame(outcome, maximumDepositAttoRep)`',
 			caller: 'Any reporter',
 			effect:
-				'Transfers the accepted wallet REP from the caller into the escalation game, which moves it into separate reporter custody and appends its nominal deposit on the chosen outcome without minting reporter backing units; starts the game on the first deposit, deploying it unless `EscalationGameFactory.prepareEscalationGame` already did. This is the only wallet entry point into a game. Ordinary games burn each increase in the minimum outcome balance as it accrues; continuations do not.',
+				'Transfers the accepted wallet REP from the caller into the escalation game, which moves it into separate reporter custody and appends its nominal deposit on the chosen outcome without minting reporter backing units; deploys and starts the game on the first deposit. This is the only wallet entry point into a game. Ordinary games burn each increase in the minimum outcome balance as it accrues; continuations do not.',
 			declarations: [
 				{
 					name: 'depositWalletRepToEscalationGame',
@@ -245,28 +245,16 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: '`SystemStateSet` on the transition to forked, and none for a repeated call; relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`initializeForkedEscalationGame(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome)`',
+			call: '`initializeForkedEscalationGame(startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, sourceGame)`',
 			caller: 'QuestionForker only',
 			declarations: [
 				{
 					name: 'initializeForkedEscalationGame',
 				},
 			],
-			effect: 'Deploys a continuation game with the inherited bond, threshold, elapsed time and outcome.',
+			effect: 'Deploys a continuation of `sourceGame` with the inherited bond, threshold, start time and outcome, started with that game’s per-outcome carried totals and resolution balances. Sources export only live carry, which never contains spent deposits.',
 			preconditions: 'No existing game.',
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
-		},
-		{
-			call: '`initializeForkCarry(sourceGame)`',
-			caller: '`QuestionForker` only',
-			declarations: [
-				{
-					name: 'initializeForkCarry',
-				},
-			],
-			effect: 'Has the continuation game record `sourceGame` and copy its per-outcome carried totals and resolution balances in one call. Sources export only live carry, which never contains spent deposits.',
-			preconditions: 'A game is configured; it is a fork continuation whose carry is not yet initialized; `sourceGame` is neither zero nor the game itself.',
-			signals: '`InheritedThresholdTie` when the copied balances meet the non-decision threshold',
 		},
 		{
 			call: '`activate()`',
@@ -278,7 +266,8 @@ export const questionLedgerContractReference: ContractReference = {
 			],
 			effect:
 				'Makes a prepared child ledger operational and, when it has a continuation game, resumes that game from the shared child branch activation timestamp, then refreshes security pool fee accounting. Until then, a child with a continuation game is not operational, which blocks complete-set minting and wallet reporting.',
-			preconditions: 'The forker activates only a ledger that is not yet operational, after its inherited carry is installed and its game is registered as the reporter source; resumption requires funded central reporter custody.',
+			preconditions:
+				'The forker activates only a prepared child ledger that has never been operational, once, after its inherited carry is installed and its game is registered as the reporter source; an origin ledger or an activated child, even after its universe forks, reverts with `Ledger already activated`. Resumption requires funded central reporter custody.',
 			signals: '`SystemStateSet` with Operational; `ForkContinuationResumed` from a resumed game; central checkpoints and stream replacement when applicable',
 		},
 	],

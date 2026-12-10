@@ -25,6 +25,9 @@ test('production games expose no ancestor checkpoint interface, direct deposit e
 		'getProofConsumedCarriedDepositIndexesByOutcome',
 		'getForkCarrySnapshot',
 		'initializeForkCarryOutcome',
+		'initializeForkCarry',
+		'forkCarryInitialized',
+		'isForkCarryFundingComplete',
 		'forkCarrySnapshotOutcomesInitialized',
 		'depositRepOnOutcome',
 	])
@@ -124,37 +127,32 @@ function getExpectedEscalationGameBytecodeSnapshot(actualSnapshot: EscalationGam
 	}
 }
 
-test('EscalationGame storage layout matches the shared delegate accounting', () => {
+test('EscalationGame storage layout stays packed in declaration order', () => {
 	const escalationGameOutput = getEscalationGameOutput()
 	const storageLayout = normalizeStorageLayout(escalationGameOutput)
 
 	assert.deepStrictEqual(
 		storageLayout.map(entry => storageEntrySummary(entry)),
 		[
-			{ label: 'activationTime', slot: '0', offset: 0, type: 'uint256' },
+			{ label: 'startTime', slot: '0', offset: 0, type: 'uint256' },
 			{ label: 'nonDecisionThresholdAttoRep', slot: '1', offset: 0, type: 'uint256' },
 			{ label: 'startBondAttoRep', slot: '2', offset: 0, type: 'uint256' },
 			{ label: 'lnRatioScaled', slot: '3', offset: 0, type: 'uint256' },
-			{ label: 'nonDecisionTimestamp', slot: '4', offset: 0, type: 'uint256' },
+			{ label: 'nonDecisionTime', slot: '4', offset: 0, type: 'uint256' },
 			{ label: 'forkContinuation', slot: '5', offset: 0, type: 'bool' },
-			{ label: 'forkElapsedAtStart', slot: '6', offset: 0, type: 'int256' },
-			{ label: 'forkResumedAt', slot: '7', offset: 0, type: 'uint256' },
-			{ label: 'sourceGame', slot: '8', offset: 0, type: 'address' },
-			{ label: 'outcomeState', slot: '9', offset: 0, type: 'struct OutcomeState[3]' },
-			{ label: 'consumedDeposits', slot: '21', offset: 0, type: 'mapping(uint256 => bool)' },
-			{ label: 'localUnresolvedPrincipalByDepositor', slot: '22', offset: 0, type: 'mapping(address => uint256[3])' },
-			{ label: 'totalDisputeStakedAttoRep', slot: '23', offset: 0, type: 'uint256' },
-			{ label: 'forkCarryRequiresBacking', slot: '24', offset: 0, type: 'bool' },
-			{ label: 'winnerHaircutPaidByFork', slot: '24', offset: 1, type: 'bool' },
-			{ label: 'forkCarryInitialBackingAttoRep', slot: '25', offset: 0, type: 'uint256' },
-			{ label: 'forkCarryDisputeStakedAttoRep', slot: '26', offset: 0, type: 'uint256' },
-			{ label: 'fixedQuestionOutcome', slot: '27', offset: 0, type: 'enum BinaryOutcomes.BinaryOutcome' },
-			{ label: 'nonDecisionState', slot: '27', offset: 1, type: 'enum NonDecisionState' },
-			{ label: 'ordinarySettlementInitialized', slot: '27', offset: 2, type: 'bool' },
-			{ label: 'ordinarySettlementOutcome', slot: '27', offset: 3, type: 'enum BinaryOutcomes.BinaryOutcome' },
-			{ label: 'ordinaryWinningReserveAttoRep', slot: '28', offset: 0, type: 'uint256' },
-			{ label: 'cachedBindingCapitalAttoRep', slot: '29', offset: 0, type: 'uint256' },
-			{ label: 'cachedFinalityElapsed', slot: '30', offset: 0, type: 'uint256' },
+			{ label: 'forkResumed', slot: '5', offset: 1, type: 'bool' },
+			{ label: 'sourceGame', slot: '5', offset: 2, type: 'address' },
+			{ label: 'outcomeState', slot: '6', offset: 0, type: 'struct OutcomeState[3]' },
+			{ label: 'consumedDeposits', slot: '18', offset: 0, type: 'mapping(uint256 => bool)' },
+			{ label: 'localUnresolvedPrincipalByDepositor', slot: '19', offset: 0, type: 'mapping(address => uint256[3])' },
+			{ label: 'winnerHaircutPaidByFork', slot: '20', offset: 0, type: 'bool' },
+			{ label: 'fixedQuestionOutcome', slot: '20', offset: 1, type: 'enum BinaryOutcomes.BinaryOutcome' },
+			{ label: 'nonDecisionState', slot: '20', offset: 2, type: 'enum NonDecisionState' },
+			{ label: 'ordinarySettlementInitialized', slot: '20', offset: 3, type: 'bool' },
+			{ label: 'ordinarySettlementOutcome', slot: '20', offset: 4, type: 'enum BinaryOutcomes.BinaryOutcome' },
+			{ label: 'ordinaryWinningReserveAttoRep', slot: '21', offset: 0, type: 'uint256' },
+			{ label: 'cachedBindingCapitalAttoRep', slot: '22', offset: 0, type: 'uint256' },
+			{ label: 'cachedFinalityElapsed', slot: '23', offset: 0, type: 'uint256' },
 		],
 	)
 

@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionForkerContractReference: ContractReference = {
-	compiledAbiFingerprint: '0a032bcd1047bd54779fd2dc3536fa3f73f78ffe4568c78a9a8c691ccc71dff3',
+	compiledAbiFingerprint: '54ce8dde77ebaebc58e81a5d3e2175af549892950fa54abe96cd63e8cb8cab67',
 	name: 'QuestionForker',
 	purpose: 'Executes question forks and lazy child question preparation using shared security pool state.',
 	readAbiFingerprint: 'b0388985e5969ec691cc6174c3f6deb67b8426d52c250afffa733716cd4a2938',
@@ -25,30 +25,31 @@ export const questionForkerContractReference: ContractReference = {
 	sourcePath: 'solidity/contracts/statoblast/QuestionForker.sol',
 	interactions: [
 		{
-			call: '`prepareSecurityPoolQuestion(source, targetUniverse)`',
+			call: '`materialize(questionLedger, targetUniverse, requireActivation)`',
 			caller: 'Anyone',
-			effect: 'Deploys and binds the canonical target question contract and share-token namespace separately from report-history installation. A forked target can be prepared for frozen share recovery without activating a game.',
+			effect:
+				'Deploys the canonical target question contract when it is absent and activates it. `questionLedger` is any canonical ledger of the question and only names the security pool and question; the target’s parent is derived, never supplied: the ledger of the game the target’s reporter book continues, otherwise the ledger in the nearest ancestor universe. With inherited reporting, deploys the continuation game started with the source game’s per-outcome carried totals and balances, activates the question, and resumes reporting from the child branch activation timestamp, all in one call. Without reporter history, activates immediately. Late installation does not postpone finality: the continuation keeps its source game’s start, so its deadline is the inherited reporter and outstanding-share settlement deadline.',
 			declarations: [
 				{
-					name: 'prepareSecurityPoolQuestion',
+					name: 'materialize',
 				},
 			],
 			preconditions:
-				'Canonical bound source; its universe has forked; the target universe\u2019s REP token exists, deployed by `Zoltar.ensureChild` or by `createChildUniverse` (`Native child not deployed`); the security pool recognizes a ready target branch and the source reporter identity. Factory and share-token bindings are verified.',
-			signals: 'When the target is new, in emitted order: `SharedPriceFeedRegistered` when the branch feed is new, then `DeployQuestionLedger` from the factory, then `SystemStateSet` with PoolForked from the child\u2019s settlement initialization when the target universe has already forked.',
+				'Canonical question ledger (`Question ledger is not canonical`); the target universe\u2019s REP token exists, deployed by `Zoltar.ensureChild` (`Native child not deployed`); the security pool readies the target branch, which must descend from its origin; the question was not final in the source universe (`Question finalized in source universe`); a child the call deploys or finds must come from the same factory (`Child pool is not from the source factory`). A target whose native universe has already forked can activate only a protected final reporter or trader claim owned by that universe; otherwise the call leaves the prepared, forked ledger for share migration, or reverts when `requireActivation` is set. Already operational targets return without duplicate installation.',
+			signals:
+				'When the target is new, in emitted order: `SharedPriceFeedRegistered` when the branch feed is new, then `DeployQuestionLedger` from the factory, then `SystemStateSet` with PoolForked from the child\u2019s settlement initialization when the target universe has already forked. Game continuation and resume events follow when a reporter game is installed.',
 		},
 		{
-			call: '`materializeSecurityPoolQuestion(source, targetUniverse)`',
+			call: '`prepare(questionLedger, targetUniverse)`',
 			caller: 'Anyone',
-			effect:
-				'Prepares the target if absent. With inherited reporting, deploys the continuation game, has it copy the source game’s per-outcome carried totals and balances, activates the question, and resumes reporting from the child branch activation timestamp, all in one call. Without reporter history, activates immediately. Late installation does not postpone finality. An already-final game must agree with the inherited reporter and outstanding-share settlement deadlines, including a fixed outcome’s activation-time deadline, or activation reverts. Preparation may be a separate transaction to bound deployment gas.',
+			effect: 'Deploys the canonical target question contract in an already forked universe without activating it or installing a continuation game, so holders can recover unchosen collateral there. Repeating the call returns the existing contract.',
 			declarations: [
 				{
-					name: 'materializeSecurityPoolQuestion',
+					name: 'prepare',
 				},
 			],
-			preconditions: 'The preparation guards apply. A target whose native universe has already forked can activate only a protected final reporter or trader claim owned by that universe. Already operational targets return without duplicate installation.',
-			signals: 'Canonical deployment events when needed, then game continuation and resume events when a reporter game is installed.',
+			preconditions: 'The target universe has forked (`Only a forked universe prepares without activation`); otherwise the same canonical-ledger, target-branch, source-finality and factory checks as `materialize`. A live universe has no prepare-only state: `materialize` activates the question there in the same call.',
+			signals: 'When the target is new, in emitted order: `SharedPriceFeedRegistered` when the branch feed is new, then `DeployQuestionLedger` from the factory, then `SystemStateSet` with PoolForked from the child\u2019s settlement initialization.',
 		},
 		{
 			call: '`initiateQuestionLedgerFork(questionLedger)`',
@@ -73,19 +74,6 @@ export const questionForkerContractReference: ContractReference = {
 				},
 			],
 			preconditions: 'Canonical reporter question has non-decision and no inherited fixed outcome (`Forked`); the caller has approved the reporter ledger for any shortfall `getOwnForkAdmissionShortfall` reports; universe is not already forked.',
-			signals: 'Shared fork, question deployment and reporting continuation events as applicable.',
-		},
-		{
-			call: '`createChildUniverse(questionLedger, outcomeIndex)`',
-			caller: 'Anyone',
-			effect:
-				'Deploys the native child universe when it does not exist yet, then materializes the immediate security pool child question using the shared branch and lazy carry installation. When the target universe has itself already forked and the question cannot activate there, the call stops after preparing the child ledger in fork mode, which is all that share migration through that universe needs.',
-			declarations: [
-				{
-					name: 'createChildUniverse',
-				},
-			],
-			preconditions: 'Canonical source in a forked universe; target universe and question identity must match; the security pool\u2019s shared branch for the target universe is ready (`Child settlement not ready`).',
 			signals: 'Shared fork, question deployment and reporting continuation events as applicable.',
 		},
 	],

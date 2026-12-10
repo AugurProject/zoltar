@@ -1,5 +1,5 @@
-import { concatHex, encodeAbiParameters, encodeDeployData, parseAbiParameters, toHex, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
-import { boundCloneRuntimeCode } from '@zoltar/statoblast-shared/statoblast/securityPoolBoundClone'
+import { encodeAbiParameters, encodeDeployData, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securityPoolBoundClone'
 import {
 	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as feeStreamsArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
@@ -20,11 +20,7 @@ export function priceFeedCloneBindings(feed: { securityPool: Address; universeId
 	return encodeAbiParameters(parseAbiParameters('address, uint248, address'), [feed.securityPool, feed.universeId, feed.repToken])
 }
 
-/** Init code of an EIP-1167 clone of `implementation` with `bindings` appended, as `SecurityPoolBoundClones.initCode` builds it. */
-export function boundCloneInitCode(implementation: Address, bindings: Hex): Hex {
-	const runtime = boundCloneRuntimeCode(implementation, bindings)
-	return concatHex(['0x3d61', toHex((runtime.length - 2) / 2, { size: 2 }), '0x80600b3d3981f3', runtime])
-}
+export { boundCloneInitCode }
 
 function deployBoundClone(client: WriteClient, implementation: Address, bindings: Hex) {
 	return deployContract(client, boundCloneInitCode(implementation, bindings))

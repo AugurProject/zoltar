@@ -143,7 +143,7 @@ test('prioritizes delayed pruning over an earlier ordinary snapshot failure', as
 		sampleEntityStateWithRead(
 			{ entityType: 'escalation', entityIdentity: pool.toLowerCase(), address: pool },
 			async (_address, _abi, functionName) => {
-				if (functionName === 'activationTime') throw ordinary
+				if (functionName === 'startTime') throw ordinary
 				await Promise.resolve()
 				throw pruned
 			},

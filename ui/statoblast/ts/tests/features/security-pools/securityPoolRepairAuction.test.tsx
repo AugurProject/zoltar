@@ -58,7 +58,7 @@ test('an unaffordable default lot disables opening even when smaller lots would 
 	})
 	// The capital ledger clone binds the pool's minimum commitment, and the auction clone its sale terms.
 	fixture.source.codes.set(capital, fixture.source.capitalCode(42n, { minimumCommitmentAttoEth: 15n }))
-	fixture.source.codes.set(auctionAddress, auctionCloneCode({ universeId: 42n, closesAt: 100_000n, inventoryAttoRep: 21n, shortfallAttoEth: 60n }))
+	fixture.source.codes.set(auctionAddress, auctionCloneCode({ universeId: 42n, closesAt: 100_000n, inventoryAttoRep: 21n, shortfallAttoEth: 60n, minimumCommitmentAttoEth: 15n }))
 	const view = lifecycle.trackRendered(await renderIntoDocument(<SecurityPoolRepairAuction fork={fixture.fork} bidder={owner} actions={actions} />))
 	await waitFor(() => expect(view.container.textContent).toContain('The auction inventory cannot back one collateral lot at the minimum health target.'))
 	const open = button(view.container, 'Open repair auction')

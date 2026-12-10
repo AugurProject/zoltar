@@ -1,3 +1,4 @@
+import { getActivationTime } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { collateralBalance } from './burnEvidence'
 import { describe, expect, test } from 'bun:test'
 import { parseAbi, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
@@ -265,24 +266,21 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		const fullDepthRedemptionGas = (await owner.getTransactionReceipt({ hash: fullDepthRedemption })).gasUsed
 		expect(fullDepthRedemptionGas).toBeLessThan(16_777_216n)
 		// #1453: at full depth the first report used about 95% of the per-transaction cap because it also
-		// deployed the game. Anyone can deploy the unstarted game first, leaving the report a wide margin.
+		// deployed the full game. The game is now a small clone, so the first report keeps a wide margin.
 		const firstReportTarget = streams[0]
 		if (firstReportTarget === undefined) throw new Error('Missing full-depth first report question')
 		const firstReportPool = fixture.poolFor(firstReportTarget).questionLedger
 		await mockWindow.setTime(forkAt + 3n * DAY + 1n)
 		const gameFactory = { abi: gameFactoryArtifact.abi, address: await owner.readContract({ abi: poolArtifact.abi, address: firstReportPool, functionName: 'escalationGameFactory' }) }
-		const preparedGame = await owner.readContract({ ...gameFactory, functionName: 'escalationGameAddress', args: [firstReportPool] })
-		const prepareHash = await writeContractAndWait(donor, () => donor.writeContract({ ...gameFactory, functionName: 'prepareEscalationGame', args: [firstReportPool], gas: 16_777_216n }))
-		const prepareGas = (await owner.getTransactionReceipt({ hash: prepareHash })).gasUsed
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: preparedGame, functionName: 'activationTime' })).toBe(0n)
+		const predictedGame = await owner.readContract({ ...gameFactory, functionName: 'escalationGameAddress', args: [firstReportPool] })
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: firstReportPool, functionName: 'escalationGame' })).toBe(zeroAddress)
 		await approveToken(owner, rep, firstReportPool)
 		const firstReportHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: firstReportPool, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * unit], gas: 16_777_216n }))
 		const fullDepthFirstReportGas = (await owner.getTransactionReceipt({ hash: firstReportHash })).gasUsed
-		expect(await owner.readContract({ abi: poolArtifact.abi, address: firstReportPool, functionName: 'escalationGame' })).toBe(preparedGame)
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: preparedGame, functionName: 'activationTime' })).toBeGreaterThan(forkAt + 3n * DAY)
+		expect(await owner.readContract({ abi: poolArtifact.abi, address: firstReportPool, functionName: 'escalationGame' })).toBe(predictedGame)
+		expect(await getActivationTime(owner, predictedGame)).toBeGreaterThan(forkAt + 3n * DAY)
 		expect(fullDepthFirstReportGas).toBeLessThan(12_000_000n)
-		if (process.env['COMMITMENT_REPORT_GAS'] === '1') console.log({ prepareGas, fullDepthFirstReportGas })
+		if (process.env['COMMITMENT_REPORT_GAS'] === '1') console.log({ fullDepthFirstReportGas })
 		await mockWindow.anvilRevert(fullDepth)
 		await mockWindow.setTime(BigInt(cutoff) - 650n)
 		await fixture.refreshPrice()
@@ -305,7 +303,7 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		const child = getChildUniverseId(genesisUniverse, 1)
 		await mockWindow.setTime(forkTime + 56n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...forks, functionName: 'startBranch', args: [genesisUniverse, 1n] }))
-		const priceFeedHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'prepareSecurityPoolPriceFeed', args: [pool().address, child], gas: 200_000n }))
+		const priceFeedHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'ensurePriceFeed', args: [fixture.securityPool, child], gas: 200_000n }))
 		await mockWindow.setTime(forkTime + 63n * DAY)
 		const activateHash = await writeContractAndWait(owner, () => owner.writeContract({ ...forks, functionName: 'finalizeBranch', args: [child], gas: 4_000_000n }))
 		const childBook = await bookId(child)
@@ -314,7 +312,7 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		await addRepToMigrationBalance(owner, genesisUniverse, 1_000n * unit)
 		await splitMigrationRep(owner, genesisUniverse, 1_000n * unit, [1])
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [fixture.poolFor(reportTarget).questionLedger, child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [fixture.poolFor(reportTarget).questionLedger, child, true] }))
 		const childPool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [reportTarget, child] })
 		await approveToken(owner, getRepTokenAddress(child), childPool)
 		const beforeReport = await owner.readContract({ ...ledger, functionName: 'scaledQuestion', args: [childBook, reportTarget] })
@@ -327,7 +325,7 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		expect(beforeReport[0].resolutionFeeCharged).toBe(false)
 		expect(firstReport.resolutionFeeCharged).toBe(false)
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		const activation = await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'activationTime' })
+		const activation = await getActivationTime(owner, childGame)
 		await mockWindow.setTime(activation - 1n)
 		const disputeHash = await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: childPool, functionName: 'depositWalletRepToEscalationGame', args: [2, 200n * unit], gas: 10_000_000n }))
 		expect((await owner.getTransactionReceipt({ hash: disputeHash })).gasUsed).toBeLessThan(10_000_000n)
@@ -475,7 +473,7 @@ describe('Statoblast: native finalized security pool redemptions', () => {
 		await fixture.base.mockWindow.setTime(forkTime + 63n * DAY)
 		const child = getChildUniverseId(fixture.base.genesisUniverse, 1)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: coordinatorArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [child] }))
-		await expect(writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'prepareSecurityPoolQuestion', args: [pool().address, child] }))).rejects.toThrow('Question finalized in source universe')
+		await expect(writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'materialize', args: [pool().address, child, false] }))).rejects.toThrow('Question finalized in source universe')
 		await expect(owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })).rejects.toThrow('Question pool unavailable')
 		await refresh()
 		const state = await settlementState()

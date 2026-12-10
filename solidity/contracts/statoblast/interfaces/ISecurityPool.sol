@@ -21,8 +21,8 @@ interface ISecurityPool {
 	function questionAdmissionPolicy() external view returns (ISecurityPoolQuestionAdmissionPolicy);
 	function collateralToken() external view returns (IERC20);
 	function minimumReportCollateral() external view returns (uint256);
-	function initialReportPriorityFeeAttoEthPerGas() external view returns (uint256);
 	function statoblastSecurityMultiplierBps() external view returns (uint256);
+	function initialReportPriorityFeeAttoEthPerGas() external view returns (uint256);
 	function annualFeeBps() external view returns (uint256);
 	function minimumPurchaseFeeAttoEth() external view returns (uint256);
 	function minimumCommitmentAttoEth() external view returns (uint256);
@@ -40,6 +40,8 @@ interface ISecurityPool {
 	function oracleExposure(uint248 universeId) external view returns (uint256);
 	function oracleRepExposure(uint248 universeId) external view returns (uint256);
 
+	/// @dev The factory only, once, in the transaction that clones the pool: a clone has no constructor.
+	function initialize() external;
 	function createCompleteSet(uint248 universeId, uint256 questionId, uint256 mintAttoEth, address recipient, uint256 minimumShares, uint256 maximumFee) external returns (uint256);
 	function registerChildQuestionLedger(IQuestionLedger pool) external;
 
@@ -54,7 +56,7 @@ interface ISecurityPool {
 	/// @dev The canonical game of a registered question ledger only.
 	function registerReporterGame(address game) external;
 	/// @dev The canonical game of a registered question ledger only.
-	function onQuestionFinalityChanged(uint48 nativeFinalAfter) external;
+	function onQuestionFinalityChanged(uint48 finalAfter) external;
 	/// @dev The canonical question forker of a registered question ledger only.
 	function forkWithReporterQuestion(IQuestionLedger pool, address payer) external;
 }

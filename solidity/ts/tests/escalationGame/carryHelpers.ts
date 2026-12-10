@@ -26,6 +26,10 @@ export type LocalAccountingDeposit = {
 	escrowed: boolean
 }
 
+/// The carry a fork continuation installs at start: stand-in totals (resolution balances default to the totals) or a real source game.
+export type ForkCarry = { readonly carryTotals: readonly [bigint, bigint, bigint]; readonly resolutionBalances?: readonly [bigint, bigint, bigint] } | { readonly source: Address }
+export const NO_FORK_CARRY: ForkCarry = { carryTotals: [0n, 0n, 0n] }
+
 export const createDeterministicRng = (initialSeed: bigint) => {
 	let seed = initialSeed
 	return () => {
@@ -42,16 +46,17 @@ export function createEscalationGameCarryHelpers(getClient: () => WriteClient) {
 		}
 	}
 
-	// The test question ledger stands in for the source game, exporting exactly these totals.
-	const initializeCarryViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, inheritedCarryTotals: readonly [bigint, bigint, bigint]) =>
-		await writeContractAndWait(getClient(), () => getClient().writeContract({ abi: proofTestQuestionLedgerArtifact.abi, address: testQuestionLedgerAddress, functionName: 'initializeForkCarry', args: [inheritedCarryTotals] }))
-
-	const initializeCarryWithResolutionBalancesViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, inheritedCarryTotals: readonly [bigint, bigint, bigint], inheritedResolutionBalances: readonly [bigint, bigint, bigint]) =>
-		await writeContractAndWait(getClient(), () => getClient().writeContract({ abi: proofTestQuestionLedgerArtifact.abi, address: testQuestionLedgerAddress, functionName: 'initializeForkCarryWithResolutionBalances', args: [inheritedCarryTotals, inheritedResolutionBalances] }))
-
-	// Installs exactly what a real source game exports, so claims can look its deposits up.
-	const initializeCarryFromSourceViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, sourceGame: Address) =>
-		await writeContractAndWait(getClient(), () => getClient().writeContract({ abi: proofTestQuestionLedgerArtifact.abi, address: testQuestionLedgerAddress, functionName: 'initializeForkCarryFromSource', args: [sourceGame] }))
+	// Stages the carry a continuation installs when it starts: the test question ledger stands in for the source
+	// game and exports these totals, or a real source game exports what it holds. Returns the source to start from.
+	const stageCarryViaTestQuestionLedger = async (testQuestionLedgerAddress: Address, carry: ForkCarry = NO_FORK_CARRY): Promise<Address> => {
+		if ('source' in carry) {
+			await writeContractAndWait(getClient(), () => getClient().writeContract({ abi: proofTestQuestionLedgerArtifact.abi, address: testQuestionLedgerAddress, functionName: 'stageCarryFromSource', args: [carry.source] }))
+			return carry.source
+		}
+		const resolutionBalances = carry.resolutionBalances ?? carry.carryTotals
+		await writeContractAndWait(getClient(), () => getClient().writeContract({ abi: proofTestQuestionLedgerArtifact.abi, address: testQuestionLedgerAddress, functionName: 'stageStubCarry', args: [carry.carryTotals, resolutionBalances] }))
+		return testQuestionLedgerAddress
+	}
 
 	const getEscalationReplayLogs = async (transactionHashes: readonly Hex[], gameAddresses: ReadonlySet<string>) => {
 		const chainId = BigInt(await getClient().getChainId())
@@ -85,5 +90,5 @@ export function createEscalationGameCarryHelpers(getClient: () => WriteClient) {
 		return replayLogs
 	}
 
-	return { assertOutcomeCarryTotalsMatchComponents, initializeCarryViaTestQuestionLedger, initializeCarryWithResolutionBalancesViaTestQuestionLedger, initializeCarryFromSourceViaTestQuestionLedger, getEscalationReplayLogs }
+	return { assertOutcomeCarryTotalsMatchComponents, stageCarryViaTestQuestionLedger, getEscalationReplayLogs }
 }

@@ -201,13 +201,12 @@ contract SecurityPoolServices {
 	/// vests. It vests over the resolution-fee period, so the reporter who starts reporting
 	/// cannot pick the block that earns it, and a later schedule never charges again. Questions
 	/// only reach reporting once their universe's capital ledger has finished importing.
-	function onQuestionFinalityChanged(IQuestionLedger pool, uint48 nativeFinalAfter) external onlySecurityPool {
+	/// `finalAfter` is security pool time, zero when the question has no deadline.
+	function onQuestionFinalityChanged(IQuestionLedger pool, uint48 finalAfter) external onlySecurityPool {
 		uint248 universeId = pool.universeId();
 		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		capital.checkpoint();
-		ISecurityPoolForkCoordinator clock = _clock();
-		uint48 finalAfter = nativeFinalAfter == 0 ? 0 : clock.securityPoolTimeForNative(universeId, nativeFinalAfter);
-		(SecurityPoolSettlement.Snapshot memory snapshot, uint256 resolutionFee) = securityPool().settlement().scheduleFinality(address(pool), finalAfter, clock.securityPoolTime(universeId), securityPool().annualFeeBps() * securityPool().resolutionFeePeriod());
+		(SecurityPoolSettlement.Snapshot memory snapshot, uint256 resolutionFee) = securityPool().settlement().scheduleFinality(address(pool), finalAfter, _clock().securityPoolTime(universeId), securityPool().annualFeeBps() * securityPool().resolutionFeePeriod());
 		snapshot.earnedFeesAttoEth -= resolutionFee;
 		_creditSnapshot(universeId, snapshot);
 		if (resolutionFee == 0) return;

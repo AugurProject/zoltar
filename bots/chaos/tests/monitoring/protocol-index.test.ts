@@ -2,7 +2,8 @@ import { canonicalPoolReportRoutes } from '../../src/monitoring/discovery-price-
 import { snapshotProtocolIndex } from '../../src/state/protocol-index-store.ts'
 import { ChaosProtocolIndexReorgError } from '../../src/monitoring/protocol-index-context.ts'
 import { describe, expect, test } from 'bun:test'
-import { bytesToHex } from '@zoltar/core-shared/evm/ethereum'
+import { bytesToHex, toEventSelector } from '@zoltar/core-shared/evm/ethereum'
+import { escalationGameAbi } from '@zoltar/bot-shared/contracts/abi'
 import { encodeAbiParameters, keccak256, toHex, type Address, type Hash, type Hex } from '@zoltar/bot-shared/ethereum'
 import { escalationDepositId } from '../../src/operations/carry-types.ts'
 import { deriveChildUniverseId } from '../support/universe.ts'
@@ -241,6 +242,12 @@ function eventIndexClient(logs: ReturnType<typeof canonicalLog>[], oracleReads: 
 		},
 	}
 	return strictReadClient(implementation)
+}
+
+const escalationGameEvent = (name: string) => {
+	const event = escalationGameAbi.find(item => item.type === 'event' && item.name === name)
+	if (event === undefined || event.type !== 'event') throw new Error(`Missing ${name} event`)
+	return event
 }
 
 describe('durable protocol index', () => {
@@ -679,11 +686,20 @@ describe('durable protocol index', () => {
 			cursor: { blockHash: hash(9), blockNumber: '9' },
 			escalationDeposits: [{ amountAttoRep: 9n.toString(), claimed: false, depositIndex: '2', escalationGame: game, outcome: 1, depositId: winningId.toString(), pool, vault: address(1) }],
 		})
-		const depositTopic = keccak256(toHex('DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)'))
-		const claimTopic = keccak256(toHex('ClaimDeposit(address,uint8,uint256,uint256,uint256,uint256,bool)'))
-		const settledTopic = keccak256(toHex('LosingDepositSettled(uint256,address,uint8,uint256)'))
+		// Topics and data follow the generated escalation game ABI, so a changed event shape fails here.
+		const depositEvent = escalationGameEvent('DepositOnOutcome')
+		const depositTopic = toEventSelector(depositEvent)
+		const claimTopic = toEventSelector(escalationGameEvent('ClaimDeposit'))
+		const settledTopic = toEventSelector(escalationGameEvent('LosingDepositSettled'))
 		const log = (logIndex: number, topics: Hash[], data: Hex) => ({ address: game, blockHash: hash(10), blockNumber: 10n, data, logIndex, removed: false, topics, transactionHash: hash(500 + logIndex), transactionIndex: 0 })
-		const deposit = log(0, [depositTopic, toHex(BigInt(address(1)), { size: 32 }), toHex(2n, { size: 32 })], encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }, { type: 'uint256' }], [10n, 3n, 10n, 19n, 19n]))
+		const deposit = log(
+			0,
+			[depositTopic, toHex(BigInt(address(1)), { size: 32 }), toHex(2n, { size: 32 })],
+			encodeAbiParameters(
+				depositEvent.inputs.filter(input => input.indexed !== true),
+				[10n, 3n, 10n, 19n],
+			),
+		)
 		let logs = [deposit]
 		const implementation = {
 			getBlock: canonicalBlock,

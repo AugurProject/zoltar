@@ -86,7 +86,7 @@ describe('Statoblast: shared security pool fork entry', () => {
 		const child = getChildUniverseId(universe, 1)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'startBranch', args: [universe, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [child] }))
-		const materialize = () => writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'materializeSecurityPoolQuestion', args: [pool, child] }))
+		const materialize = () => writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: forker, functionName: 'materialize', args: [pool, child, true] }))
 		await materialize()
 		const childPool = await owner.readContract({ ...securityPool, functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
@@ -145,7 +145,7 @@ describe('Statoblast: shared security pool fork entry', () => {
 		expect(await owner.readContract({ ...factory, functionName: 'securityPoolOf', args: [secondPool] })).toBe(secondSecurityPool)
 		expect(firstGame).not.toBe(secondGame)
 	})
-	test.each(['prepareSecurityPoolQuestion', 'materializeSecurityPoolQuestion', 'createChildUniverse'] as const)('%s rejects a counterfeit source that returns a real pool as its new child', async functionName => {
+	test.each([false, true])('materialize (requireActivation %p) rejects a counterfeit factory that returns a real pool as its new child', async requireActivation => {
 		await fixture.prepare()
 		const owner = fixture.owner()
 		const attacker = fixture.other()
@@ -159,11 +159,10 @@ describe('Statoblast: shared security pool fork entry', () => {
 		const counterfeit = await deployContract(attacker, encodeDeployData({ abi: counterfeitArtifact.abi, bytecode: `0x${counterfeitArtifact.evm.bytecode.object}`, args: [universe, victim.address] }))
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
 		expect(await owner.readContract({ ...victim, functionName: 'systemState' })).toBe(0n)
-		const attack = () => (functionName === 'createChildUniverse' ? attacker.writeContract({ ...forker, functionName, args: [counterfeit, 1n] }) : attacker.writeContract({ ...forker, functionName, args: [counterfeit, universe] }))
-		// The counterfeit names its own universe as the target, which no longer descends from it, for the two
-		// question entrypoints; createChildUniverse targets a real child and reaches the provenance check,
-		// which rejects the real pool because its parent is not the counterfeit source.
-		await expect(writeContractAndWait(attacker, attack)).rejects.toThrow(functionName === 'createChildUniverse' ? 'Child pool does not continue the source' : 'Target universe does not descend from source')
+		const attack = () => attacker.writeContract({ ...forker, functionName: 'materialize', args: [counterfeit, getChildUniverseId(universe, 1), requireActivation] })
+		// The counterfeit is the derived parent of its own target child, and its factory deploys the real pool as that
+		// child; the forker refuses before using its privileges because the real pool's factory is not the counterfeit.
+		await expect(writeContractAndWait(attacker, attack)).rejects.toThrow('Child pool is not from the source factory')
 		expect(await owner.readContract({ ...victim, functionName: 'systemState' })).toBe(0n)
 	})
 })

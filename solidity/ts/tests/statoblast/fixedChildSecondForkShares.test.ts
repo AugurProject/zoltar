@@ -9,7 +9,7 @@ import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 const HOUR = DAY / 24n
 const minted = 10n * unit
-const FORK_MIGRATION = 2n
+const OPERATIONAL = 0n
 
 // #1809: the fork question is final in the fixed-outcome child C from its branch activation,
 // so a second fork of C, before or after that activation, never locks its holders out:
@@ -53,8 +53,9 @@ describe('Statoblast: fork-question shares through a second fork of a fixed-outc
 		const activation = await e2e.activationTime(C)
 		await e2e.migrateWalletRep(reporter, U0, 700_000n * unit, [YES])
 		if (unmaterialized) {
-			await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'prepareSecurityPoolQuestion', args: [source, C], gas: BRANCH_GAS }))
-			expect(await owner.readContract({ abi: poolArtifact.abi, address: await e2e.poolOf(base.questionId, C), functionName: 'systemState' })).toBe(FORK_MIGRATION)
+			await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'materialize', args: [source, C, false], gas: BRANCH_GAS }))
+			// Preparation in the live universe C activates the question at once, so none is left unmaterialized when C forks.
+			expect(await owner.readContract({ abi: poolArtifact.abi, address: await e2e.poolOf(base.questionId, C), functionName: 'systemState' })).toBe(OPERATIONAL)
 			await e2e.migrateShares(trader, U0, YES, [YES])
 		} else if (migrateBeforeFork) {
 			const fixed = await e2e.materialize(source, C)
@@ -156,7 +157,7 @@ describe('Statoblast: fork-question shares through a second fork of a fixed-outc
 		await expectFullPayout({ trader, C, G: getChildUniverseId(C, YES), reports, materialized: false })
 	})
 
-	test('a child left unmaterialized when C forks still pays its shares in C', async () => {
+	test('a child prepared before C forks is already active and still pays its shares in C', async () => {
 		await expectFullPayout(await run({ reports: true, activationDelay: 97n * HOUR, migrateBeforeFork: false, unmaterialized: true }))
 	})
 })

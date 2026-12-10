@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
+import { CheckedCast } from '../CheckedCast.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { EscalationGameMath } from './EscalationGameMath.sol';
 import { EscalationGameState } from './EscalationGameState.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
+import { IQuestionLedger } from './interfaces/IQuestionLedger.sol';
 import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
 import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.sol';
 
@@ -27,45 +29,46 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		return _firstSecondAtCost(attritionCostAttoRep);
 	}
 
-	/// @notice No finite deadline exists before start or while a fork continuation is paused.
-	function getEscalationGameEndDate() public view returns (uint256 endTime) {
-		if (startBondAttoRep == 0) return type(uint256).max;
-		if (nonDecisionState == NonDecisionState.Local) return nonDecisionTimestamp;
-		if (forkContinuation) {
-			if (forkResumedAt == 0) return type(uint256).max;
-			if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) return _fixedQuestionEndDate();
-			// A resumed continuation installed its inherited carry first, so its cache is current.
-			int256 requiredElapsed = int256(cachedFinalityElapsed);
-			uint256 curveEnd =
-				requiredElapsed <= forkElapsedAtStart
-					? forkResumedAt
-					: forkResumedAt + uint256(requiredElapsed - forkElapsedAtStart);
-			return curveEnd;
-		}
-		// The forward curve crossing binding capital is the only deadline: a leader change adds no time.
-		return activationTime + cachedFinalityElapsed;
+	/// @notice The security pool time after which the question is final: the game's only deadline. None exists
+	/// (`type(uint256).max`) before start or before a fork continuation resumes.
+	function finalAfter() public view returns (uint256) {
+		return _finalAfter(ISecurityPoolForkCoordinator(address(0)), 0);
 	}
 
-	/// @dev Custody keeps the fork question's deadline; materialization must never restart it.
-	function _fixedQuestionEndDate() private view returns (uint256) {
-		(ISecurityPoolForkCoordinator clock, uint248 universe, uint48 finalAfter) = _fixedQuestionDeadline();
-		return clock.nativeTimeForSecurityPoolTime(universe, finalAfter);
+	/// @notice Display only: the native time at which `finalAfter` is reached if the universe does not fork first.
+	function getEscalationGameEndDate() external view returns (uint256) {
+		(ISecurityPoolForkCoordinator clock, uint248 universe) = _clock();
+		uint256 deadline = _finalAfter(clock, universe);
+		if (deadline == type(uint256).max) return deadline;
+		return clock.nativeTimeForSecurityPoolTime(universe, CheckedCast.toUint48(deadline));
 	}
-	/// @dev Without a reporter or settlement deadline, the fork question is final after the branch anchor.
-	function _fixedQuestionDeadline()
-		private
-		view
-		returns (ISecurityPoolForkCoordinator clock, uint248 universe, uint48 finalAfter)
-	{
-		address authority = EscalationGameRepCustody.securityPool(address(questionLedger));
-		clock = ISecurityPool(authority).forkController();
-		universe = questionLedger.universeId();
-		finalAfter = EscalationGameRepCustody.fixedQuestionFinalAfter(authority, universe, questionLedger.questionId());
-		if (finalAfter == 0) finalAfter = clock.securityPoolTimeForNative(universe, 0);
+
+	/// @dev `clock` is zero when the caller has not resolved it; only a fixed continuation reads it.
+	function _finalAfter(ISecurityPoolForkCoordinator clock, uint248 universe) internal view returns (uint256) {
+		if (startBondAttoRep == 0) return type(uint256).max;
+		if (nonDecisionState == NonDecisionState.Local) return nonDecisionTime;
+		if (forkContinuation) {
+			if (!forkResumed) return type(uint256).max;
+			// The fork coordinator keeps the fork question's deadline; materialization must never restart it.
+			if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) {
+				if (address(clock) == address(0)) (clock, universe) = _clock();
+				return clock.fixedQuestionFinalAfter(universe, questionLedger().questionId());
+			}
+		}
+		// The forward curve crossing binding capital is the only deadline: a leader change adds no time.
+		return startTime + cachedFinalityElapsed;
+	}
+
+	/// @dev Resolves the fork coordinator once: the question ledger, its security pool and the coordinator are
+	/// each an external read.
+	function _clock() internal view returns (ISecurityPoolForkCoordinator clock, uint248 universe) {
+		IQuestionLedger ledger = questionLedger();
+		clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(ledger))).forkController();
+		universe = ledger.universeId();
 	}
 
 	/// @notice Exact last-open curve second for the current balances, independent of cached state.
-	/// @dev Deposit delegates use this when the median changes, including the threshold plateau.
+	/// @dev `EscalationGameDeposits._refreshCurveCrossing` uses this when the median changes, including the threshold plateau.
 	function computeCurveFinalityElapsed() public view returns (uint256) {
 		uint256 bindingCapital = getBindingCapitalAttoRep();
 		if (bindingCapital < startBondAttoRep) return 0;
@@ -84,55 +87,45 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		return upper;
 	}
 
+	/// @dev The curve stops with the security pool clock at a fork and resumes on the child's clock, which
+	/// continues the same timeline.
 	function totalCostAttoRep() public view returns (uint256) {
-		// Freeze the forward curve at the fork, read on the security pool clock that carries elapsed
-		// time to child games, including before continuation resume. That clock counts a branch's
-		// activation as its first second even when the universe forked before activating.
-		uint256 timestamp = block.timestamp;
-		if (_getUniverseForkTime() != 0) {
-			ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(questionLedger))).forkController();
-			uint248 universe = questionLedger.universeId();
-			timestamp = clock.nativeTimeForSecurityPoolTime(universe, clock.securityPoolTime(universe));
-		}
-		int256 elapsed;
-		if (forkContinuation) {
-			elapsed = forkElapsedAtStart;
-			if (forkResumedAt != 0 && timestamp > forkResumedAt) elapsed += int256(timestamp - forkResumedAt);
-		} else elapsed = int256(timestamp) - int256(activationTime);
-		if (elapsed <= 0) return 0;
-		if (elapsed >= int256(ESCALATION_TIME_LENGTH)) return nonDecisionThresholdAttoRep;
-		return computeIterativeAttritionCostAttoRep(uint256(elapsed));
+		(ISecurityPoolForkCoordinator clock, uint248 universe) = _clock();
+		return _totalCostAt(clock.securityPoolTime(universe));
+	}
+
+	/// @dev Each external reader takes the security pool clock once and passes it down: a clock read crosses the
+	/// question ledger, the security pool and the fork coordinator.
+	function _totalCostAt(uint256 current) private view returns (uint256) {
+		if (current <= startTime) return 0;
+		uint256 elapsed = current - startTime;
+		if (elapsed >= ESCALATION_TIME_LENGTH) return nonDecisionThresholdAttoRep;
+		return computeIterativeAttritionCostAttoRep(elapsed);
 	}
 
 	// The attrition leader is provisional until getFinalQuestionResolution is non-None.
 	function getQuestionResolution() public view returns (BinaryOutcomes.BinaryOutcome outcome) {
-		outcome = EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), totalCostAttoRep());
-		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && block.timestamp > getEscalationGameEndDate())
-			outcome = fixedQuestionOutcome;
-		return outcome;
+		(ISecurityPoolForkCoordinator clock, uint248 universe) = _clock();
+		uint256 current = clock.securityPoolTime(universe);
+		// A fixed outcome replaces the curve leader only once its deadline passes; only then is the deadline read.
+		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None && current > _finalAfter(clock, universe))
+			return fixedQuestionOutcome;
+		outcome = EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), _totalCostAt(current));
 	}
 
+	/// @dev Final once the security pool clock passes `finalAfter`, the clock the reporter and settlement ledgers
+	/// seal with, so all three agree; a fork stops that clock, so it interrupts finality at the deadline.
 	function getFinalQuestionResolution() public view returns (BinaryOutcomes.BinaryOutcome) {
-		uint256 endDate = getEscalationGameEndDate();
-		if (block.timestamp <= endDate) return BinaryOutcomes.BinaryOutcome.None;
-		// A fork at the deadline interrupts finality, even when migration is initialized later.
-		if (_getUniverseForkTime() != 0 && !_isFinalOnSecurityPoolClock(endDate))
-			return BinaryOutcomes.BinaryOutcome.None;
+		(ISecurityPoolForkCoordinator clock, uint248 universe) = _clock();
+		uint256 current = clock.securityPoolTime(universe);
+		if (current <= _finalAfter(clock, universe)) return BinaryOutcomes.BinaryOutcome.None;
 		if (fixedQuestionOutcome != BinaryOutcomes.BinaryOutcome.None) return fixedQuestionOutcome;
-		return getQuestionResolution();
-	}
-
-	/// @dev Forked universes decide finality on the security pool clock the reporter and settlement
-	/// ledgers seal with, so all three agree. A branch's activation is its first second of that clock,
-	/// so a fork before activation still lets a deadline at the branch anchor (a fork question) finalize.
-	function _isFinalOnSecurityPoolClock(uint256 endDate) private view returns (bool) {
-		ISecurityPoolForkCoordinator clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(questionLedger))).forkController();
-		uint248 universe = questionLedger.universeId();
-		return clock.securityPoolTime(universe) > clock.securityPoolTimeForNative(universe, uint48(endDate));
+		return EscalationGameMath.resolveQuestion(getOutcomeBalancesAttoRep(), _totalCostAt(current));
 	}
 
 	function _getUniverseForkTime() internal view returns (uint256) {
-		return questionLedger.zoltar().getForkTime(questionLedger.universeId());
+		IQuestionLedger ledger = questionLedger();
+		return ledger.zoltar().getForkTime(ledger.universeId());
 	}
 
 	function hasReachedNonDecision() public view returns (bool) {

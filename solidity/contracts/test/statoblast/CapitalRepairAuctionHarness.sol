@@ -6,6 +6,7 @@ import { SecurityPoolCapitalLedger } from '../../statoblast/SecurityPoolCapitalL
 import { ISecurityPoolRepairAuctionCapital } from '../../statoblast/interfaces/ISecurityPoolRepairAuctionCapital.sol';
 import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
 import { SecurityPoolRepairAuction } from '../../statoblast/SecurityPoolRepairAuction.sol';
+import { SecurityPoolUtils } from '../../statoblast/SecurityPoolUtils.sol';
 
 /// @dev Controlled adapter isolates the capital boundary. The actual auction's
 /// tree and fills have separate engine tests.
@@ -76,7 +77,7 @@ contract RepairAuctionLotSizingHarness is CapitalLedgerHarness {
 	}
 	/// @notice Clones `implementation` for universe one as the fork coordinator would, with this harness as pool and authority.
 	function createAuction(address implementation, uint256 closesAt, uint256 inventory, uint256 shortfall) external returns (SecurityPoolRepairAuction auction) {
-		auction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(implementation, abi.encode(address(this), address(this), uint248(1), closesAt, inventory, shortfall)));
+		auction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(implementation, abi.encode(address(this), address(this), uint248(1), closesAt, inventory, shortfall, ledger, collateralToken, minimumCommitmentAttoEth, ledger.securityMultiplierBps(), SecurityPoolUtils.repairRepGrid(ledger.securityMultiplierBps()))));
 		auction.initialize();
 	}
 }

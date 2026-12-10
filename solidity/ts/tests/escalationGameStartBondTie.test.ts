@@ -45,7 +45,7 @@ describe('escalation game: a start-bond report that would tie the leader', () =>
 		const receipt = await first.getTransactionReceipt({ hash })
 		const block = await first.getBlock({ blockNumber: receipt.blockNumber })
 		const game = e2e.game(await e2e.gameOf(pool()))
-		const activation = await first.readContract({ ...game, functionName: 'activationTime' })
+		const activation = await first.readContract({ ...game, functionName: 'startTime' })
 		expect(responseWindow).toBeGreaterThan(0n)
 		expect(activation).toBe(block.timestamp + responseWindow)
 	})

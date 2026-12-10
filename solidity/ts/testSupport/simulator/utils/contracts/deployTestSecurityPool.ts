@@ -36,7 +36,6 @@ export async function deployTestSecurityPool(client: WriteClient, universeId: bi
 		maximumQuestionHorizonSeconds: 20n * 365n * 86_400n,
 		questionAdmissionPolicy,
 		economics: { annualFeeBps: 1_000n, minimumPurchaseFeeAttoEth: 10n ** 15n, minimumCommitmentAttoEth: 10n ** 16n, minimumOutcomeRate: 10n ** 15n, purchaseFeePeriod: 86_400n, resolutionFeePeriod: 7n * 86_400n },
-		creationCode: `0x${securityPoolArtifact.evm.bytecode.object}`,
 	})
 	const receipt = await client.waitForTransactionReceipt({ hash: await client.sendTransaction({ ...request, gas: 16_777_216n }) })
 	if (receipt.status !== 'success') throw new Error('Test security pool deployment failed')

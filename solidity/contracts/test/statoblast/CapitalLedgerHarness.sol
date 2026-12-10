@@ -49,17 +49,20 @@ contract CapitalLedgerTestComponents {
 		feeStreamsImplementation = fees;
 	}
 	/// @dev `pool` must initialize the returned ledger, as `SecurityPool` does in the same transaction.
-	function createCapital(address pool, Zoltar zoltar, uint248 universeId, uint256 multiplier, uint256 minimumCommitment) external returns (SecurityPoolCapitalLedger) {
+	/// @dev `pool` also plays the pool's services; `forkAuthority` is the ledger's fork coordinator.
+	function createCapital(address pool, Zoltar zoltar, uint248 universeId, uint256 multiplier, uint256 minimumCommitment, address forkAuthority) external returns (SecurityPoolCapitalLedger) {
 		address rep = address(zoltar.getRepToken(universeId));
 		return
-			SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, pool, zoltar, multiplier, minimumCommitment, lifecycleDelegate, repairAuctionDelegate)));
+			SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, pool, zoltar, multiplier, minimumCommitment, lifecycleDelegate, repairAuctionDelegate, pool, forkAuthority)));
 	}
 	function createIndex(address authority) external returns (SecurityPoolCommitmentIndex) {
 		return
 			SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, abi.encode(authority)));
 	}
+	/// @dev Purchase fees vest over one day and resolution fees over three.
 	function createStreams(address authority) external returns (ICapitalFeeStreams) {
-		return ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, abi.encode(authority)));
+		return
+			ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, abi.encode(authority, uint48(1 days), uint48(3 days))));
 	}
 }
 
@@ -78,8 +81,8 @@ contract CapitalLedgerHarness {
 		collateralToken = new WETH9();
 		zoltar = new CapitalLedgerZoltarMock();
 		token = zoltar.token();
-		ledger = components.createCapital(address(this), Zoltar(address(zoltar)), 1, 10_500, 1e15);
-		ledger.initialize(components.createIndex(address(ledger)), components.createStreams(address(ledger)), 1 days, 3 days, _coordinator(), address(this));
+		ledger = components.createCapital(address(this), Zoltar(address(zoltar)), 1, 10_500, 1e15, _coordinator());
+		ledger.initialize(components.createIndex(address(ledger)), components.createStreams(address(ledger)));
 	}
 	/// @dev The ledger's fork authority; none unless a harness plays the fork coordinator.
 	function _coordinator() internal view virtual returns (address) {

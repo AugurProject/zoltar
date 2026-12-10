@@ -29,7 +29,7 @@ describe('Statoblast: fork-time escalation finality', () => {
 			await writeContractAndWait(owner, () => owner.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
 		const game = await owner.readContract({ abi: poolArtifact.abi, address: pool, functionName: 'escalationGame' })
 		const contract = { abi: gameArtifact.abi, address: game }
-		const activation = await owner.readContract({ ...contract, functionName: 'activationTime' })
+		const activation = await owner.readContract({ ...contract, functionName: 'startTime' })
 		const end = await owner.readContract({ ...contract, functionName: 'getEscalationGameEndDate' })
 		return { owner, base, pool, contract, bond, activation, end, unrelatedId: getQuestionId(unrelated, base.outcomes) }
 	}

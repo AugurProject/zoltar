@@ -108,7 +108,6 @@ describe('Wallet reporter independence from security pool capital', () => {
 		const pool = requiredPool(snapshot)
 		pool.escalationFinalQuestionResolution = 1
 		pool.escalationResolved = true
-		pool.forkCarryInitialized = true
 		pool.questionOutcome = 1
 		const candidate = carryCandidate(snapshot)
 		snapshot.forkedCarryWithdrawals = [candidate]
@@ -136,6 +135,4 @@ test('native child preparation respects the pool cap without blocking existing c
 	snapshot.pools.push({ ...pool, address: address(99), questionId: '999', childPoolPreparations: {} })
 	expect(plans(snapshot, 'statoblast.fork.create-child')).toHaveLength(0)
 	expect(presence(snapshot, 'statoblast.fork.create-child')).toEqual([expect.objectContaining({ blocksNovelty: false })])
-	pool.childPoolPreparations['0'].childPool = address(88)
-	expect(plans(snapshot, 'statoblast.child.initialize-history')).toHaveLength(1)
 })

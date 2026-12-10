@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test'
 import { decodeFunctionData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { securityPoolFactoryAbi, questionForkerAbi } from '@zoltar/bot-shared/contracts/abi'
-import { canonicalLifecyclePresence } from '../../src/operations/catalog.ts'
-import { initializeChildHistory } from '../../src/operations/statoblast/child-preparation.ts'
 import { forkDefinition } from '../../src/operations/statoblast/forks.ts'
 import { assertWorkflowPrerequisiteLimit } from '../../src/operations/timing.ts'
 import type { PlanningOptions } from '../../src/operations/types.ts'
@@ -37,32 +35,11 @@ test('shared child creation prepares its native namespace only after the shared 
 	const plan = forkDefinition('create-child')
 		.buildLifecyclePlans?.(snapshot, options)
 		.find(plan => plan.metadata?.['outcome'] === '0')
-	expect(plan?.steps.map(step => decodeFunctionData({ abi: [...securityPoolFactoryAbi, ...questionForkerAbi], data: step.data }).functionName)).toEqual(['prepareSecurityPoolQuestion'])
+	expect(plan?.steps.map(step => decodeFunctionData({ abi: [...securityPoolFactoryAbi, ...questionForkerAbi], data: step.data }).functionName)).toEqual(['materialize'])
 	if (plan === undefined) throw new Error('Missing shared child creation plan')
 	expect(assertWorkflowPrerequisiteLimit(plan)).toBe(0)
 	expect(plan.steps[0]?.evidence).toMatchObject([{ functionName: 'getQuestionLedger', args: [snapshot.pools[0]?.questionId, '88'], relation: 'greater-than', expected: '0' }])
 })
-
-for (const expired of [false, true])
-	test(`registered child history completes in one bounded transaction (${expired})`, () => {
-		const { snapshot, pool } = forkFixture()
-		const preparation = pool.childPoolPreparations['0']
-		if (preparation === undefined) throw new Error('Missing child preparation')
-		preparation.childPool = address(93)
-		preparation.game = address(94)
-		preparation.sourceGame = address(96)
-		if (expired) snapshot.anchor.timestamp = (1999999000n + 8n * 7n * 86400n + 1n).toString()
-		const plan = initializeChildHistory.buildPlan(snapshot, options)
-		expect(plan?.steps).toHaveLength(1)
-		expect(plan?.deadlineTimestamp).toBeUndefined()
-		expect(canonicalLifecyclePresence(snapshot, options).find(item => item.definitionId === initializeChildHistory.id)?.metadata).toEqual(plan?.metadata)
-		const step = plan?.steps[0]
-		if (step === undefined) throw new Error('Missing initialization step')
-		expect(decodeFunctionData({ abi: questionForkerAbi, data: step.data })).toMatchObject({ functionName: 'materializeSecurityPoolQuestion', args: [pool.address, 88n] })
-		expect(step.evidence).toMatchObject([{ contract: address(93), functionName: 'systemState', relation: 'equals', expected: '0' }])
-		preparation.historyReady = true
-		expect(initializeChildHistory.buildPlan(snapshot, options)).toBeUndefined()
-	})
 
 test('shared child work waits for branch activation and remains available after the standalone migration cutoff', () => {
 	const { snapshot, pool } = forkFixture()
@@ -78,21 +55,4 @@ test('shared child work waits for branch activation and remains available after 
 	preparation.branchReady = true
 	expect(plans()).toHaveLength(1)
 	expect(plans()?.[0]?.deadlineTimestamp).toBeUndefined()
-})
-
-test('shared reporter initialization uses its last live source and one bounded materialization call', () => {
-	const { snapshot, pool } = forkFixture()
-	const preparation = pool.childPoolPreparations['0']
-	if (preparation === undefined) throw new Error('Missing preparation')
-	preparation.childPool = address(93)
-	preparation.sourcePool = address(95)
-	preparation.sourceGame = address(96)
-	preparation.game = address(94)
-	const plan = initializeChildHistory.buildPlan(snapshot, options)
-	const step = plan?.steps[0]
-	if (step === undefined) throw new Error('Missing materialization')
-	expect(decodeFunctionData({ abi: questionForkerAbi, data: step.data })).toMatchObject({ functionName: 'materializeSecurityPoolQuestion', args: [address(95), 88n] })
-	expect(step.gasLimit).toBe('16777216')
-	preparation.branchReady = false
-	expect(initializeChildHistory.buildPlan(snapshot, options)).toBeUndefined()
 })

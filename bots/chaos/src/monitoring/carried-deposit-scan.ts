@@ -119,14 +119,13 @@ export async function scanCarriedDeposits(context: {
 	const bindingCapitalByGame = new Map<string, Promise<bigint>>()
 	const verified = await mapWithConcurrency(selected, Math.min(2, DISCOVERY_RPC_CONCURRENCY), async (candidate): Promise<ForkedCarryWithdrawalSnapshot | undefined> => {
 		if (candidate.forker.toLowerCase() !== context.questionForker.toLowerCase()) throw new Error('Carried deposit pool uses an unexpected forker')
-		const [poolState, resolved, initialized, resolution, poolOutcome] = await drainConcurrent([
+		const [poolState, resolved, resolution, poolOutcome] = await drainConcurrent([
 			client.readContract({ abi: questionLedgerAbi, address: candidate.pool, blockNumber, functionName: 'systemState' }),
 			client.readContract({ abi: questionLedgerAbi, address: candidate.pool, blockNumber, functionName: 'isEscalationResolved' }),
-			client.readContract({ abi: escalationGameAbi, address: candidate.game, blockNumber, functionName: 'forkCarryInitialized' }),
 			client.readContract({ abi: escalationGameAbi, address: candidate.game, blockNumber, functionName: 'getFinalQuestionResolution' }),
 			client.readContract({ abi: questionForkerAbi, address: context.questionForker, args: [candidate.pool], blockNumber, functionName: 'getQuestionOutcome' }),
 		])
-		if (Number(poolState) !== 0 || !resolved || !initialized || Number(resolution) !== candidate.outcome || Number(poolOutcome) !== candidate.outcome) return undefined
+		if (Number(poolState) !== 0 || !resolved || Number(resolution) !== candidate.outcome || Number(poolOutcome) !== candidate.outcome) return undefined
 		const claim = { originGame: candidate.originGame, depositIndex: BigInt(candidate.depositIndex) }
 		const key = candidate.game.toLowerCase()
 		let gameBindingCapital = bindingCapitalByGame.get(key)

@@ -24,7 +24,7 @@ describe('Statoblast: ordinary settlement with security pool reporter custody', 
 		await report(QuestionOutcome.No, bindingAttoRep)
 		for (const amount of splitWinner ? [10n * unit + 1n, 10n * unit + 1n, 10n * unit + 1n, 270n * unit - 3n] : [300n * unit]) await report(QuestionOutcome.Yes, amount)
 		const game = { abi: gameArtifact.abi, address: await fixture.owner().readContract({ ...pool(), functionName: 'escalationGame' }) }
-		const end = await fixture.owner().readContract({ ...game, functionName: 'activationTime' })
+		const end = await fixture.owner().readContract({ ...game, functionName: 'startTime' })
 		await fixture.base.mockWindow.setTime(end + 49n * DAY + 1n)
 		const ledger = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporters' })
 		const balance = () => fixture.owner().readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [game.address] })

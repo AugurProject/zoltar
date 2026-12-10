@@ -66,7 +66,6 @@ export const reviewedActions: Record<string, { title: string; completedTitle: st
 	deposit: { title: wrapEthIntoWeth, completedTitle: ethWrapped, description: 'Convert ETH into WETH held in your wallet to fund the oracle report.' },
 	requestPrice: { title: 'Report a price', completedTitle: priceReportFunded, description: 'Fund and start an oracle price report using your approved REP and WETH.' },
 	approve: { title: 'Approve token spending', completedTitle: 'Token spending approved', description: 'Authorize the listed spending limit; tokens stay in your wallet.' },
-	prepareEscalationGame: { title: 'Prepare reporting', completedTitle: 'Reporting prepared', description: 'Set up reporting for this question. This does not start the reporting clock.' },
 	depositWalletRepToEscalationGame: { title: 'Report outcome', completedTitle: 'Outcome reported', description: reportOutcomeReviewDescription },
 	withdrawFromEscalationGame: { title: settleEscalationDeposits, completedTitle: escalationDepositsSettled, description: 'Claim the selected deposits after resolution.' },
 	settle: { title: 'Settle report', completedTitle: 'Report settled', description: 'Settle the completed oracle report.' },

@@ -35,7 +35,6 @@ export const CONSERVATIVE_DEPLOYMENT_GAS: Readonly<Record<string, bigint>> = {
 	shareTokenFactory: 6_500_000n,
 	sharedPoolPriceFeedImplementation: 5_750_000n,
 	questionForker: 16_250_000n,
-	escalationGameDepositDelegate: 7_000_000n,
 	escalationGameFactory: 15_500_000n,
 	securityPoolFactory: 15_250_000n,
 }

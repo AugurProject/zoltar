@@ -169,6 +169,6 @@ describe('audit4: escalation payouts conserve escrow whatever the fork threshold
 		expect(await e2e.rep(A, child.pool)).toBe(0n)
 		expect(paid + burned + residual).toBe(backing)
 		expect(supplyStart - (await e2e.supply(A))).toBe(externalBurn + burned + residual)
-		expect(await owner.readContract({ ...g, functionName: 'totalDisputeStakedAttoRep' })).toBe(0n)
+		expect(await owner.readContract({ ...g, functionName: 'getDisputeBackingAttoRep' })).toBe(0n)
 	})
 })

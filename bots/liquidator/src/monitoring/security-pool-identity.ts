@@ -1,7 +1,7 @@
 import { securityPoolRuntimeIdentities } from '@zoltar/bot-shared/contracts/abi'
 import { encodeAbiParameters, getAddress, parseAbiItem, type Address, type Hex } from '@zoltar/bot-shared/ethereum'
 import { verifyRuntimeIdentity } from '@zoltar/bot-shared/monitoring/runtime-identity'
-import { addressCloneBindings, boundCloneImplementation, capitalCloneBindings, type SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { addressCloneBindings, boundCloneImplementation, capitalCloneBindings, feeStreamsCloneBindings, securityPoolCloneConfiguration, type SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import type { ReadClient } from './read-client.ts'
 
 const links = [
@@ -25,6 +25,8 @@ const poolConfiguration = [
 	parseAbiItem('function statoblastSecurityMultiplierBps() view returns (uint256)'),
 	parseAbiItem('function minimumCommitmentAttoEth() view returns (uint256)'),
 	parseAbiItem('function minimumOutcomeRate() view returns (uint256)'),
+	parseAbiItem('function purchaseFeePeriod() view returns (uint48)'),
+	parseAbiItem('function resolutionFeePeriod() view returns (uint48)'),
 ] as const
 
 type RuntimeName = keyof typeof securityPoolRuntimeIdentities
@@ -42,6 +44,11 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		if (typeof value !== 'bigint') throw new Error(`Invalid security pool ${functionName}`)
 		return value
 	}
+	const readPeriod = async (functionName: string) => {
+		const value = await client.readContract({ address: snapshot.securityPool, abi: poolConfiguration, functionName, blockNumber })
+		if (typeof value !== 'number' && typeof value !== 'bigint') throw new Error(`Invalid security pool ${functionName}`)
+		return value
+	}
 	const verifyCode = async (address: Address, name: RuntimeName) => verifyRuntimeIdentity(await client.getCode({ address, blockNumber }), securityPoolRuntimeIdentities[name], name)
 	const verifyClone = async (address: Address, name: RuntimeName, bindings: Hex) => {
 		await verifyCode(boundCloneImplementation(await client.getCode({ address, blockNumber }), bindings, name), name)
@@ -50,7 +57,8 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		await verifyCode(address, name)
 		if ((await readAddress(address, 'implementation')) !== address) throw new Error(`${name} belongs to another authority`)
 	}
-	await verifyCode(snapshot.securityPool, 'SecurityPool')
+	// The pool is a clone of the security pool implementation that binds its configuration; the factory authenticates that configuration.
+	await verifyClone(snapshot.securityPool, 'SecurityPool', securityPoolCloneConfiguration(await client.getCode({ address: snapshot.securityPool, blockNumber })))
 	const [settlement, reporters, fork, services, collateralToken, originUniverseId, securityMultiplierBps, minimumCommitmentAttoEth, minimumOutcomeRate] = await Promise.all([
 		readAddress(snapshot.securityPool, 'settlement'),
 		readAddress(snapshot.securityPool, 'reporters'),
@@ -62,6 +70,7 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		readUint('minimumCommitmentAttoEth'),
 		readUint('minimumOutcomeRate'),
 	])
+	const [purchaseFeePeriod, resolutionFeePeriod] = await Promise.all([readPeriod('purchaseFeePeriod'), readPeriod('resolutionFeePeriod')])
 	const [fees, lifecycleDelegate, repairAuctionDelegate, book, capitalServices, forkAuthority] = await Promise.all([
 		readAddress(snapshot.capitalLedger, 'feeStreams'),
 		readAddress(snapshot.capitalLedger, 'lifecycleDelegate'),
@@ -73,12 +82,12 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 	if (capitalServices !== services) throw new Error('Capital ledger uses another services authority')
 	if (forkAuthority !== fork) throw new Error('Capital ledger uses another fork authority')
 	const pool = snapshot.securityPool
-	const capitalBindings = capitalCloneBindings({ universeId: snapshot.universeId, repToken: snapshot.repToken, securityPool: pool, zoltar: protocol, securityMultiplierBps, minimumCommitmentAttoEth, lifecycleDelegate, repairAuctionDelegate })
+	const capitalBindings = capitalCloneBindings({ universeId: snapshot.universeId, repToken: snapshot.repToken, securityPool: pool, zoltar: protocol, securityMultiplierBps, minimumCommitmentAttoEth, lifecycleDelegate, repairAuctionDelegate, services, forkAuthority: fork })
 	const ledgerBindings = addressCloneBindings(snapshot.capitalLedger)
 	await Promise.all([
 		verifyClone(snapshot.capitalLedger, 'SecurityPoolCapitalLedger', capitalBindings),
 		verifyClone(snapshot.commitmentIndex, 'SecurityPoolCommitmentIndex', ledgerBindings),
-		verifyClone(fees, 'SecurityPoolCapitalFeeStreams', ledgerBindings),
+		verifyClone(fees, 'SecurityPoolCapitalFeeStreams', feeStreamsCloneBindings({ capitalLedger: snapshot.capitalLedger, purchaseFeePeriod, resolutionFeePeriod })),
 		verifyClone(settlement, 'SecurityPoolSettlement', encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [pool, collateralToken])),
 		verifyClone(book, 'SecurityPoolSettlementBook', encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [settlement, minimumOutcomeRate])),
 		verifyClone(reporters, 'SecurityPoolReporterLedger', encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [pool, protocol])),

@@ -67,20 +67,19 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		uint128 claimedWinningLots;
 	}
 
-	uint256 private constant BINDING_WORDS = 6;
+	/// @dev Each auction clone binds, as ABI words in this order: the fork coordinator, the security pool, the
+	/// branch universe, the closing time, the REP inventory, the collateral shortfall, the branch's capital ledger,
+	/// the collateral token, the minimum lot (the pool's minimum commitment), the security multiplier and the REP
+	/// price grid derived from it. The coordinator encodes them in `_createBranchRepairAuctionIfNeeded`.
+	uint256 private constant BINDING_WORDS = 11;
 	bool private constant REQUIRE_FRESH_QUOTE = true;
 	bool private constant ALLOW_EXPIRED_QUOTE = false;
 
-	SecurityPoolCapitalLedger public capital;
-	IERC20 public collateralToken;
 	bool public opened;
 	bool public finalized;
 	bool private entered;
 	uint256 public lotAttoEth;
 	uint256 public targetLots;
-	uint256 public repGrid;
-	uint256 private securityMultiplierBps;
-	uint256 private minimumLotAttoEth;
 	uint256 public openingConservativePrice;
 	uint256 public minimumCollateralAttoRepPerLot;
 	uint256 public maximumBidAttoRepPerLot;
@@ -118,6 +117,22 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	function shortfallAttoEth() public view returns (uint256) {
 		return SecurityPoolBoundClones.word(5, BINDING_WORDS);
 	}
+	function capital() public view returns (SecurityPoolCapitalLedger) {
+		return SecurityPoolCapitalLedger(SecurityPoolBoundClones.boundAddress(6, BINDING_WORDS));
+	}
+	function collateralToken() public view returns (IERC20) {
+		return IERC20(SecurityPoolBoundClones.boundAddress(7, BINDING_WORDS));
+	}
+	function minimumLotAttoEth() public view returns (uint256) {
+		return SecurityPoolBoundClones.word(8, BINDING_WORDS);
+	}
+	function securityMultiplierBps() public view returns (uint256) {
+		return SecurityPoolBoundClones.word(9, BINDING_WORDS);
+	}
+	/// @notice Bids and floors are multiples of this REP amount per lot.
+	function repGrid() public view returns (uint256) {
+		return SecurityPoolBoundClones.word(10, BINDING_WORDS);
+	}
 
 	modifier nonReentrant() {
 		require(!entered, 'Collateral repair auction operation active');
@@ -126,7 +141,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		entered = false;
 	}
 	modifier onlyCapital() {
-		require(msg.sender == address(capital), 'Only auction capital');
+		require(msg.sender == address(capital()), 'Only auction capital');
 		_;
 	}
 
@@ -134,18 +149,9 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// winning liability. The fork coordinator calls this once, right after creating the clone.
 	function initialize() external {
 		require(msg.sender == forkAuthority() && lotAttoEth == 0, 'Collateral repair auction initialization unavailable');
-		ISecurityPool pool = securityPool();
-		SecurityPoolCapitalLedger ledger = pool.capitalLedger(universeId());
-		require(address(ledger) != address(0), 'Collateral repair auction capital missing');
-		capital = ledger;
-		collateralToken = pool.collateralToken();
-		uint256 minimumLot = pool.minimumCommitmentAttoEth();
-		minimumLotAttoEth = minimumLot;
+		uint256 minimumLot = minimumLotAttoEth();
 		uint256 shortfall = shortfallAttoEth();
 		(targetLots, lotAttoEth) = _coveringLots(shortfall, Math.max(1, shortfall / minimumLot), minimumLot);
-		uint256 multiplier = ledger.securityMultiplierBps();
-		securityMultiplierBps = multiplier;
-		repGrid = multiplier / _gcd(multiplier, SecurityPoolUtils.BPS_DENOMINATOR);
 	}
 
 	/// @notice Opening needs a challenged quote covering the maximum possible
@@ -165,7 +171,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		// Fewer, larger lots bound REP-grid rounding while still covering the
 		// whole deficit. A single full-deficit lot is the liveness exception.
 		while (targetLots > 1 && (floor - required) * 100 >= required) {
-			(targetLots, lotAttoEth) = _coveringLots(shortfallAttoEth(), targetLots / 2, minimumLotAttoEth);
+			(targetLots, lotAttoEth) = _coveringLots(shortfallAttoEth(), targetLots / 2, minimumLotAttoEth());
 			(required, floor) = _lotFloor(price);
 		}
 		// A positive lot at a positive price needs at least one REP grid unit.
@@ -175,7 +181,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		require(targetLots <= type(uint128).max / lotAttoEth, 'Auction ETH target is outside the supported range');
 		require(inventory <= Constants.MAX_ATTO_REP, 'Auction REP inventory is outside the supported range');
 		// The inventory backs at least one grid-aligned lot floor, so the maximum bid is positive.
-		uint256 maximum = inventory - (inventory % repGrid);
+		uint256 maximum = inventory - (inventory % repGrid());
 		maximumBidAttoRepPerLot = maximum;
 		opened = true;
 		emit RepairAuctionOpened(deadline, lotAttoEth, targetLots, inventory, price, floor, maximum);
@@ -195,7 +201,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		uint256 lot = lotAttoEth;
 		require(lots > 0 && lots <= type(uint128).max / lot, 'Auction bid must fund exact whole ETH lots');
 		require(lots * lot <= type(uint128).max - depositedAttoEth, 'Auction deposits exceed the supported range');
-		require(minimumAttoRepPerLot > 0 && minimumAttoRepPerLot % repGrid == 0, 'Auction bid must use the REP price grid');
+		require(minimumAttoRepPerLot > 0 && minimumAttoRepPerLot % repGrid() == 0, 'Auction bid must use the REP price grid');
 		require(minimumAttoRepPerLot <= maximumBidAttoRepPerLot, 'Auction bid exceeds the REP inventory per lot');
 		// Equal limits fill in submission order, so a new bid ranks after every equal one.
 		require(!_isBidExcluded(minimumAttoRepPerLot), 'Better bids already exclude this bid');
@@ -208,8 +214,8 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		root = _insert(root, uint96(bidId));
 		bidderIds[msg.sender].push(bidId);
 		emit BidSubmitted(bidId, msg.sender, lots, minimumAttoRepPerLot);
-		Collateral.pull(collateralToken, msg.sender, address(this), lots * lot);
-		capital.registerRepairAuctionBidder(msg.sender);
+		Collateral.pull(collateralToken(), msg.sender, address(this), lots * lot);
+		capital().registerRepairAuctionBidder(msg.sender);
 	}
 
 	/// @notice Closing never requires a bidder transaction. The quote is tested
@@ -251,10 +257,10 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		// accepts at most the deficit, and the surplus has no owner, so it is burned.
 		uint256 shortfall = shortfallAttoEth();
 		if (result.raisedAttoEth > shortfall) {
-			Collateral.send(collateralToken, Constants.BURN_ADDRESS, result.raisedAttoEth - shortfall);
+			Collateral.send(collateralToken(), Constants.BURN_ADDRESS, result.raisedAttoEth - shortfall);
 			result.raisedAttoEth = shortfall;
 		}
-		Collateral.send(collateralToken, authority, result.raisedAttoEth);
+		Collateral.send(collateralToken(), authority, result.raisedAttoEth);
 	}
 
 	function bidPosition(uint256 bidId) public view returns (BidPosition memory position) {
@@ -310,21 +316,22 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		bid.settled = true;
 		emit BidSettled(bidId, msg.sender, filledLots, amountAttoEth);
 		emit RefundWithdrawn(msg.sender, recipient, amountAttoEth);
-		Collateral.send(collateralToken, recipient, amountAttoEth);
+		Collateral.send(collateralToken(), recipient, amountAttoEth);
 	}
 
 	/// @notice Highest grid-aligned limit that a new bid can enter at this block.
 	/// Inclusive demand gives every existing equal-price bid its submission priority.
 	function maximumAdmissibleBidAttoRepPerLot() external view returns (uint256) {
 		if (!opened || block.timestamp >= closesAt() || lotAttoEth > type(uint128).max - depositedAttoEth) return 0;
+		uint256 grid = repGrid();
 		uint256 low;
-		uint256 high = maximumBidAttoRepPerLot / repGrid;
+		uint256 high = maximumBidAttoRepPerLot / grid;
 		while (low < high) {
 			uint256 middle = low + (high - low + 1) / 2;
-			if (_isBidExcluded(middle * repGrid)) high = middle - 1;
+			if (_isBidExcluded(middle * grid)) high = middle - 1;
 			else low = middle;
 		}
-		return low * repGrid;
+		return low * grid;
 	}
 
 	/// @notice `floorAttoRepPerLot` is the least REP every winning lot must receive,
@@ -395,12 +402,9 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// @dev REP that backs one lot at the protocol floor at `price`, and that
 	/// amount rounded up to the REP grid.
 	function _lotFloor(uint256 price) private view returns (uint256 required, uint256 floor) {
-		required = requiredRepOf(lotAttoEth, price, securityMultiplierBps, SecurityPoolUtils.BPS_DENOMINATOR);
-		floor = Math.ceilDiv(required, repGrid) * repGrid;
-	}
-	function _gcd(uint256 a, uint256 b) private pure returns (uint256) {
-		while (b != 0) (a, b) = (b, a % b);
-		return a;
+		required = requiredRepOf(lotAttoEth, price, securityMultiplierBps(), SecurityPoolUtils.BPS_DENOMINATOR);
+		uint256 grid = repGrid();
+		floor = Math.ceilDiv(required, grid) * grid;
 	}
 	/// @dev Equal lots of at least the minimum commitment that together cover the
 	/// whole deficit: at most `requestedLots` lots of ceil(deficit / requestedLots),
@@ -415,7 +419,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	function _clear(uint256 maximumFilledLots, uint256 floorAttoRepPerLot) private view returns (Clearing memory result) {
 		require(opened, 'Auction has not started');
 		require(maximumFilledLots <= targetLots, 'Auction raise limit exceeds its target');
-		require(floorAttoRepPerLot % repGrid == 0, 'Auction floor must use the REP price grid');
+		require(floorAttoRepPerLot % repGrid() == 0, 'Auction floor must use the REP price grid');
 		if (maximumFilledLots == 0) return result;
 		result.filledLots = _fundedLots(maximumFilledLots, floorAttoRepPerLot);
 		if (result.filledLots == 0) return result;

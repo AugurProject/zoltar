@@ -40,7 +40,7 @@ describe('contract safety failures', () => {
 
 	test('reports missing declared delegate artifacts', () => {
 		const result = checkContractSafety({ contracts: {} })
-		expect(result.errors).toContain('Missing compiler output for contracts/statoblast/EscalationGame.sol')
+		expect(result.errors).toContain('Missing compiler output for contracts/statoblast/SecurityPoolCapitalLedger.sol')
 	})
 })
 

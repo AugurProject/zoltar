@@ -12,9 +12,8 @@ import { IERC20 } from '../IERC20.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
-/// @dev The ledger getters its delegates read through the ledger: its immutable
-/// configuration during a delegatecall, and every input of the static previews,
-/// which run in the delegate's own empty context.
+/// @dev The ledger getters the static previews (`previewCollateral` and
+/// `previewRepairAuctionPositions`) read, since they run in the delegate's own empty context.
 interface ICapitalHost {
 	function securityPool() external view returns (address);
 	function securityMultiplierBps() external view returns (uint256);
@@ -46,7 +45,7 @@ interface ICapitalHost {
 }
 
 /// @dev Exact shared storage for the custody ledger and its delegates.
-/// The delegates read immutable configuration through `ICapitalHost`; only the
+/// Under delegatecall the delegates read their bindings from the clone's code; only the
 /// ledger holds assets or authorizes calls. Keep all mutable ledger state here.
 abstract contract SecurityPoolCapitalState {
 	struct TakeoverBounds {
@@ -69,8 +68,6 @@ abstract contract SecurityPoolCapitalState {
 	SecurityPoolCommitmentIndex public commitmentIndex;
 	/// @dev Purchase fees and resolution fees vest over their own periods, in two schedules of one module.
 	ICapitalFeeStreams public feeStreams;
-	address public services;
-	address public forkAuthority;
 	uint256 public acceptedPrice;
 	uint256 public conservativePrice;
 	uint256 public liquidationPrice;
@@ -117,15 +114,35 @@ abstract contract SecurityPoolCapitalState {
 		return owners[owner].exported;
 	}
 
-	/// @dev A ledger clone binds, as ABI words: its universe, that universe's REP, the security pool,
-	/// Zoltar, the security multiplier, the minimum commitment and the lifecycle and repair auction
-	/// delegates. They are read from the clone's code, also under delegatecall.
-	uint256 internal constant CAPITAL_BINDING_WORDS = 8;
+	/// @dev A ledger clone binds, as ABI words in this order: its universe, that universe's REP, the
+	/// security pool, Zoltar, the security multiplier, the minimum commitment, the lifecycle and repair
+	/// auction delegates, the pool's services and its fork coordinator. `SecurityPool._createCapital`
+	/// encodes them. They are read from the clone's code, so the delegates read them directly too.
+	uint256 internal constant CAPITAL_BINDING_WORDS = 10;
 	function universeId() public view returns (uint248) {
 		return uint248(SecurityPoolBoundClones.word(0, CAPITAL_BINDING_WORDS));
 	}
 	function repToken() public view returns (IERC20) {
 		return IERC20(SecurityPoolBoundClones.boundAddress(1, CAPITAL_BINDING_WORDS));
+	}
+	/// @notice The security pool that created this ledger and authorizes its accounting.
+	function securityPool() public view returns (address) {
+		return SecurityPoolBoundClones.boundAddress(2, CAPITAL_BINDING_WORDS);
+	}
+	function zoltar() public view returns (Zoltar) {
+		return Zoltar(SecurityPoolBoundClones.boundAddress(3, CAPITAL_BINDING_WORDS));
+	}
+	function securityMultiplierBps() public view returns (uint256) {
+		return SecurityPoolBoundClones.word(4, CAPITAL_BINDING_WORDS);
+	}
+	function minimumCommitmentAttoEth() public view returns (uint256) {
+		return SecurityPoolBoundClones.word(5, CAPITAL_BINDING_WORDS);
+	}
+	function services() public view returns (address) {
+		return SecurityPoolBoundClones.boundAddress(8, CAPITAL_BINDING_WORDS);
+	}
+	function forkAuthority() public view returns (address) {
+		return SecurityPoolBoundClones.boundAddress(9, CAPITAL_BINDING_WORDS);
 	}
 	/// @dev Only an accepted positive price sets a nonzero validity end.
 	function isPriceValid() public view returns (bool) {
@@ -196,7 +213,7 @@ abstract contract SecurityPoolCapitalState {
 	function _sendCollateral(address recipient, uint256 amount) internal {
 		if (amount == 0) return;
 		// Earned timed and resolution fees stay in settlement until a payout needs them.
-		ISecurityPool pool = ISecurityPool(ICapitalHost(address(this)).securityPool());
+		ISecurityPool pool = ISecurityPool(securityPool());
 		pool.settlement().withdrawCapitalFees(universeId());
 		Collateral.send(pool.collateralToken(), recipient, amount);
 	}

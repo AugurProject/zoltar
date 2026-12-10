@@ -58,12 +58,13 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		expect(exposureCommitment).toBe(yesBranch[3] + targetLots * lot)
 		expect(exposureRep).toBe(inventory)
 		// The No branch was never prepared by the coordinator. After the activation window,
-		// creating the child universe through the forker prepares, starts and activates it in one call.
+		// creating the child universe and materializing the question there prepares, starts and activates it.
 		const no = getChildUniverseId(U0, NO)
 		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).prepared).toBe(false)
 		expect(await owner.readContract({ ...e2e.zoltar(), functionName: 'getRepToken', args: [no] })).toBe(zeroAddress)
 		await base.mockWindow.setTime(fork0 + 9n * WEEK)
-		await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'createChildUniverse', args: [source, BigInt(NO)], gas: BRANCH_GAS }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.zoltar(), functionName: 'ensureChild', args: [U0, BigInt(NO)] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'materialize', args: [source, no, false], gas: BRANCH_GAS }))
 		expect((await owner.readContract({ ...coordinator, functionName: 'branches', args: [no] })).slice(5, 7)).toEqual([true, true])
 		expect(await owner.readContract({ ...coordinator, functionName: 'isReady', args: [no] })).toBe(true)
 		const child = await e2e.poolOf(base.questionId, no)
@@ -100,7 +101,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		const [claim, frozenBookId] = await e2e.bookQuestion(A, q)
 		expect(claim.outcomeSupplyAttoShares).toBeGreaterThan(0n)
 		expect(frozenBookId).not.toBe(0n)
-		await writeContractAndWait(r6, () => r6.writeContract({ ...e2e.forker(), functionName: 'materializeSecurityPoolQuestion', args: [source, A], gas: BRANCH_GAS }))
+		await writeContractAndWait(r6, () => r6.writeContract({ ...e2e.forker(), functionName: 'materialize', args: [source, A, true], gas: BRANCH_GAS }))
 		const child = await e2e.poolOf(q, A)
 		expect(await owner.readContract({ abi: poolArtifact.abi, address: child, functionName: 'systemState' })).toBe(OPERATIONAL)
 		expect(await owner.readContract({ ...e2e.forker(), functionName: 'getQuestionOutcome', args: [child] })).toBe(BigInt(YES))

@@ -711,14 +711,6 @@
 						</tr>
 						<tr>
 							<td>
-								<a href="#inv-43"><code>INV-43</code></a>
-							</td>
-							<td>Creation bytecode round trip</td>
-							<td>Safety</td>
-							<td>Tested property</td>
-						</tr>
-						<tr>
-							<td>
 								<a href="#inv-44"><code>INV-44</code></a>
 							</td>
 							<td>Deployment mask</td>
@@ -1044,7 +1036,7 @@
 						<summary><code>AUTHORITY</code><span class="invariant-title">Security pool identity and question admission</span></summary>
 						<div class="invariant-details">
 							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">The canonical factory deploys every security pool from its pinned creation code and shared module implementations, and only a security pool it deployed can open a security pool namespace. Every registered question ledger therefore belongs to a factory-deployed security pool, and the factory namespace binds each ledger to it. The immutable admission policy controls registration. A fixed one-question security pool uses the same capital, settlement and reporting contracts as an open security pool.</div>
+							<div class="invariant-property">The canonical factory deploys every security pool as a clone of its own security pool implementation with pinned shared module implementations, and only a security pool it deployed can open a security pool namespace. Every registered question ledger therefore belongs to a factory-deployed security pool, and the factory namespace binds each ledger to it. The immutable admission policy controls registration. A fixed one-question security pool uses the same capital, settlement and reporting contracts as an open security pool.</div>
 							<dl class="invariant-metadata">
 								<div>
 									<dt>Type</dt>
@@ -2491,29 +2483,6 @@
 									<dt>Primary evidence</dt>
 									<dd>
 										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/securityPoolMaturityMap.test.ts"><code>securityPoolMaturityMap.test.ts</code></a>
-									</dd>
-								</div>
-							</dl>
-						</div>
-					</details>
-					<details class="invariant-entry" id="inv-43">
-						<summary><code>INV-43</code><span class="invariant-title">Creation bytecode round trip</span></summary>
-						<div class="invariant-details">
-							<p class="invariant-label">Required property</p>
-							<div class="invariant-property">Storing then loading any supported creation bytecode preserves every byte. The first carrier has a STOP byte and the first <code>⌊length/2⌋</code> bytes. The second has a STOP and the rest. A one-byte input therefore has a STOP-only first carrier.</div>
-							<dl class="invariant-metadata">
-								<div>
-									<dt>Type</dt>
-									<dd>Safety</dd>
-								</div>
-								<div>
-									<dt>Enforcement status</dt>
-									<dd>Tested property</dd>
-								</div>
-								<div>
-									<dt>Primary evidence</dt>
-									<dd>
-										<a href="https://github.com/AugurProject/statoblast/blob/main/solidity/ts/tests/statoblast/creationCodeStorage.test.ts"><code>creationCodeStorage.test.ts</code></a>
 									</dd>
 								</div>
 							</dl>

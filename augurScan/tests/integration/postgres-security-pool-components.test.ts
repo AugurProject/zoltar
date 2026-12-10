@@ -62,7 +62,7 @@ test.skipIf(url === undefined)('events of security pool components reach the esc
 			projected(3, feed, 'PriceReportDeferred', { reportId: '7', baseFee: '2', maxSettlementBaseFee: '1' }),
 			// Another feed's decision about its own report 7 must not join this report's decisions.
 			projected(4, otherFeed, 'PriceReportDeferred', { reportId: '7', baseFee: '3', maxSettlementBaseFee: '1' }),
-			projected(5, game, 'GameStarted', { activationTime: '1' }),
+			projected(5, game, 'GameStarted', { startTime: '1' }),
 			projected(6, reporters, 'GameRegistered', { universeId: '1', questionId: '42', game }),
 			projected(7, reporters, 'ReporterFinalityScheduled', { game, finalAfter: '500' }),
 			projected(8, reporters, 'ReporterBalanceChanged', { universeId: '1', questionId: '42', balanceAttoRep: 70n.toString() }),
@@ -74,7 +74,7 @@ test.skipIf(url === undefined)('events of security pool components reach the esc
 		for (const event of events) await store(connection, event)
 		// Reaching non-decision schedules reporter finality in the same transaction, at a higher log index.
 		const concluded = getAddress(`0x${'9'.repeat(40)}`)
-		await store(connection, projected(20, concluded, 'NonDecisionReached', { nonDecisionTimestamp: '5' }))
+		await store(connection, projected(20, concluded, 'NonDecisionReached', { nonDecisionTime: '5' }))
 		await store(connection, projected(21, reporters, 'ReporterFinalityScheduled', { game: concluded, finalAfter: '0' }))
 
 		// Reporter-ledger events that name a game are stored under the game, not under the ledger.

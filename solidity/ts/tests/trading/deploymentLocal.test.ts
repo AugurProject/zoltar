@@ -6,7 +6,7 @@ import { useSecurityPoolFixture } from '../statoblast/securityPoolFixture'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { requireCoreFactoryRuntime } from '../../trading/deploy/core-runtime'
-import { encodeAbiParameters } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, getAddress } from '@zoltar/core-shared/evm/ethereum'
 
 const root = path.resolve(import.meta.dir, '../../../..')
 
@@ -22,15 +22,17 @@ describe('local Trading deployment preflight and output', () => {
 				throw new Error('Must reject unrelated runtime before calling it')
 			}),
 		).rejects.toThrow('runtime code')
-		const rpc = async (_method: string, params: readonly unknown[]) => {
-			const call = params[0]
-			if (typeof call !== 'object' || call === null || !('data' in call) || typeof call.data !== 'string' || !call.data.startsWith('0x')) throw new Error('Expected call data')
+		const rpc = async (method: string, params: readonly unknown[]) => {
+			const target = params[0]
+			if (method === 'eth_getCode' && typeof target === 'string' && target.startsWith('0x')) return await reader.getCode({ address: getAddress(target) })
+			if (typeof target !== 'object' || target === null || !('data' in target) || typeof target.data !== 'string' || !target.data.startsWith('0x')) throw new Error('Expected call data')
 			// Use the actual node to verify the immutable generation bindings.
 			return await fixture.base.mockWindow.request({ method: 'eth_call', params })
 		}
 		await expect(requireCoreFactoryRuntime(manifest, code, factory, rpc)).resolves.toBeUndefined()
 		await expect(requireCoreFactoryRuntime({ zoltar: '0x0000000000000000000000000000000000000001' }, code, factory, rpc)).rejects.toThrow('generation')
-		await expect(requireCoreFactoryRuntime(manifest, code, factory, async () => encodeAbiParameters([{ type: 'address' }], [getZoltarAddress()]))).rejects.toThrow('generation')
+		// A factory whose implementation is not the compiled security pool belongs to another generation.
+		await expect(requireCoreFactoryRuntime(manifest, code, factory, async method => (method === 'eth_getCode' ? '0x60006000' : encodeAbiParameters([{ type: 'address' }], [getZoltarAddress()])))).rejects.toThrow('SecurityPool implementation runtime code')
 	})
 	test.each(['credentials', 'unrelated runtime'])('#1719/#1718 deployment protects %s', async mode => {
 		const directory = await mkdtemp(path.join(tmpdir(), 'trading-deploy-'))

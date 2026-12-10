@@ -19,7 +19,6 @@ describe('Escalation Game: deposits and entry-point guards', () => {
 		deployFalseReturningToken,
 		startEscalationFromFork,
 		resumeEscalationFromFork,
-		initializeCarryViaTestQuestionLedger,
 		depositOnOutcomeViaProofTestQuestionLedger,
 		claimLocalDepositViaTestQuestionLedger,
 		startEscalation,
@@ -56,8 +55,6 @@ describe('Escalation Game: deposits and entry-point guards', () => {
 
 		const emptyFinal = await deployEscalationGameWithProofPool()
 		await startEscalationFromFork(emptyFinal.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes)
-		await assert.rejects(resumeEscalationFromFork(emptyFinal.escalationGameAddress), /Fork carry underfunded/)
-		await initializeCarryViaTestQuestionLedger(emptyFinal.testQuestionLedgerAddress, [0n, 0n, 0n])
 		await resumeEscalationFromFork(emptyFinal.escalationGameAddress)
 		await mockWindow.advanceTime(FRESH_FORK_RESPONSE_PERIOD + 1n)
 		await assert.rejects(

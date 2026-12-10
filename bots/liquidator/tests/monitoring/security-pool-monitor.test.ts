@@ -79,7 +79,18 @@ test('rejects a caller-owned factory namespace with counterfeit security pool ru
 			return Reflect.get(target, property, target)
 		},
 	})
-	await expect(loadSecurityPoolObservation(client, fixture.settings, fixture.observation.snapshot.owner, fixture.observation.nextScope, 123n)).rejects.toThrow('runtime')
+	await expect(loadSecurityPoolObservation(client, fixture.settings, fixture.observation.snapshot.owner, fixture.observation.nextScope, 123n)).rejects.toThrow('Could not verify the code or linked addresses for the security pool.')
+})
+
+test('reads the pool configuration with the shared layout and rejects a clone binding another layout', async () => {
+	const fixture = securityPoolClient()
+	const genuine = fixture.codes.get(securityPoolAddress)
+	if (genuine === undefined) throw new Error('Fixture security pool missing')
+	// One extra configuration word is another security pool layout, not this deployment's pool.
+	fixture.codes.set(securityPoolAddress, `${genuine}${'00'.repeat(32)}`)
+	await expect(loadSecurityPoolObservation(fixture.client, fixture.settings, fixture.observation.snapshot.owner, fixture.observation.nextScope, 123n)).rejects.toThrow('Could not verify the code or linked addresses for the security pool.')
+	fixture.codes.set(securityPoolAddress, genuine)
+	await expect(loadSecurityPoolObservation(fixture.client, fixture.settings, fixture.observation.snapshot.owner, fixture.observation.nextScope, 123n)).resolves.toBeDefined()
 })
 
 test('genuine runtime does not authenticate a hostile fork or protocol authority', async () => {

@@ -14,18 +14,7 @@ import { useEscalationGameFixture } from './escalationGame/fixture'
 
 describe('Escalation math parity', () => {
 	const fixture = useEscalationGameFixture()
-	const {
-		reportBond,
-		nonDecisionThresholdAttoRep,
-		recursiveResolutionTargetCost,
-		deployEscalationGameWithProofPool,
-		deployEscalationGameTestQuestionLedger,
-		deployForkContinuationEscalationGame,
-		depositOnOutcomeViaTestQuestionLedger,
-		initializeCarryFromSourceViaTestQuestionLedger,
-		claimCarriedDepositViaTestQuestionLedger,
-		advanceForkContinuationPastStart,
-	} = fixture
+	const { reportBond, nonDecisionThresholdAttoRep, recursiveResolutionTargetCost, deployEscalationGameWithProofPool, deployEscalationGameTestQuestionLedger, deployForkContinuationEscalationGame, depositOnOutcomeViaTestQuestionLedger, claimCarriedDepositViaTestQuestionLedger, advanceForkContinuationPastStart } = fixture
 	let mockWindow: AnvilWindowEthereum
 	let client: WriteClient
 
@@ -60,12 +49,11 @@ describe('Escalation math parity', () => {
 		client = fixture.client
 	})
 
-	test('continuation offsets include pending activation but reject clocks outside the reporting window', async () => {
-		const { escalationGameAddress } = await deployEscalationGameWithProofPool()
-		await assert.rejects(startEscalationFromFork(escalationGameAddress, -3n * DAY - 1n), /Invalid fork elapsed time/)
-		await assert.rejects(startEscalationFromFork(escalationGameAddress, 49n * DAY + 1n), /Invalid fork elapsed time/)
+	test('a continuation keeps its source start time, including activation delay still pending', async () => {
+		const { escalationGameAddress, testQuestionLedgerAddress } = await deployEscalationGameWithProofPool()
 		await startEscalationFromFork(escalationGameAddress, -3n * DAY)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkElapsedAtStart' }), -3n * DAY)
+		const sourceStart = await client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: testQuestionLedgerAddress, functionName: 'startTime' })
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'startTime' }), sourceStart)
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' }), 0n)
 	})
 
@@ -232,8 +220,7 @@ describe('Escalation math parity', () => {
 		await depositOnOutcomeViaTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, secondWinningDepositAmount)
 		await depositOnOutcomeViaTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.No, losingDepositAmount)
 
-		const child = await deployForkContinuationEscalationGame(0n, firstWinningDepositAmount + secondWinningDepositAmount + losingDepositAmount)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(0n, { source: parent.escalationGameAddress })
 		const childBindingCapital = await readBindingCapital(child.escalationGameAddress)
 		assert.strictEqual(childBindingCapital, losingDepositAmount, 'child fork should inherit the parent binding-capital depth')
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)

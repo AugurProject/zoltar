@@ -106,8 +106,8 @@ describe('Statoblast: permissionless settlement repair', () => {
 		expect(await owner.readContract({ ...book, functionName: 'quoteMint', args: [bookId, fixture.secondQuestionId, unit] })).toBe(unit)
 		const infrastructure = getInfraContractAddresses()
 		const forker = { abi: forkerArtifact.abi, address: infrastructure.questionForker }
-		for (const questionId of [fixture.secondQuestionId, freshQuestionId]) await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [fixture.poolFor(questionId).questionLedger, child] }))
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory, functionName: 'prepareSecurityPoolPriceFeed', args: [fixture.poolFor(fixture.secondQuestionId).questionLedger, child] }))
+		for (const questionId of [fixture.secondQuestionId, freshQuestionId]) await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [fixture.poolFor(questionId).questionLedger, child, true] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory, functionName: 'ensurePriceFeed', args: [fixture.securityPool, child] }))
 		const feed = { abi: feedArtifact.abi, address: await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] }) }
 		await addRepToMigrationBalance(owner, fixture.base.genesisUniverse, 100n * unit)
 		await splitMigrationRep(owner, fixture.base.genesisUniverse, 100n * unit, [1])
@@ -167,7 +167,7 @@ describe('Statoblast: permissionless settlement repair', () => {
 			await splitMigrationRep(owner, genesis, 1000n * unit, [1])
 			const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
 			for (const [index, questionId] of additional.entries()) {
-				await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [fixture.poolFor(questionId).questionLedger, child] }))
+				await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [fixture.poolFor(questionId).questionLedger, child, true] }))
 				const address = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [questionId, child] })
 				const pool = { abi: poolArtifact.abi, address }
 				await approveToken(owner, getRepTokenAddress(child), address)
@@ -246,7 +246,7 @@ describe('Statoblast: permissionless settlement repair', () => {
 		// A share holder materializes the question in the child, migrates and redeems dust before the donor's transaction.
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
 		const source = fixture.poolFor(fixture.secondQuestionId)
-		await writeContractAndWait(other, () => other.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [source.questionLedger, child] }))
+		await writeContractAndWait(other, () => other.writeContract({ ...forker, functionName: 'materialize', args: [source.questionLedger, child, true] }))
 		const childPool = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [fixture.secondQuestionId, child] })
 		for (const outcome of [0n, 1n, 2n]) await writeContractAndWait(other, () => other.writeContract({ abi: shareArtifact.abi, address: source.shareToken, functionName: 'migrate', args: [genesis * 256n + outcome, [1n]] }))
 		const collateral = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })

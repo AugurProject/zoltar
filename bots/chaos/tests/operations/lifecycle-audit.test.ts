@@ -98,16 +98,3 @@ test('native question preparation retains its identity while shared branch readi
 	preparation.branchReady = true
 	expect(reevaluateOperationContinuation(snapshot, first, options).plan?.id).toBe(first.id)
 })
-
-test('pending native child history retains raw presence while branch activation is unavailable', () => {
-	const snapshot = snapshotFixture()
-	const pool = snapshot.pools[0]
-	if (!pool) throw new Error('Missing question')
-	const preparation = { ...readyChildFixture(pool.address, pool.securityPool), historyReady: false }
-	pool.childPoolPreparations['0'] = preparation
-	const first = urgentOperationPlans(snapshot, options).find(plan => plan.definitionId === 'statoblast.child.initialize-history')
-	if (!first) throw new Error('Missing history')
-	preparation.branchReady = false
-	expect(urgentOperationPlans(snapshot, options).find(plan => plan.definitionId === first.definitionId)).toBeUndefined()
-	expect(canonicalLifecyclePresence(snapshot, options)).toContainEqual({ blocksNovelty: false, definitionId: first.definitionId, ecosystem: 'statoblast', metadata: first.metadata })
-})

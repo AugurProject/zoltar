@@ -158,7 +158,7 @@ contract ShareToken is ERC1155, IShareToken {
 				// per-transaction gas cap, so migration only materializes into an active branch.
 				// The branch steps are separate permissionless coordinator transactions.
 				require(sourcePool.securityPool().forkController().isReady(targetUniverseId), 'Fork branch not active: run prepareBranch, startBranch and finalizeBranch first');
-				forker.createChildUniverse(sourcePool, outcomeIndex);
+				forker.materialize(sourcePool, targetUniverseId, false);
 				targetPool = canonicalQuestionLedgerByUniverse[targetUniverseId];
 			}
 			require(address(targetPool) != address(0x0), 'ShareToken destination is missing a canonical child pool');

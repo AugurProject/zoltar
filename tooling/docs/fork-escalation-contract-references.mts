@@ -1,12 +1,12 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const forkEscalationContractReferences: ContractReference[] = [
 	{
-		compiledAbiFingerprint: 'bd4a8cbee18df986af387e1326c696759fd46a5f5ed253b774f5aa08ee7b916e',
+		compiledAbiFingerprint: '155a0709604c08c5871c1ffbf11c87d6a4f2f6d11588f307037893bc9253545d',
 		name: 'EscalationGame',
 		purpose: 'Escrows outcome REP, raises the running resolution cost, detects [non-decision](./glossary.html#non-decision-threshold), and settles local or carried deposits.',
-		readAbiFingerprint: 'db4fda0ac6703402290129dd378e0da58da0829c95f005158f65409bfdace5df',
+		readAbiFingerprint: 'cb66b4eb6e0c0a475eb05239d9bd1ce2d2cbf5ad0b1d420e71042987f7dd127e',
 		readSurface:
-			'Before start, `hasReachedNonDecision()` is false and `getEscalationGameEndDate()` returns `uint256.max` to indicate no finite deadline. A paused fork continuation uses the same deadline sentinel. Base getters are `questionLedger`, `repToken`, `activationTime`, `nonDecisionThresholdAttoRep`, `startBondAttoRep`, `nonDecisionTimestamp`, `nonDecisionState`, `forkContinuation`, `forkElapsedAtStart`, `forkResumedAt`, `fixedQuestionOutcome`, `sourceGame`, `disputeStakedRepByVaultAttoRep`, `totalDisputeStakedAttoRep`, `ordinarySettlementInitialized`, `ordinaryWinningReserveAttoRep`, and `winnerHaircutPaidByFork`. Ordinary settlement fixes the winner liability; losing local principal and escrow read as zero afterward, while the deposit records stay readable. The game has no fallback, so unknown selectors revert. Every game is bound to a security pool and holds REP in its reporter custody. Each game keeps its own deposits per outcome in arrival order; records are never edited, and consumption is recorded separately by deposit id (`game address << 96 | outcome << 88 | index`). A continuation stores the game it continues in `sourceGame`; an ordinary game’s is zero. Inherited claims read the deposit from the ancestor game that accepted it and pay its unchanged principal and reward interval, independently of ancestry depth or claim order. Local deposits are consumed only after finality, so live fork exports never contain spent deposits. `disputeStakedRepByVaultAttoRep` is nominal reporter principal, not collateral value. `getDisputeBackingAttoRep` returns actual game REP; inherited carry remains aggregate state until each deposit is claimed. Use `previewDepositOnOutcome`, `computeIterativeAttritionCostAttoRep`, `computeTimeSinceStartFromAttritionCostAttoRep`, `computeCurveFinalityElapsed`, `totalCostAttoRep`, `getEscalationGameEndDate`, `getQuestionResolution`, `getFinalQuestionResolution`, `hasReachedNonDecision`, `canTriggerOwnFork`, `getBindingCapitalAttoRep`, `getOutcomeBalancesAttoRep`, `getDeposit`, `getDeposits`, `getDepositCount`, `isConsumed`, `forkCarryInitialized`, `getOutcomeState`, `getCarryTotalsAttoRep`, `isForkCarryFundingComplete`, and `getLocalUnresolvedPrincipalByVaultAndOutcome` for calculations, lifecycle authorization, pages, carry state, and escrow. `getDeposits(outcome, start, count)` pages one outcome’s own deposits as accepted; `isConsumed(depositId)` reports consumption in this game, of its own or a carried deposit. A retired ordinary loser is not marked consumed. To claim carried deposits, page the winning outcome’s deposits in `sourceGame` and each game it continues, and skip those `isConsumed` reports for this game. Wallet reports, including every later deposit into a started game, and finalized withdrawals route through `QuestionLedger` and mint no pool backing units.',
+			'Every game is an EIP-1167 clone of `EscalationGameFactory.escalationGameImplementation` bound to its question ledger and REP token, and the factory starts it in the call that creates it. Every game time is security pool time, the fork coordinator’s `securityPoolTime(universe)`, which stops at the universe’s native fork; a continuation keeps its source game’s `startTime` on that shared timeline. `finalAfter()` is the deadline the game, the reporter ledger and settlement all use: the question is final once security pool time passes it. `getEscalationGameEndDate()` converts it to an estimated native time for display only. A paused fork continuation has no finite deadline: both return `uint256.max`. Base getters are `questionLedger`, `repToken`, `startTime`, `nonDecisionThresholdAttoRep`, `startBondAttoRep`, `nonDecisionTime`, `nonDecisionState`, `forkContinuation`, `forkResumed`, `fixedQuestionOutcome`, `sourceGame`, `disputeStakedRepByVaultAttoRep`, `ordinarySettlementInitialized`, `ordinaryWinningReserveAttoRep`, and `winnerHaircutPaidByFork`. Ordinary settlement fixes the winner liability; losing local principal and escrow read as zero afterward, while the deposit records stay readable. The game has no fallback, so unknown selectors revert. Every game is bound to a security pool and holds REP in its reporter custody. Each game keeps its own deposits per outcome in arrival order; records are never edited, and consumption is recorded separately by deposit id (`game address << 96 | outcome << 88 | index`). A continuation stores the game it continues in `sourceGame`; an ordinary game’s is zero. Inherited claims read the deposit from the ancestor game that accepted it and pay its unchanged principal and reward interval, independently of ancestry depth or claim order. Local deposits are consumed only after finality, so live fork exports never contain spent deposits. `disputeStakedRepByVaultAttoRep` is nominal reporter principal, not collateral value. `getDisputeBackingAttoRep` returns actual game REP, the game’s only escrow total: the game keeps no second count beside its reporter custody. Inherited carry remains aggregate state until each deposit is claimed. Use `previewDepositOnOutcome`, `computeIterativeAttritionCostAttoRep`, `computeTimeSinceStartFromAttritionCostAttoRep`, `computeCurveFinalityElapsed`, `totalCostAttoRep`, `finalAfter`, `getEscalationGameEndDate`, `getQuestionResolution`, `getFinalQuestionResolution`, `hasReachedNonDecision`, `canTriggerOwnFork`, `getBindingCapitalAttoRep`, `getOutcomeBalancesAttoRep`, `getDeposit`, `getDeposits`, `getDepositCount`, `isConsumed`, `getOutcomeState`, `getCarryTotalsAttoRep`, and `getLocalUnresolvedPrincipalByVaultAndOutcome` for calculations, lifecycle authorization, pages, carry state, and escrow. `getDeposits(outcome, start, count)` pages one outcome’s own deposits as accepted; `isConsumed(depositId)` reports consumption in this game, of its own or a carried deposit. A retired ordinary loser is not marked consumed. To claim carried deposits, page the winning outcome’s deposits in `sourceGame` and each game it continues, and skip those `isConsumed` reports for this game. Wallet reports, including every later deposit into a started game, and finalized withdrawals route through `QuestionLedger` and mint no pool backing units.',
 		interactionNotes:
 			'A call restricted to the owning question ledger reverts with `Only question ledger` for any other caller, and `start` and `startFromFork` revert with `Only owner` for any caller except the factory that deployed the game. See [escalation deadlines and continuations](../explanation/escalation-game.html).',
 		readDeclarations: [
@@ -35,6 +35,10 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			},
 			{
 				name: 'totalCostAttoRep',
+				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+			},
+			{
+				name: 'finalAfter',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
 			},
 			{
@@ -82,10 +86,6 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
 			},
 			{
-				name: 'forkCarryInitialized',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
-			},
-			{
 				name: 'getOutcomeState',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
 			},
@@ -94,15 +94,9 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
 			},
 			{
-				name: 'isForkCarryFundingComplete',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
-			},
-			{
 				name: 'getLocalUnresolvedPrincipalByVaultAndOutcome',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
 			},
-		],
-		readStorageDeclarations: [
 			{
 				name: 'questionLedger',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
@@ -111,8 +105,10 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				name: 'repToken',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
 			},
+		],
+		readStorageDeclarations: [
 			{
-				name: 'activationTime',
+				name: 'startTime',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
 			},
 			{
@@ -124,7 +120,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
 			},
 			{
-				name: 'nonDecisionTimestamp',
+				name: 'nonDecisionTime',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
 			},
 			{
@@ -136,19 +132,11 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
 			},
 			{
-				name: 'forkElapsedAtStart',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
-			},
-			{
-				name: 'forkResumedAt',
+				name: 'forkResumed',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
 			},
 			{
 				name: 'sourceGame',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
-			},
-			{
-				name: 'totalDisputeStakedAttoRep',
 				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
 			},
 			{
@@ -173,8 +161,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			{
 				call: '`start(startBondAttoRep, nonDecisionThresholdAttoRep)`',
 				caller: 'Immutable owner, the `EscalationGameFactory`, only (`Only owner`), during the first report',
-				effect:
-					'Initializes a local game and sets activation three days after this call. The factory deploys the game in the same transaction, or starts the unstarted game that the permissionless `EscalationGameFactory.prepareEscalationGame(questionLedger)` deployed earlier at the same address; preparation never starts the clock. For ordinary question ledger games, the factory lowers an oversized configured bond to `nonDecisionThresholdAttoRep - 1` before this call.',
+				effect: 'Initializes a local game and sets activation three days after this call. The factory deploys the game clone and starts it in the same call. For ordinary question ledger games, the factory lowers an oversized configured bond to `nonDecisionThresholdAttoRep - 1` before this call.',
 				declarations: [
 					{
 						name: 'start',
@@ -184,29 +171,29 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				signals: '`GameStarted`',
 			},
 			{
-				call: '`startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, winnerHaircutPaidByFork, forkCarryInitialBackingAttoRep)`',
-				caller: 'Immutable owner, the `EscalationGameFactory`, only (`Only owner`), during continuation deployment, including a game prepared earlier',
-				effect: 'Initializes a continuation with inherited elapsed time, an optional fixed matching child outcome, and immutable fork-time escalation-haircut and backing accounting.',
+				call: '`startFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, winnerHaircutPaidByFork, source)`',
+				caller: 'Immutable owner, the `EscalationGameFactory`, only (`Only owner`), during continuation deployment',
+				effect:
+					'Initializes a continuation of `source` with its `startTime`, so the child clock, which starts where the source universe’s stopped, continues the same curve; an optional fixed matching child outcome and immutable fork-time escalation-haircut accounting, and installs the carry in the same call: it records `source` and copies its per-outcome carried principal (`getCarryTotalsAttoRep()`) and resolution balances (`getOutcomeBalancesAttoRep()`). The inherited backing stays in the question’s reporter custody, which every payout reads. Two or more threshold-full inherited balances set `nonDecisionState` to `InheritedThresholdTie` without creating a local timestamp. Deposits are not copied: claims read them from the games that accepted them.',
 				declarations: [
 					{
 						name: 'startFromFork',
 					},
 				],
-				preconditions: 'Game not already started, and `nonDecisionThresholdAttoRep > startBondAttoRep > 0` (`Invalid game start`); `elapsedAtFork` is a signed number of seconds between minus three days and seven weeks, inclusive (`Invalid fork elapsed time`).',
-				signals: '`GameContinuedFromFork`',
+				preconditions: 'Game not already started, and `nonDecisionThresholdAttoRep > startBondAttoRep > 0` (`Invalid game start`); `source` is neither zero nor this game (`Bad source game`).',
+				signals: '`GameContinuedFromFork`, and `InheritedThresholdTie` when the copied balances meet the non-decision threshold',
 			},
 			{
 				call: '`resumeFromFork()`',
 				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
 				effect:
-					'Resumes once carry funding is complete, anchored at the child branch activation timestamp shared by every inherited game. Without a fixed outcome, the deadline adds only remaining curve time; a fixed outcome follows its inherited security pool deadline, which is the branch activation itself when the current fork fixes that question. Late question materialization never moves the anchor. If the game is final and its universe has already forked again, resuming records the non-decision threshold as its settlement threshold so later migration cannot reduce payouts. Final resolution also checks whether a native fork stopped the universe’s security pool clock at or before that deadline. That clock counts a branch’s activation as its first second, so a deadline at the branch anchor, such as a fixed outcome’s, still finalizes when the universe forked before its branch activated.',
+					'Resumes the paused continuation, which opens its deadline and deposits. The ledger resumes only in an operational branch, whose security pool clock already continues the source’s timeline, so without a fixed outcome the deadline adds only remaining curve time, and late question materialization never moves it. A fixed outcome follows its inherited security pool deadline, which is the branch’s inherited time when the current fork fixes that question. Resuming schedules that deadline with the reporter ledger unless it has already passed. Final resolution reads the same clock, which stops at a native fork, so a fork at or before the deadline interrupts finality. Activation starts a branch’s clock one second past its inherited time, so a deadline at the inherited time, such as a fixed outcome’s, still finalizes when the universe forked before its branch activated.',
 				declarations: [
 					{
 						name: 'resumeFromFork',
 					},
 				],
-				preconditions:
-					'Fork-continuation mode; not previously resumed; aggregate REP funding complete (`isForkCarryFundingComplete`). Funding stays incomplete until the inherited carry is initialized, even for empty history. When the canonical factory records nonzero initial backing, the live reporter balance must cover that actual escrow after source surplus and native fork burn. Without recorded initial backing, it must cover effective inherited unresolved principal plus local unresolved principal across all three outcomes.',
+				preconditions: 'Fork-continuation mode (`No fork mode`); not previously resumed (`Fork resumed`). The question forker starts the continuation with its carry and resumes it in one transaction, and nothing moves the question’s reporter escrow in between, so the inherited backing is still in custody.',
 				signals: '`ForkContinuationResumed`',
 			},
 			{
@@ -236,20 +223,6 @@ export const forkEscalationContractReferences: ContractReference[] = [
 					'Explicit non-decision state is `None`; game final; valid local deposit index, unsettled unless it is a retired ordinary loser. The calling question ledger requires a non-`None` supplied outcome (`No outcome`), which selects the deposit\u2019s side, and a final question outcome, which it reads from the game\u2019s `getFinalQuestionResolution()`.',
 				signals:
 					'`OrdinarySettlementInitialized` on first ordinary settlement. Winners and continuation losers emit `VaultEscrowUpdated`; continuation losers also emit `LosingDepositSettled`, and winners emit `ClaimDeposit`, whose burn amount records only REP burned by that claim, and positive payout or burn signals. Retired ordinary losers emit no per-deposit settlement event.',
-			},
-			{
-				call: '`initializeForkCarry(sourceGame)`',
-				caller: 'Owning `QuestionLedger` only (`Only question ledger`)',
-				declarations: [
-					{
-						name: 'initializeForkCarry',
-						sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
-					},
-				],
-				effect:
-					'Records `sourceGame` and copies its per-outcome carried principal (`getCarryTotalsAttoRep()`) and resolution balances (`getOutcomeBalancesAttoRep()`) in one call. The inherited backing becomes the whole dispute escrow. Two or more threshold-full inherited balances set `nonDecisionState` to `InheritedThresholdTie` without creating a local timestamp. Deposits are not copied: claims read them from the games that accepted them.',
-				preconditions: 'Fork-continuation mode (`No fork mode`); carry not yet initialized (`Carry initialized`); `sourceGame` is neither zero nor this game (`Bad source game`).',
-				signals: '`InheritedThresholdTie` when the copied balances meet the non-decision threshold',
 			},
 			{
 				call: '`claimCarriedDeposit(originGame, outcome, depositIndex)`',

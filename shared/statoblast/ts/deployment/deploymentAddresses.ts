@@ -63,8 +63,7 @@ type SecurityPoolFactoryAddressInputs = SecurityPoolModuleAddresses & {
 }
 
 type InfraContractAddressConfig = {
-	escalationGameDepositDelegateBytecode: Hex
-	getEscalationGameFactoryByteCode: (depositDelegate: Address) => Hex
+	escalationGameFactoryBytecode: Hex
 	getSecurityPoolFactoryByteCode: (inputs: SecurityPoolFactoryAddressInputs) => Hex
 	getQuestionForkerByteCode: (zoltarAddress: Address) => Hex
 	getShareTokenFactoryByteCode: (zoltarAddress: Address) => Hex
@@ -80,7 +79,6 @@ type InfraContractAddressConfig = {
 
 type InfraContractAddresses = SecurityPoolModuleAddresses & {
 	escalationGameFactory: Address
-	escalationGameDepositDelegate: Address
 	multicall3: Address
 	openOracle: Address
 	sharedPoolPriceFeedImplementation: Address
@@ -102,10 +100,9 @@ export function createInfraContractAddressHelper(config: InfraContractAddressCon
 			zoltar: config.getZoltarAddress(),
 			shareTokenFactory: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getShareTokenFactoryByteCode(config.getZoltarAddress())),
 			questionForker: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getQuestionForkerByteCode(config.getZoltarAddress())),
-			escalationGameDepositDelegate: getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.escalationGameDepositDelegateBytecode),
 		}
 		const sharedPoolPriceFeedImplementation = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getSharedPoolPriceFeedImplementationByteCode(addresses.openOracle))
-		const escalationGameFactory = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.getEscalationGameFactoryByteCode(addresses.escalationGameDepositDelegate))
+		const escalationGameFactory = getProxyDeployerCreate2Address(config.proxyDeployerAddress, config.zeroSalt, config.escalationGameFactoryBytecode)
 		return {
 			...addresses,
 			escalationGameFactory,

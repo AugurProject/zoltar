@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { parseAbiItem, toFunctionSelector, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { ESCALATION_TIME_LENGTH } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import * as contractArtifacts from '../types/contractArtifact'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate as depositDelegateArtifact } from '../types/contractArtifact'
+import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_EscalationGame_EscalationGame as gameArtifact } from '../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../testSupport/simulator/utils/clients'
 import { approveToken } from '../testSupport/simulator/utils/utilities'
 import { getRepTokenAddress } from '../testSupport/simulator/utils/contracts/zoltar'
@@ -18,7 +18,7 @@ describe('escalation game: pure attrition curve', () => {
 	const NO = 2
 	const pool = () => fixture.poolFor(fixture.base.questionId).questionLedger
 	const gameFor = (address: Address) => fixture.owner().readContract({ abi: poolArtifact.abi, address, functionName: 'escalationGame' })
-	const readGame = <const Name extends 'getFinalQuestionResolution' | 'getQuestionResolution' | 'totalCostAttoRep' | 'getEscalationGameEndDate' | 'activationTime' | 'startBondAttoRep' | 'nonDecisionThresholdAttoRep' | 'getBindingCapitalAttoRep' | 'getOutcomeBalancesAttoRep'>(game: Address, functionName: Name) =>
+	const readGame = <const Name extends 'getFinalQuestionResolution' | 'getQuestionResolution' | 'totalCostAttoRep' | 'getEscalationGameEndDate' | 'startTime' | 'startBondAttoRep' | 'nonDecisionThresholdAttoRep' | 'getBindingCapitalAttoRep' | 'getOutcomeBalancesAttoRep'>(game: Address, functionName: Name) =>
 		fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName })
 	const curveAt = (game: Address, elapsed: bigint) => fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'computeIterativeAttritionCostAttoRep', args: [elapsed] })
 	const depositRaw = (sender: WriteClient, outcome: number, amount: bigint) => writeContractAndWait(sender, () => sender.writeContract({ abi: poolArtifact.abi, address: pool(), functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
@@ -35,7 +35,7 @@ describe('escalation game: pure attrition curve', () => {
 	/** The deadline is the last second the forward curve is at or below the median balance. */
 	const expectCurveDeadline = async (game: Address) => {
 		const end = await readGame(game, 'getEscalationGameEndDate')
-		const elapsed = end - (await readGame(game, 'activationTime'))
+		const elapsed = end - (await readGame(game, 'startTime'))
 		const median = await readGame(game, 'getBindingCapitalAttoRep')
 		expect(await curveAt(game, elapsed)).toBeLessThanOrEqual(median)
 		expect(await curveAt(game, elapsed + 1n)).toBeGreaterThan(median)
@@ -106,7 +106,7 @@ describe('escalation game: pure attrition curve', () => {
 		const firstReport = await fixture.owner().readContract({ abi: poolArtifact.abi, address: pool(), functionName: 'initialEscalationGameDepositAttoRep' })
 		await depositRaw(leader, YES, firstReport)
 		const game = await gameFor(pool())
-		const activation = await readGame(game, 'activationTime')
+		const activation = await readGame(game, 'startTime')
 		const startBond = await readGame(game, 'startBondAttoRep')
 		const threshold = await readGame(game, 'nonDecisionThresholdAttoRep')
 		// Both sides stake close to the threshold, so the curve deadline is near the end of the interval.
@@ -128,10 +128,8 @@ describe('escalation game: pure attrition curve', () => {
 	test('collective challenge escrow, batch reporting and direct game deposits are gone', async () => {
 		expect(Object.keys(contractArtifacts).filter(name => name.includes('EscalationChallengeEscrow') || name.includes('IEscalationGameAuthorization'))).toEqual([])
 		const removed = ['depositRepOnOutcomeForBatch', 'responseRestartedUntil', 'depositRepOnOutcome', 'depositRepOnOutcomeWithPermit', 'depositRepOnOutcomeWithAuthorization']
-		for (const abi of [gameArtifact.abi, depositDelegateArtifact.abi]) {
-			const names = abi.flatMap(item => ('name' in item ? [item.name] : []))
-			for (const name of removed) expect(names).not.toContain(name)
-		}
+		const names = gameArtifact.abi.flatMap(item => ('name' in item ? [item.name] : []))
+		for (const name of removed) expect(names).not.toContain(name)
 		await prepare()
 		await depositRaw(fixture.other(), YES, 1_000n * unit)
 		const game = await gameFor(pool())

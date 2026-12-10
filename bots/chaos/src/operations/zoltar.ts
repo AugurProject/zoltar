@@ -8,6 +8,7 @@ import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { allowance, amount, cappedSpend, choose, disabled, eligible, encodeStep, erc20AllowanceEvidence, erc20WalletDebit, eventEvidence, eventTopic, mixSeed, ONE_TOKEN, optionAmount, planBase, tokenInventory } from './planning.ts'
 import type { EcosystemSnapshot, OperationContinuationContext, OperationDefinition, OperationEvidence, OperationPlan, PlanningOptions, QuestionSnapshot, UniverseSnapshot } from './types.ts'
 import { validForkOutcomeRoutes } from './fork-outcomes.ts'
+import { abiEventDeclaration, abiEventSignature } from '../contracts/abi-events.ts'
 import { configuredImmutableTopologyCapacity, INVALID_IMMUTABLE_TOPOLOGY_CAPACITY_BLOCKER, topologyMutationCapacityBlocker } from './topology-capacity.ts'
 
 const QUESTION_DISCOVERY_RESIDENT_UTF8_BYTES = 32 * 1024 * 1024
@@ -119,8 +120,8 @@ function forkOutcomes(snapshot: EcosystemSnapshot, universe: UniverseSnapshot) {
 	return outcomes.length === 0 ? undefined : outcomes
 }
 
-const MIGRATION_REP_SPLIT_SIGNATURE = 'MigrationRepSplit(address,uint248,uint256,uint248,uint256,uint256)'
-const MIGRATION_REP_SPLIT_ABI = 'event MigrationRepSplit(address indexed migrator, uint248 indexed universeId, uint256 outcomeIndex, uint248 indexed childUniverseId, uint256 amountAttoRep, uint256 childMigrationRepAmountAttoRep)'
+const MIGRATION_REP_SPLIT_SIGNATURE = abiEventSignature(zoltarAbi, 'MigrationRepSplit')
+const MIGRATION_REP_SPLIT_ABI = abiEventDeclaration(zoltarAbi, 'MigrationRepSplit')
 
 function childUniverseId(universeId: string, outcomeIndex: string) {
 	return (BigInt(keccak256(encodeAbiParameters([{ type: 'uint248' }, { type: 'uint256' }], [BigInt(universeId), BigInt(outcomeIndex)]))) & ((1n << 248n) - 1n)).toString()

@@ -124,7 +124,7 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 			const g = e2e.game(game)
 			expect(await owner.readContract({ ...g, functionName: 'fixedQuestionOutcome' })).toBe(BigInt(outcome))
 			expect(await owner.readContract({ ...g, functionName: 'winnerHaircutPaidByFork' })).toBe(true)
-			expect(await owner.readContract({ ...g, functionName: 'forkResumedAt' })).toBe(resumedAt)
+			expect(await owner.readContract({ ...g, functionName: 'forkResumed' })).toBe(true)
 			// The fork decided this question in the grandchild, so it is final from the branch's activation.
 			expect(await owner.readContract({ ...g, functionName: 'getEscalationGameEndDate' })).toBe(resumedAt)
 			expect(await owner.readContract({ ...g, functionName: 'getFinalQuestionResolution' })).toBe(BigInt(outcome))
@@ -146,7 +146,7 @@ describe('auditE2E: an inherited threshold tie resolves through a second-generat
 			expect(await e2e.rep(universe, ledger)).toBe(0n)
 			expect(await e2e.rep(universe, pool)).toBe(0n)
 			expect(supplyBefore - (await e2e.supply(universe))).toBe(residual)
-			expect(await owner.readContract({ ...g, functionName: 'totalDisputeStakedAttoRep' })).toBe(0n)
+			expect(await owner.readContract({ ...g, functionName: 'getDisputeBackingAttoRep' })).toBe(0n)
 			table.push({ grandchild: ['Invalid', 'Yes', 'No'][outcome], backing: live - haircut, paid, residualBurned: residual })
 		}
 		// Winners on Yes and No each receive principal plus three fifths of the threshold across the two branches.

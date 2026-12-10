@@ -5,7 +5,7 @@ import { decodeFunctionData, getAddress, keccak256, zeroAddress, type Address, t
 import { approveOwnForkAdmission, approveReportingRep, forkWithOwnEscalationGame, loadOwnForkAdmission, loadReportingDetails, reportOutcomeInQuestionLedger, withdrawEscalationFromQuestionLedger } from '@zoltar/ui-statoblast-shared/protocol/reporting.js'
 import { loadForkCarriedEscalationDeposits, verifyForkCarriedEscalationClaims, withdrawForkedEscalationDeposits } from '@zoltar/ui-statoblast-shared/protocol/reportingCarriedClaims.js'
 import { escalationDepositId } from '@zoltar/ui-statoblast-shared/protocol/reportingDepositSearch.js'
-import { statoblast_QuestionLedger_QuestionLedger, statoblast_factories_EscalationGameFactory_EscalationGameFactory } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import type { TransactionPlanStep, TransactionRequestPreview } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import type { EscalationSide } from '@zoltar/ui-statoblast-shared/types/contracts.js'
 import { asWriteClient, createBlockWithTimestamp, createMockWriteClient, createMulticallStub, createReadContractStub, getContractFunctionName, mockTransactionHash } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
@@ -18,8 +18,6 @@ const alternateQuestionLedgerAddress = getAddress('0x000000000000000000000000000
 const escalationGameAddress = getAddress('0x00000000000000000000000000000000000000e6')
 const zoltarAddress = getAddress('0x00000000000000000000000000000000000000e7')
 const repTokenAddress = getAddress('0x00000000000000000000000000000000000000e8')
-const escalationGameFactoryAddress = getAddress('0x00000000000000000000000000000000000000e9')
-const preparedGameCode: Hex = '0x6000'
 const questionEndTime = 1n
 const missingForkContinuationGetterMessage = 'The contract function "forkContinuation" returned no data ("0x"). The contract does not have the function "forkContinuation".'
 
@@ -27,7 +25,8 @@ const missingForkContinuationGetterMessage = 'The contract function "forkContinu
 function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIndex: bigint) => unknown, continuation?: { resumedAt: bigint; fixedOutcome: number }) {
 	const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 	return testDouble<Parameters<typeof loadReportingDetails>[0]>({
-		getBlock: async () => createBlockWithTimestamp(88n),
+		getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
+		getBlockNumber: async () => 88n,
 		getCode: async () => '0x1234' as Hex,
 		multicall: createMulticallStub(async request => {
 			const functionName = getContractFunctionName(request.contracts[0])
@@ -39,7 +38,7 @@ function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIn
 		readContract: createReadContractStub(async request => {
 			if (request.functionName === 'startBondAttoRep') return 7n
 			if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-			if (request.functionName === 'activationTime') return 12n
+			if (request.functionName === 'startTime') return 12n
 			if (request.functionName === 'totalCostAttoRep') return 22n
 			if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 			if (request.functionName === 'getOutcomeState') {
@@ -48,6 +47,7 @@ function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIn
 				return { balance: [1n, 14n, 3n][args[0]] ?? 0n }
 			}
 			if (request.functionName === 'getEscalationGameEndDate') return 150n
+			if (request.functionName === 'finalAfter') return continuation !== undefined && continuation.resumedAt === 0n ? 2n ** 256n - 1n : 150n
 			if (request.functionName === 'getQuestionOutcome') return 3
 			if (request.functionName === 'getForkTime') return 0n
 			if (request.functionName === 'canTriggerOwnFork') return continuation === undefined || continuation.fixedOutcome === 3
@@ -56,8 +56,7 @@ function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIn
 			if (request.functionName === 'getForkThresholdAttoRep') return 100n
 			if (request.functionName === 'escalationGame') return escalationGameAddress
 			if (request.functionName === 'forkContinuation') return continuation !== undefined
-			if (request.functionName === 'forkResumedAt') return continuation?.resumedAt ?? 0n
-			if (request.functionName === 'forkElapsedAtStart') return 0n
+			if (request.functionName === 'forkResumed') return (continuation?.resumedAt ?? 0n) !== 0n
 			if (request.functionName === 'fixedQuestionOutcome') return continuation?.fixedOutcome ?? 3
 			if (request.functionName === 'getDeposits') {
 				const args = request.args
@@ -77,6 +76,9 @@ describe('reporting protocol client', () => {
 			undefined,
 		)
 		expect(waiting.reportingBlockedReason).toBe('Resume the continuation game before reporting.')
+		// No deadline means no curve start yet, not a start at the uint256 sentinel.
+		if (waiting.status === 'not-started') throw new Error('Expected an active reporting game')
+		expect(waiting.activationTime).toBeUndefined()
 		const fixed = await loadReportingDetails(
 			createActiveReportingClient(() => [], { resumedAt: 10n, fixedOutcome: 1 }),
 			questionLedgerAddress,
@@ -95,7 +97,8 @@ describe('reporting protocol client', () => {
 	test('blocks the first report when a child inherits its fixed outcome before finalization', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
+			getBlockNumber: async () => 88n,
 			multicall: createMulticallStub(async request => {
 				if (getContractFunctionName(request.contracts[0]) === 'questionId') return [1n, zeroAddress, 20n, 3n, zoltarAddress, 5n, 0n, 3n, alternateQuestionLedgerAddress]
 				return [questionTuple, 10n]
@@ -111,6 +114,53 @@ describe('reporting protocol client', () => {
 		expect(details.status).toBe('not-started')
 		expect(details.questionOutcome).toBe('none')
 		expect(details.reportingBlockedReason).toBe('This branch inherits a fixed question outcome; new reports are closed.')
+	})
+
+	test('reads every game value of the snapshot at the snapshot block', async () => {
+		const base = createActiveReportingClient(() => [])
+		const gameReads: Array<[string, bigint | undefined]> = []
+		const client = {
+			...base,
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 77n }),
+			getBlockNumber: async () => {
+				throw new Error('The snapshot block is already known')
+			},
+			readContract: createReadContractStub(async request => {
+				const blockNumber = 'blockNumber' in request && typeof request.blockNumber === 'bigint' ? request.blockNumber : undefined
+				if (request.address === escalationGameAddress) gameReads.push([request.functionName, blockNumber])
+				// An inherited game started before the branch: its deadline maps 1000 seconds later on the native clock.
+				if (request.functionName === 'getEscalationGameEndDate') return 1150n
+				return base.readContract(request)
+			}),
+		}
+		const details = await loadReportingDetails(client, questionLedgerAddress, undefined)
+		if (details.status === 'not-started') throw new Error('Expected an active reporting game')
+		expect(details.activationTime).toBe(1012n)
+		const snapshotReads = ['startTime', 'finalAfter', 'getEscalationGameEndDate', 'startBondAttoRep', 'totalCostAttoRep', 'getOutcomeState', 'forkContinuation']
+		for (const name of snapshotReads) expect(gameReads.filter(([read]) => read === name).length).toBeGreaterThan(0)
+		expect(gameReads.filter(([read]) => snapshotReads.includes(read)).every(([, blockNumber]) => blockNumber === 77n)).toBe(true)
+	})
+
+	test('reads the ledger and game at the same block when the first report lands', async () => {
+		const blockNumber = 77n
+		const base = createActiveReportingClient(() => [])
+		let head = blockNumber - 1n
+		const client = {
+			...base,
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: ++head }),
+			multicall: createMulticallStub(async request => {
+				if (getContractFunctionName(request.contracts[0]) === 'questionId') {
+					const game = (request.blockNumber ?? head) >= blockNumber ? escalationGameAddress : zeroAddress
+					return [1n, game, 20n, 3n, zoltarAddress, 5n, 0n, 3n, zeroAddress]
+				}
+				return base.multicall(request)
+			}),
+			getCode: async (request: Parameters<typeof base.getCode>[0]) => {
+				expect(request.blockNumber).toBe(blockNumber)
+				return '0x1234' as const
+			},
+		}
+		expect(await loadReportingDetails(client, questionLedgerAddress, undefined)).toMatchObject({ status: 'active', escalationGameAddress })
 	})
 
 	test('requires child settlement when a fork lands exactly at the game end', async () => {
@@ -140,13 +190,12 @@ describe('reporting protocol client', () => {
 				async request => {
 					if (request.functionName === 'universeId') return 9n
 					if (request.functionName === 'escalationGame') return gameAddress
-					if (request.functionName === 'escalationGameFactory') return escalationGameFactoryAddress
 					if (request.functionName === 'systemState') return 0
 					if (request.functionName === 'questionData') return zoltarAddress
 					if (request.functionName === 'questionId') return 5n
 					if (request.functionName === 'getQuestionEndDate') return questionEndTime
-					if (request.functionName === 'escalationGameAddress') return escalationGameAddress
 					if (request.functionName === 'getEscalationGameEndDate') return 1000n
+					if (request.functionName === 'finalAfter') return 1000n
 					if (request.functionName === 'forkContinuation') return false
 					if (request.functionName === 'repToken') return repTokenAddress
 					throw new Error(`Unexpected readContract function: ${request.functionName}`)
@@ -154,7 +203,6 @@ describe('reporting protocol client', () => {
 			),
 		)
 		client.getBlock = async () => createBlockWithTimestamp(1n)
-		client.getCode = async () => preparedGameCode
 		client.onTransactionPrepared = preview => previews.push(preview)
 		await approveReportingRep(client, questionLedgerAddress, 'yes', 7n)
 		expect(previews[0]?.functionName).toBe('approve')
@@ -211,45 +259,32 @@ describe('reporting protocol client', () => {
 		})
 	})
 
-	test('#1453: a first report deploys the unstarted escalation game in its own transaction, then reports', async () => {
+	test('a first report sends only the report, which deploys and starts the escalation game clone', async () => {
 		const sent: { to: Address | null | undefined; data: Hex | undefined }[] = []
-		let gameCode: Hex = '0x'
 		const steps: string[][] = []
 		const client = asWriteClient(
 			createMockWriteClient(
-				request => {
-					sent.push({ to: request.to, data: request.data })
-					if (request.to === escalationGameFactoryAddress) gameCode = preparedGameCode
-				},
+				request => sent.push({ to: request.to, data: request.data }),
 				async request => {
 					if (request.functionName === 'universeId') return 9n
 					if (request.functionName === 'escalationGame') return zeroAddress
-					if (request.functionName === 'escalationGameFactory') return escalationGameFactoryAddress
 					if (request.functionName === 'systemState') return 0
 					if (request.functionName === 'questionData') return zoltarAddress
 					if (request.functionName === 'questionId') return 5n
 					if (request.functionName === 'getQuestionEndDate') return questionEndTime
-					if (request.functionName === 'escalationGameAddress') {
-						expect(request.args).toEqual([questionLedgerAddress])
-						return escalationGameAddress
-					}
 					throw new Error(`Unexpected read: ${request.functionName}`)
 				},
 			),
 		)
-		client.getCode = async () => gameCode
 		client.getBlock = async () => createBlockWithTimestamp(questionEndTime)
 		client.onTransactionPlan = plan => steps.push(plan.map(step => step.functionName))
 		await reportOutcomeInQuestionLedger(client, questionLedgerAddress, 'yes', 7n)
-		expect(steps).toEqual([['prepareEscalationGame', 'depositWalletRepToEscalationGame']])
-		expect(sent.map(transaction => transaction.to)).toEqual([escalationGameFactoryAddress, questionLedgerAddress])
-		const prepare = decodeFunctionData({ abi: statoblast_factories_EscalationGameFactory_EscalationGameFactory.abi, data: sent[0]?.data ?? '0x' })
-		expect(prepare.functionName).toBe('prepareEscalationGame')
-		expect(prepare.args).toEqual([questionLedgerAddress])
-		expect(decodeFunctionData({ abi: statoblast_QuestionLedger_QuestionLedger.abi, data: sent[1]?.data ?? '0x' }).functionName).toBe('depositWalletRepToEscalationGame')
+		expect(steps).toEqual([['depositWalletRepToEscalationGame']])
+		expect(sent.map(transaction => transaction.to)).toEqual([questionLedgerAddress])
+		expect(decodeFunctionData({ abi: statoblast_QuestionLedger_QuestionLedger.abi, data: sent[0]?.data ?? '0x' }).functionName).toBe('depositWalletRepToEscalationGame')
 	})
 
-	test('#1453: no escalation game is prepared before the question ends', async () => {
+	test('no first report is sent before the question ends', async () => {
 		const sent: (Address | null | undefined)[] = []
 		const client = asWriteClient(
 			createMockWriteClient(
@@ -266,7 +301,6 @@ describe('reporting protocol client', () => {
 			),
 		)
 		client.getBlock = async () => createBlockWithTimestamp(questionEndTime)
-		client.getCode = async () => '0x'
 		await expect(reportOutcomeInQuestionLedger(client, questionLedgerAddress, 'yes', 7n)).rejects.toThrow('Reporting opens when the question ends.')
 		expect(sent).toEqual([])
 	})
@@ -283,6 +317,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				if (request.functionName === 'forkContinuation') return false
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -315,6 +350,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				if (request.functionName === 'forkContinuation') return false
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -417,9 +453,9 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'universeId') return 9n
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'fixedQuestionOutcome') return 3
-				if (request.functionName === 'forkResumedAt') return 100n
-				if (request.functionName === 'forkElapsedAtStart') return 0n
+				if (request.functionName === 'forkResumed') return true
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				if (request.functionName === 'forkContinuation') return true
 				throw new Error(`Unexpected readContract function: ${request.functionName}`)
 			},
@@ -444,6 +480,7 @@ describe('reporting protocol client', () => {
 		const escrowedRep = 30n
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
 			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 1n }),
+			getBlockNumber: async () => 1n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
 				const firstContract = request.contracts[0]
@@ -461,7 +498,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityPoolOf') return vaultAddress
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') {
@@ -473,6 +510,7 @@ describe('reporting protocol client', () => {
 					throw new Error(`Unexpected outcome state index: ${args[0].toString()}`)
 				}
 				if (request.functionName === 'getEscalationGameEndDate') return 150n
+				if (request.functionName === 'finalAfter') return 150n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 0n
 				if (request.functionName === 'canTriggerOwnFork') return true
@@ -515,6 +553,7 @@ describe('reporting protocol client', () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
 			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 1n }),
+			getBlockNumber: async () => 1n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
 				const firstContract = request.contracts[0]
@@ -532,7 +571,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityPoolOf') return vaultAddress
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') {
@@ -544,6 +583,7 @@ describe('reporting protocol client', () => {
 					throw new Error(`Unexpected outcome state index: ${args[0].toString()}`)
 				}
 				if (request.functionName === 'getEscalationGameEndDate') return 150n
+				if (request.functionName === 'finalAfter') return 150n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 123n
 				if (request.functionName === 'hasReachedNonDecision') return false
@@ -593,7 +633,8 @@ describe('reporting protocol client', () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const forkDataReads: unknown[] = []
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(blockTimestamp),
+			getBlock: async () => ({ ...createBlockWithTimestamp(blockTimestamp), number: 88n }),
+			getBlockNumber: async () => 1n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
 				const functionName = getContractFunctionName(request.contracts[0])
@@ -604,11 +645,12 @@ describe('reporting protocol client', () => {
 			readContract: createReadContractStub(async request => {
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') return { balance: 1n }
 				if (request.functionName === 'getEscalationGameEndDate') return 150n
+				if (request.functionName === 'finalAfter') return 150n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 123n
 				if (request.functionName === 'hasReachedNonDecision') return false
@@ -635,13 +677,15 @@ describe('reporting protocol client', () => {
 		const viewerAddress = getAddress('0x00000000000000000000000000000000000000ee')
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
+			getBlockNumber: async () => 88n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
 				const firstContract = request.contracts[0]
 				const functionName = getContractFunctionName(firstContract)
 				if (functionName === 'questionId') return [1n, escalationGameAddress, 20n, 3n, zoltarAddress, 5n, 0n, 3n, zeroAddress]
 				if (functionName === 'questions') return [questionTuple, 10n]
+				if (functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return [0n]
 				if (functionName === 'startBondAttoRep') return [7n, 50n, 12n, 22n, 11n, [1n, 14n, 3n], 99n, 3n, 120n, false]
 				throw new Error(`Unexpected multicall contract: ${functionName}`)
 			}),
@@ -649,7 +693,7 @@ describe('reporting protocol client', () => {
 				if (request.functionName === 'securityPoolOf') return vaultAddress
 				if (request.functionName === 'startBondAttoRep') return 7n
 				if (request.functionName === 'nonDecisionThresholdAttoRep') return 50n
-				if (request.functionName === 'activationTime') return 12n
+				if (request.functionName === 'startTime') return 12n
 				if (request.functionName === 'totalCostAttoRep') return 22n
 				if (request.functionName === 'getBindingCapitalAttoRep') return 11n
 				if (request.functionName === 'getOutcomeState') {
@@ -661,6 +705,7 @@ describe('reporting protocol client', () => {
 					throw new Error(`Unexpected outcome state index: ${args[0].toString()}`)
 				}
 				if (request.functionName === 'getEscalationGameEndDate') return 99n
+				if (request.functionName === 'finalAfter') return 99n
 				if (request.functionName === 'getQuestionOutcome') return 3
 				if (request.functionName === 'getForkTime') return 120n
 				if (request.functionName === 'hasReachedNonDecision') return false
@@ -696,7 +741,8 @@ describe('reporting protocol client', () => {
 	test('loadReportingDetails keeps pool-level finality and previews the live reduced bond when no game exists', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
+			getBlockNumber: async () => 88n,
 			getCode: async () => '0x' as Hex,
 			multicall: createMulticallStub(async request => {
 				const firstContract = request.contracts[0]
@@ -738,7 +784,8 @@ describe('reporting protocol client', () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		let forkContinuationRead = false
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
+			getBlockNumber: async () => 88n,
 			getCode: async () => '0x' as Hex,
 			multicall: createMulticallStub(async request => {
 				const firstContract = request.contracts[0]
@@ -767,7 +814,8 @@ describe('reporting protocol client', () => {
 	test('loadReportingDetails requires the forkContinuation getter for deployed escalation games', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
+			getBlockNumber: async () => 88n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
 				const firstContract = request.contracts[0]
@@ -790,7 +838,8 @@ describe('reporting protocol client', () => {
 	test('loadReportingDetails keeps a known child outcome locked until the pool becomes operational', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
+			getBlockNumber: async () => 88n,
 			getCode: async () => '0x' as Hex,
 			multicall: createMulticallStub(async request => {
 				const firstContract = request.contracts[0]
@@ -961,6 +1010,7 @@ for (const remaining of [0n, 1n, 60n, 61n]) {
 				if (request.functionName === 'escalationGame') return escalationGameAddress
 				if (request.functionName === 'forkContinuation') return false
 				if (request.functionName === 'getEscalationGameEndDate') return 1000n
+				if (request.functionName === 'finalAfter') return 1000n
 				throw new Error(`Unexpected read: ${request.functionName}`)
 			},
 		)

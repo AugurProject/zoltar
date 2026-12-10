@@ -11,14 +11,7 @@ import { getInfraContractAddresses } from '../../testSupport/simulator/utils/con
 import { getQuestionLedgersEscalationGame, getSettlementCollateralAttoEth } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { approveToken, getERC20Balance, getETHBalance } from '../../testSupport/simulator/utils/utilities'
 import { shareTokenSupply } from '../../testSupport/simulator/utils/contracts/statoblast'
-import {
-	ReputationToken_ReputationToken,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_EscalationGame_EscalationGame,
-	statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate,
-	statoblast_QuestionLedger_QuestionLedger,
-	statoblast_tokens_ShareToken_ShareToken,
-} from '../../types/contractArtifact'
+import { ReputationToken_ReputationToken, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 const assertRejectsWithoutStateChange = async <Snapshot>(readSnapshot: () => Promise<Snapshot>, execute: () => Promise<unknown>, expected: RegExp) => {
@@ -160,7 +153,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 		const readSnapshot = readPoolSnapshot
 		const calls = [
 			{ name: 'activateForkMode', data: encodeFunctionData({ abi: poolAbi, functionName: 'activateForkMode', args: [] }) },
-			{ name: 'initializeForkedEscalationGame', data: encodeFunctionData({ abi: poolAbi, functionName: 'initializeForkedEscalationGame', args: [1n, 2n, 0n, QuestionOutcome.None] }) },
+			{ name: 'initializeForkedEscalationGame', data: encodeFunctionData({ abi: poolAbi, functionName: 'initializeForkedEscalationGame', args: [1n, 2n, QuestionOutcome.None, zeroAddress] }) },
 			{ name: 'activate', data: encodeFunctionData({ abi: poolAbi, functionName: 'activate', args: [] }) },
 		]
 		const before = await readSnapshot()
@@ -233,7 +226,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 			totalEscrow: await client.readContract({
 				abi: statoblast_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
-				functionName: 'totalDisputeStakedAttoRep',
+				functionName: 'getDisputeBackingAttoRep',
 				args: [],
 			}),
 		})
@@ -255,7 +248,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 			{
 				name: 'recordDeposit',
 				data: encodeFunctionData({
-					abi: statoblast_EscalationGameDepositDelegate_EscalationGameDepositDelegate.abi,
+					abi: parseAbi(['function recordDeposit(address,uint8,uint256,uint256) returns (uint256)']),
 					functionName: 'recordDeposit',
 					args: [attacker.account.address, QuestionOutcome.Yes, repDeposit, existingDeposit.cumulativeAmountAttoRep + repDeposit],
 				}),
