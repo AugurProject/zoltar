@@ -102,13 +102,13 @@ contract SecurityPoolSettlement {
 	function mint(address pool, uint256 cash, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 shares, Snapshot memory snapshot) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		shares = ledger.mint(bookId, source.questionId, cash, timestamp);
-		snapshot = _snapshot(source, bookId, _collectFees(source.universeId, bookId));
+		snapshot = _collectQuestionSnapshot(source, bookId);
 	}
 
 	function redeem(address pool, address recipient, uint256 shares, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 cashAttoEth, Snapshot memory snapshot) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		(cashAttoEth, ) = ledger.redeem(bookId, source.questionId, shares, timestamp);
-		snapshot = _snapshot(source, bookId, _collectFees(source.universeId, bookId));
+		snapshot = _collectQuestionSnapshot(source, bookId);
 		Collateral.send(collateralToken(), recipient, cashAttoEth);
 	}
 
@@ -125,13 +125,13 @@ contract SecurityPoolSettlement {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		// A sealed book ignores the finalization.
 		ledger.finalizeQuestion(bookId, source.questionId, timestamp);
-		return _snapshot(source, bookId, _collectFees(source.universeId, bookId));
+		return _collectQuestionSnapshot(source, bookId);
 	}
 
 	function replaceFeeStream(address pool, uint128 rateAttoEthPerSecond, uint48 end, uint48 timestamp) external onlySecurityPool nonReentrant returns (Snapshot memory snapshot) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		ledger.replaceFeeStream(bookId, source.questionId, rateAttoEthPerSecond, end, timestamp);
-		return _snapshot(source, bookId, _collectFees(source.universeId, bookId));
+		return _collectQuestionSnapshot(source, bookId);
 	}
 
 	/// @notice Reporting stops its time fee, charges its one resolution fee and installs a bound irreversible deadline.
@@ -142,7 +142,7 @@ contract SecurityPoolSettlement {
 		(SecurityPoolSettlementBook.Question memory state, ) = ledger.scaledQuestion(bookId, source.questionId);
 		uint256 units = Math.mulDiv(state.feePrincipalAttoEth, resolutionFeeNumerator, RESOLUTION_FEE_DENOMINATOR, Math.Rounding.Ceil);
 		resolutionFeeAttoEth = ledger.scheduleFinality(bookId, source.questionId, finalAfter, timestamp, units);
-		snapshot = _snapshot(source, bookId, _collectFees(source.universeId, bookId));
+		snapshot = _collectQuestionSnapshot(source, bookId);
 	}
 
 	function checkpointUniverse(uint248 universeId, uint48 timestamp) external onlySecurityPool nonReentrant returns (uint256 earnedFeesAttoEth, uint256 demandAttoEth) {
@@ -283,6 +283,11 @@ contract SecurityPoolSettlement {
 	function quoteMint(address pool, uint256 cashAttoEth) external view returns (uint256) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		return ledger.quoteMint(bookId, source.questionId, cashAttoEth);
+	}
+
+	/// @dev Collects earned book fees before completing the question snapshot.
+	function _collectQuestionSnapshot(QuestionSource memory source, uint64 bookId) private returns (Snapshot memory) {
+		return _snapshot(source, bookId, _collectFees(source.universeId, bookId));
 	}
 
 	/// @dev Completes `snapshot`, which already holds the book's fees, cash and clock, with the question's claim.
