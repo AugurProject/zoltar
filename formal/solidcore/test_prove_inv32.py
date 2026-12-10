@@ -108,7 +108,10 @@ class OptionalModels(unittest.TestCase):
         compiled = self.compile_group([
             'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
         ], with_stream_release=True)
-        self.assertLessEqual({'Inv08MainCloneAuthorityProved', 'Inv08MainCloneAuthority',
+        self.assertLessEqual({'Inv08MainPublicReleaseProved', 'Inv08MainPublicReleaseSelector',
+                              'Inv08MainPublicReleaseExecution', 'Inv08MainPublicReleaseFootprint',
+                              'Inv08MainPublicReleaseTransport', 'Inv08MainPublicReleaseStorageCongr',
+                              'Inv08MainCloneAuthorityProved', 'Inv08MainCloneAuthority',
                               'Inv08MainCloneLedgerCall', 'Inv08MainCloneAddressCall', 'Inv08MainCloneCall',
                               'Inv08MainReleaseProved', 'Inv08MainReleaseCorrect', 'Inv08MainReleaseCall',
                               'Inv08MainReleaseExecution', 'Inv08MainReleaseEffects', 'Inv08MainReleaseWrites',
@@ -156,7 +159,7 @@ class OptionalModels(unittest.TestCase):
         endpoints = {'with_stream_search': 'Inv08MainSearchProved',
                      'with_stream_integral': 'Inv08MainIntegralProved',
                      'with_stream_preview': 'Inv08MainPublicPreviewProved',
-                     'with_stream_release': 'Inv08MainReleaseProved'}
+                     'with_stream_release': 'Inv08MainPublicReleaseProved'}
         for helpers in ((), ('with_stream_search',), ('with_stream_integral',), ('with_stream_preview',),
                         ('with_stream_release',), tuple(endpoints)):
             with self.subTest(helpers=helpers):

@@ -79,8 +79,7 @@ python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-sea
 ```
 
 This is a helper refinement, not the complete INV-08 claim. Generated
-correspondence for funding and the public two-schedule release and
-checkpoint remains open. `--with-streams` still requests its original
+correspondence for funding and the public checkpoint remains open. `--with-streams` still requests its original
 full endpoint and scenarios; combining it with `--with-stream-search` does not
 suppress that obligation. The earlier bindings retain their original source
 checks. Moved generic midpoint and boundary declarations retain their names,
@@ -110,7 +109,7 @@ axioms. The generic member-read extraction preserves the search theorem's
 statement and physical read premises.
 
 This is a helper refinement, not the full INV-08 checkpoint-frequency claim.
-Funding and the public two-schedule release and checkpoint, together
+Funding and the public checkpoint, together
 with their reachable storage correspondence, remain open. `--with-streams` still requests the full
 original endpoint and scenarios, including when either helper flag is supplied.
 
@@ -170,7 +169,7 @@ the verified preview, credits `payout × duration` to the cursor, debits payout
 from outstanding and stores the selected expiry in the packed header. Duration
 and last-expiry ID remain unchanged. The body uses `fuel+68`; the internal call
 uses `fuel+69`. The public release advances the shared clock after both schedules;
-that public correspondence remains open.
+the complete current public refinement below covers that write.
 
 ```bash
 python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-release
@@ -194,8 +193,7 @@ last IDs, duration, shared time and header padding. They cover empty history,
 partial and final vesting, rounding, prior releases, both schedule bases,
 nonzero padding, backwards time, zero duration, insufficient outstanding and
 integral overflow. This entrypoint retains all 26 earlier helper fixtures and
-all recursive axiom audits. Funding and the public two-schedule
-release and checkpoint refinements remain open. Catalogue coverage stays 50/74.
+all recursive axiom audits. Funding and the public checkpoint refinements remain open. Catalogue coverage stays 50/74.
 
 ## Current generated clone authority
 
@@ -222,6 +220,40 @@ malformed clones. Accepted guard fixtures also check stored state, the caller
 local and the single memory allocation. All 39 prior release/query fixtures
 and their recursive axiom audits remain mandatory. Historical authority
 modules and bindings remain unchanged. Catalogue coverage stays 50/74.
+
+## Current generated public release
+
+`--with-stream-release` now requires the complete current public selector
+`1769983756`, its internal call wrapper and the retained private helpers and
+clone authority. The proof follows the generated resolution-then-purchase
+order, snapshots the first quote, adds the independently rounded payouts and
+writes the shared clock once after both schedule updates. The body and selector
+use `fuel+76`; the internal call uses `fuel+77`. The public result includes the
+actual entry balance handling and named return collection.
+
+`selectorFromReady` starts from readiness and payout funding for both pre-call
+schedules, a fitting sum, clone-bound caller, zero call value and a timestamp
+at most the block clock. `PurchaseRecordsApart` separates the funded purchase
+records, including record zero, from the three resolution slots written by
+the first call. `purchaseView` and `prepare` derive the second call's readiness
+and unchanged purchase quote from this finite footprint. The proof assumes no
+global injectivity of mapping-slot hashes. Storage-congruence lemmas transport
+readiness across public entry without changing its storage premises.
+
+Fifteen actual selector fixtures inspect payout, both cursors, outstanding
+balances, settled IDs and shared time. They cover empty history, unequal
+periods, partial and final vesting, prior cursors, maximal uint48 time, exact
+future/backwards-time errors, zero duration, insufficient funding, sum overflow,
+wrong callers, malformed clones, nonpayable rejection and nonzero ABI padding.
+Three repeated-call fixtures preserve the same final state and cumulative 21
+units for `[7]`, `[1, 2, 7]` and `[1, 1, 2, 7]`. The entrypoint retains all 77
+earlier helper, preview-selector and authority fixtures and all recursive axiom
+audits. Historical full-stream endpoints remain mandatory when explicitly
+requested with `--with-streams`.
+
+Funding, the public checkpoint and the reachable physical-storage
+correspondence remain open. These conditional public refinements do not yet
+establish the full catalogue claim; coverage stays 50/74.
 
 ## Replay
 
