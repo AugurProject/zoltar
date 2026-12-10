@@ -1,5 +1,6 @@
 import Inv45ValidGetterBody
 import Inv45PublicReturnCall
+import Inv45Specification
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Public
 
@@ -11,9 +12,6 @@ private theorem sameBytes (s t : State) (eqn : s.storage=t.storage) (slot : Nat)
     | zero => rfl
     | succ n ih => simp only [State.loadStorageBytesLongSlots,slots,ih]
   simp only [State.loadStorageBytesAt,slots,long]
-
-def labelFor (lo hi : Int) (unit : List Nat) (n k : Nat) :=
-  Text.label (Scale.display lo (hi-lo).toNat n k) unit n (Scale.tag (hi-lo).toNat n k)
 
 theorem validScalarCall (fuel : Nat) (st : State) (q n k : Nat) (lo hi : Int) (unit : List Nat)
     (Q : q<R)

@@ -52,6 +52,13 @@ class OptionalModels(unittest.TestCase):
     def test_labels_require_no_fee_stream_settlement_threshold_or_index_model(self):
         self.check_isolated_group('contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
                                   'with_labels', 'Inv45Proved')
+        compiled = self.compile_group([
+            'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
+        ], with_labels=True)
+        self.assertLessEqual({'Inv45MainScalarSelector', 'Inv45MainGetterRun',
+                              'Inv45MainClassifierCall', 'Inv45MainScalarProved', 'Inv45MainFormatterProved'}, compiled)
+        for historical in ('Inv45ScalarShape', 'Inv45FormatterShape', 'Inv45PublicShape', 'Inv45Split'):
+            self.assertNotIn(historical, compiled)
 
     def test_scalar_core_requires_its_generated_numeric_prefix_and_loop_without_claiming_full_labels(self):
         compiled = self.compile_group([
@@ -61,14 +68,14 @@ class OptionalModels(unittest.TestCase):
                               'Inv45MainTrimBindings', 'Inv45MainTrim', 'Inv45Model',
                               'Inv45MainFormatterProved', 'Inv45MainTrimFrames', 'Inv45LocalWords',
                               'Inv45MainScalarProved', 'Inv45MainScalarCall', 'Inv45MainScalarShape'}, compiled)
-        for historical in ('Inv45Proved', 'Inv45ScalarShape', 'Inv45FormatterShape', 'Inv45MulShape'):
+        for historical in ('Inv45Proved', 'Inv45MainGetterRun', 'Inv45ScalarShape', 'Inv45FormatterShape', 'Inv45MulShape'):
             self.assertNotIn(historical, compiled)
 
     def test_partial_scalar_flag_does_not_replace_an_explicit_full_label_request(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
         ], with_scalar_core=True, with_labels=True)
-        self.assertLessEqual({'Inv45MainTrimBindings', 'Inv45Proved', 'Inv45ScalarShape'}, compiled)
+        self.assertLessEqual({'Inv45MainTrimBindings', 'Inv45Proved', 'Inv45MainGetterRun'}, compiled)
 
     def test_current_index_uses_harness_chain_without_obsolete_production_getter(self):
         compiled = self.compile_group([

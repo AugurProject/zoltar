@@ -1,4 +1,5 @@
-import Inv45Invariant
+import Inv45Specification
+import Inv45MainScalarCall
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45
 /-- Observe return bytes in their own post-call memory, not by pointer identity. -/

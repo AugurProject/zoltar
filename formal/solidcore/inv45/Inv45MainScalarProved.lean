@@ -1,4 +1,5 @@
 import Inv45MainScalarCall
+import Inv45MainFormatterProved
 
 open SolidCore.Solidity.Source
 namespace Inv45.MainScalar

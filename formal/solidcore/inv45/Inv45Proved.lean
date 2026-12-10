@@ -1,4 +1,4 @@
-import Inv45ScalarSelector
+import Inv45MainScalarSelector
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Public
 
@@ -19,7 +19,7 @@ theorem scalarLabels (fuel : Nat) (st : State) (q n : Nat) (lo hi : Int) (unit :
       some (pure (.returned final [.bytes (labelFor lo hi unit n k)]))) ∧
     Function.Injective (labelFor lo hi unit n) ∧ Monotone (Scale.display lo (hi-lo).toNat n) ∧
       Scale.display lo (hi-lo).toNat n 0=lo ∧ Scale.display lo (hi-lo).toNat n n=hi := by
-  exact ⟨fun k valid => validScalarCall fuel st q n k lo hi unit Q scalar ticks low high bytes N L H rise pos valid len sane,
+  exact ⟨fun k valid => MainPublic.validScalarCall fuel st q n k lo hi unit Q scalar ticks low high bytes N L H rise pos valid len sane,
     scalarSpecification lo hi n unit rise pos⟩
 end Inv45.Public
 

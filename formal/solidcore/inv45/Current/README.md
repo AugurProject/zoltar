@@ -39,19 +39,18 @@ relevant source computations to the Lean definitions and proofs.
   semantics as its source correspondence. It assumes well-formed storage
   and sufficient resources for memory, return data and gas. It proves
   the concrete arithmetic bounds separately.
-- Source hashes, compiler selector and layout checks, and executable
-  fixtures bind this result to a reviewable source revision. A machine-checked
-  correspondence between Solidity execution and the handwritten projection
-  remains open. This includes ABI dispatch and return encoding, storage
-  decoding and the memory effects of the string loops. The proof does not
-  establish question creation or registry reachability, gas bounds, or
-  compiler/EVM correctness. Categorical branches are outside INV-45.
-- Replay uses the pure bodies of `Inv45Arithmetic`, `Inv45Decimal`,
-  `Inv45Text` and `Inv45Labels`. Lean's reported dependencies for the
-  exported public-label theorem are `propext`, `Classical.choice`,
-  `Quot.sound`, `Lean.ofReduceBool` and `Lean.trustCompiler`. The latter
-  two come from the reused native decimal-length base case. The checker
-  rejects extra axioms, including `sorryAx`.
+- The generated-model replay now proves valid-tick labels through the actual
+  public selector, classifier, storage alias and string-loop memory effects.
+  It retains the original stored-word and stored-byte premises. The separate
+  all-word classifier projection is not a generated execution theorem for
+  malformed or Invalid answers. ABI byte-codec correctness, question creation
+  or registry reachability, gas bounds and compiler/EVM correctness remain
+  outside this claim. Categorical branches are outside INV-45.
+- The source-projection replay uses the pure bodies of `Inv45Arithmetic`,
+  `Inv45Decimal`, `Inv45Text` and `Inv45Labels`. Its recursive audit permits
+  `propext`, `Classical.choice`, `Quot.sound` and native Boolean-equality facts
+  from the reused decimal-length base case. It rejects all other axioms,
+  including `sorryAx`.
 
 ## Replay
 
@@ -99,17 +98,28 @@ every fitting width up to 18, including zero.
 python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-scalar-core
 ```
 
-This is a partial generated refinement. It does not execute the public getter
-and does not add INV-45 to verified catalogue coverage. `--with-labels` still requests
-the full historical endpoint and rejects the changed scalar/formatter shapes;
-combining it with `--with-scalar-core` does not suppress that obligation.
+`--with-scalar-core` remains a partial helper replay and does not by itself add
+INV-45 to verified catalogue coverage. For the complete current public claim:
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-labels
+```
+
+`Inv45.Public.scalarLabels` retains its original statement and `fuel+116`
+bound. The proof executes the current `_classifyScalarAnswer` valid-tick path,
+including the reserved-bit check, flag, uint120 numerator casts, stored ticks
+and sum check. It binds the actual getter body, captures the question storage
+alias once, reads its pinned packed/signed/string members, calls the current
+scalar helper and lifts the result through public selector `2895153088`.
+The returned bytes retain injectivity, numeric monotonicity and both endpoints.
 The recursive axiom audit permits only the standard axioms and native
-Boolean-equality facts used by the current generated-model binding.
+Boolean-equality facts used by the current generated-model binding. The full
+replay retains the six formatter and five scalar-helper execution fixtures.
 
 Reusable patterns, word reads, byte operations and call glue are separated from
 the removed scalar helper bindings. Moved declarations retain their names and
-statements. The old helper bindings and full historical endpoint keep their
-original obligations.
+statements. Historical library and getter bindings keep their original
+obligations as optional sources; current entrypoints require the new refinements.
 
 ### Source projection and compiled fixtures
 

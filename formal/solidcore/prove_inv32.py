@@ -68,9 +68,10 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         # Stage their sources as optional dependencies; requesting a mask or label proof
         # must not request the fee-stream, index or threshold generated contracts too.
         selected = {str(number) for number, _ in entries}
-        # A partial scalar numeric-core replay must not silently request or claim the
-        # obsolete complete scalar/formatter bindings. --with-labels still does.
-        eager = selected - ({'45'} if with_scalar_core and not with_labels else set())
+        # The current label endpoint requires its complete public refinement; the
+        # scalar-core endpoint requires only the helper. Historical bindings stay
+        # staged as optional sources, not extra obligations on current entrypoints.
+        eager = selected - ({'45'} if with_labels or with_scalar_core else set())
         directories = selected | {'03', '08', '40'}
         for number in directories:
             for source in (here / f'inv{number}').glob('*.lean'):

@@ -1,14 +1,8 @@
 import Inv45ScalarCall
 import Inv45Answer
+import Inv45Specification
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45
-/-- The complete numerical and textual scalar specification, independently of storage. -/
-theorem scalarSpecification (lo hi : Int) (n : Nat) (unit : List Nat) (rise : lo<hi) (pos : 0<n) :
-    Function.Injective (fun k => Text.label (Scale.display lo (hi-lo).toNat n k) unit n (Scale.tag (hi-lo).toNat n k)) ∧
-    Monotone (Scale.display lo (hi-lo).toNat n) ∧
-    Scale.display lo (hi-lo).toNat n 0=lo ∧ Scale.display lo (hi-lo).toNat n n=hi :=
-  ⟨fun x y e=>Text.labelDistinct lo hi n unit x y rise pos e, Scale.monotone _ _ _,
-    Scale.leftEndpoint _ _ _,Scale.rightEndpoint _ _ _ rise pos⟩
 /-- The generated scalar library returns the specified label for each valid tick. -/
 theorem scalarExecution (fuel : Nat) (c : Context) (r : Runtime) (pid uid n k : Nat) (lo hi : Int) (unit : List Nat)
     (L : Signed.inRange lo) (H : Signed.inRange hi) (rise : lo<hi) (N : n<Answer.radix) (pos : 0<n) (valid : k≤n)
