@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
+import { statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact, statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { settlementOf } from '../../testSupport/securityPoolModules'
 

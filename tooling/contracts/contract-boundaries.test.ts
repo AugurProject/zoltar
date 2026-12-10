@@ -7,17 +7,17 @@ test('rejects production dependencies on test contracts', () => {
 })
 
 test('keeps Statoblast core independent from optional Trading', () => {
-	const findings = findContractBoundaryViolations('solidity/contracts/statoblast/QuestionLedger.sol', "import '../trading/TwoWayConstantProductPair.sol';")
+	const findings = findContractBoundaryViolations('solidity/contracts/statoblast/questions/QuestionLedger.sol', "import '../../trading/TwoWayConstantProductPair.sol';")
 	expect(findings.map(finding => finding.reason)).toEqual(['Statoblast core must not depend on optional Trading contracts'])
 })
 
 test('allows Trading to consume the explicit Statoblast interface surface', () => {
 	const sourcePath = 'solidity/contracts/trading/Router.sol'
 	expect(findContractBoundaryViolations(sourcePath, "import '../statoblast/interfaces/IQuestionLedger.sol';")).toEqual([])
-	expect(findContractBoundaryViolations(sourcePath, "import '../statoblast/BinaryOutcomes.sol';")).toEqual([])
+	expect(findContractBoundaryViolations(sourcePath, "import '../statoblast/libraries/BinaryOutcomes.sol';")).toEqual([])
 	expect(findContractBoundaryViolations(sourcePath, "import '../statoblast/tokens/TokenId.sol';")).toEqual([])
 	expect(findContractBoundaryViolations(sourcePath, "import '../statoblast/tokens/ShareToken.sol';")).toHaveLength(1)
-	expect(findContractBoundaryViolations(sourcePath, "import '../statoblast/QuestionLedger.sol';")).toHaveLength(1)
+	expect(findContractBoundaryViolations(sourcePath, "import '../statoblast/questions/QuestionLedger.sol';")).toHaveLength(1)
 })
 
 test('keeps the vendored OpenOracle tree self-contained', () => {

@@ -29,7 +29,7 @@ import type { ReadClient, WriteClient } from '@zoltar/ui-core-shared/wallet/clie
 import { Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { waitForSubmittedTransactionReceipt, type SubmittedTransactionReceiptOptions } from '@zoltar/ui-core-shared/transactions/transactionReceipt.js'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact } from '../contractArtifact.js'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact } from '../contractArtifact.js'
 import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from './deploymentHelpers.js'
 import { invalidPool, missingPoolContract } from '../copy/watchlist.js'
 import { positionNeedsConfirmedBlock, transactionOwnerRequired } from '../copy/securityPool.js'

@@ -7,7 +7,7 @@ import { approveToken, getERC20Balance } from '../testSupport/simulator/utils/ut
 import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { createQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact } from '../types/contractArtifact'
+import { statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact, statoblast_escalation_EscalationGame_EscalationGame as gameArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_questions_QuestionForker_QuestionForker as forkerArtifact } from '../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 describe('Wallet reporting without standalone vault backing', () => {

@@ -15,148 +15,148 @@ export const forkEscalationContractReferences: ContractReference[] = [
 			},
 			{
 				name: 'disputeStakedRepByVaultAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameState.sol',
 			},
 			{
 				name: 'getDisputeBackingAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameState.sol',
 			},
 			{
 				name: 'computeIterativeAttritionCostAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'computeTimeSinceStartFromAttritionCostAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'computeCurveFinalityElapsed',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'totalCostAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'finalAfter',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'getEscalationGameEndDate',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'getQuestionResolution',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'getFinalQuestionResolution',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'hasReachedNonDecision',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'canTriggerOwnFork',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'getBindingCapitalAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'getOutcomeBalancesAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCalculations.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol',
 			},
 			{
 				name: 'getDeposit',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCarry.sol',
 			},
 			{
 				name: 'getDeposits',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCarry.sol',
 			},
 			{
 				name: 'getDepositCount',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCarry.sol',
 			},
 			{
 				name: 'isConsumed',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCarry.sol',
 			},
 			{
 				name: 'getOutcomeState',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCarry.sol',
 			},
 			{
 				name: 'getCarryTotalsAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameCarry.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameCarry.sol',
 			},
 			{
 				name: 'getLocalUnresolvedPrincipalByVaultAndOutcome',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameSettlement.sol',
 			},
 			{
 				name: 'questionLedger',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameState.sol',
 			},
 			{
 				name: 'repToken',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameState.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameState.sol',
 			},
 		],
 		readStorageDeclarations: [
 			{
 				name: 'startTime',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'nonDecisionThresholdAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'startBondAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'nonDecisionTime',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'nonDecisionState',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'forkContinuation',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'forkResumed',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'sourceGame',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'fixedQuestionOutcome',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'ordinarySettlementInitialized',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'ordinaryWinningReserveAttoRep',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 			{
 				name: 'winnerHaircutPaidByFork',
-				sourcePath: 'solidity/contracts/statoblast/EscalationGameStorage.sol',
+				sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol',
 			},
 		],
-		sourcePath: 'solidity/contracts/statoblast/EscalationGame.sol',
+		sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGame.sol',
 		interactions: [
 			{
 				call: '`start(startBondAttoRep, nonDecisionThresholdAttoRep)`',
@@ -214,7 +214,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				declarations: [
 					{
 						name: 'claimLocalDeposit',
-						sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
+						sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameSettlement.sol',
 					},
 				],
 				effect:
@@ -230,7 +230,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				declarations: [
 					{
 						name: 'claimCarriedDeposit',
-						sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
+						sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameSettlement.sol',
 					},
 				],
 				effect:
@@ -245,7 +245,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				declarations: [
 					{
 						name: 'settleOrdinaryGame',
-						sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
+						sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameSettlement.sol',
 					},
 				],
 				effect:
@@ -260,7 +260,7 @@ export const forkEscalationContractReferences: ContractReference[] = [
 				declarations: [
 					{
 						name: 'sweepResidualRepToQuestionLedger',
-						sourcePath: 'solidity/contracts/statoblast/EscalationGameSettlement.sol',
+						sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameSettlement.sol',
 					},
 				],
 				preconditions:

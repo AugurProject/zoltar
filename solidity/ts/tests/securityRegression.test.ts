@@ -12,12 +12,12 @@ import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../testSuppo
 import { createQuestion, makeQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { approveToken, contractExists, getChildUniverseId } from '../testSupport/simulator/utils/utilities'
 import {
-	statoblast_EscalationGame_EscalationGame as gameArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame as gameArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
 	statoblast_factories_ShareTokenFactory_ShareTokenFactory as tokenFactoryArtifact,
 	statoblast_tokens_ShareToken_ShareToken as shareTokenArtifact,
 	test_statoblast_CompleteSetReentrantReceiver_CompleteSetReentrantReceiver as receiverArtifact,

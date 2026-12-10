@@ -1241,8 +1241,8 @@ describe('Solidity bytecode coverage helpers', () => {
 				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, Array.from({ length: 11 }, () => zeroAddress)],
 			}),
 		)
-		const validationLine = await findLineNumberByExactSource('solidity/contracts/statoblast/SecurityPool.sol', "require(address(admission).code.length != 0, 'Admission policy has no code');")
-		const validationHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', validationLine)
+		const validationLine = await findLineNumberByExactSource('solidity/contracts/statoblast/securityPool/SecurityPool.sol', "require(address(admission).code.length != 0, 'Admission policy has no code');")
+		const validationHitsBefore = await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/securityPool/SecurityPool.sol', validationLine)
 		await assert.rejects(
 			writeContractAndWait(client, () =>
 				client.sendTransaction({
@@ -1259,7 +1259,7 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 		if (isCoverageEnabled()) {
 			// The clone delegates `initialize` to the implementation, which reverts in that nested frame.
-			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/SecurityPool.sol', validationLine)) > validationHitsBefore, 'a reverted nested delegatecall must still attribute the lines it executed')
+			assert.ok((await getSolidityBytecodeCoverageProfileHitCountForTest('statoblast/securityPool/SecurityPool.sol', validationLine)) > validationHitsBefore, 'a reverted nested delegatecall must still attribute the lines it executed')
 		}
 	})
 })

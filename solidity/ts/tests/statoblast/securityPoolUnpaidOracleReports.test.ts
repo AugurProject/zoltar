@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { getPendingReportId, getRequestPriceCostAttoEth, openOracleSettleWithGasPrice, requestPriceWithValue } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { collateralBalance, receiptBurns } from './burnEvidence'

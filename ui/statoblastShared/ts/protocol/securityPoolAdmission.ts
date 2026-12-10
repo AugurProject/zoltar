@@ -1,7 +1,7 @@
 import { poolErrors, contractCodeUnverified, contractSettingsMismatch } from '../copy/protocolErrors.js'
 import { encodeDeployData, parseAbi, type Address } from '@zoltar/core-shared/evm/ethereum'
 import type { ReadClient } from '@zoltar/ui-core-shared/wallet/clients.js'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact, statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../contractArtifact.js'
+import { statoblast_securityPool_admission_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact, statoblast_securityPool_admission_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact, statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '../contractArtifact.js'
 import { ZoltarQuestionData_ZoltarQuestionData, Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { verifyRuntimeCode, type SecurityPoolTransaction } from './securityPool.js'
 import { getZoltarContractAddresses } from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeFunctionData, getAddress, maxUint256, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { ReputationToken_ReputationToken as tokenArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../../types/contractArtifact'
+import { ReputationToken_ReputationToken as tokenArtifact, statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact, statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { DAY } from '../../testSupport/simulator/utils/constants'

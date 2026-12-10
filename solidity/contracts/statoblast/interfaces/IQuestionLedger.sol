@@ -4,10 +4,10 @@ pragma solidity 0.8.39;
 import { Zoltar } from '../../Zoltar.sol';
 import { IShareToken } from './IShareToken.sol';
 import { ReputationToken } from '../../ReputationToken.sol';
-import { SharedPoolPriceFeed } from '../SharedPoolPriceFeed.sol';
-import { EscalationGame } from '../EscalationGame.sol';
+import { SharedPoolPriceFeed } from '../oracle/SharedPoolPriceFeed.sol';
+import { EscalationGame } from '../escalation/EscalationGame.sol';
 import { ZoltarQuestionData } from '../../ZoltarQuestionData.sol';
-import { BinaryOutcomes } from '../BinaryOutcomes.sol';
+import { BinaryOutcomes } from '../libraries/BinaryOutcomes.sol';
 import { ISecurityPool } from './ISecurityPool.sol';
 
 enum AccountingReason {

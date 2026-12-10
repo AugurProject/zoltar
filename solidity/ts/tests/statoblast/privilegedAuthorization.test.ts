@@ -11,7 +11,7 @@ import { getInfraContractAddresses } from '../../testSupport/simulator/utils/con
 import { getQuestionLedgersEscalationGame, getSettlementCollateralAttoEth } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { approveToken, getERC20Balance, getETHBalance } from '../../testSupport/simulator/utils/utilities'
 import { shareTokenSupply } from '../../testSupport/simulator/utils/contracts/statoblast'
-import { ReputationToken_ReputationToken, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '../../types/contractArtifact'
+import { ReputationToken_ReputationToken, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_escalation_EscalationGame_EscalationGame, statoblast_questions_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 const assertRejectsWithoutStateChange = async <Snapshot>(readSnapshot: () => Promise<Snapshot>, execute: () => Promise<unknown>, expected: RegExp) => {
@@ -136,20 +136,20 @@ describe('Statoblast: privileged authorization matrix', () => {
 	test('settlement initialization rejects attackers without changing capital', async () => {
 		await securityPool.prepare()
 		const attacker = securityPool.other()
-		await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName: 'initializeSettlement' }), /Only security pool/)
+		await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName: 'initializeSettlement' }), /Only security pool/)
 	})
 
 	test('escalation accounting rejects direct callers without changing capital', async () => {
 		await securityPool.prepare()
 		const attacker = securityPool.other()
 		for (const functionName of ['burnEscalationWinnerHaircut'] as const) {
-			await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName, args: [1n] }), /Only escalation game/)
+			await assertRejectsWithoutStateChange(readPoolSnapshot, () => attacker.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName, args: [1n] }), /Only escalation game/)
 		}
 	})
 
 	test('every forker-only pool mutation rejects direct callers without changing accounting', async () => {
 		const attacker = createWriteClient(mockWindow, TEST_ADDRESSES[1])
-		const poolAbi = statoblast_QuestionLedger_QuestionLedger.abi
+		const poolAbi = statoblast_questions_QuestionLedger_QuestionLedger.abi
 		const readSnapshot = readPoolSnapshot
 		const calls = [
 			{ name: 'activateForkMode', data: encodeFunctionData({ abi: poolAbi, functionName: 'activateForkMode', args: [] }) },
@@ -193,7 +193,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 		const attacker = createWriteClient(mockWindow, TEST_ADDRESSES[1])
 		await mockWindow.setTime(fixture.questionData.endTime + 1n)
 		await approveToken(client, await getRepToken(client, questionLedger), questionLedger)
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [QuestionOutcome.Yes, repDeposit / 10n] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [QuestionOutcome.Yes, repDeposit / 10n] }))
 		const escalationGame = await getQuestionLedgersEscalationGame(client, questionLedger)
 		const deposits = await getEscalationGameDeposits(client, escalationGame, QuestionOutcome.Yes)
 		assert.strictEqual(deposits.length, 1, 'authorized pool path should record one escalation deposit')
@@ -203,7 +203,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 
 		const readSnapshot = async () => ({
 			attackerEscrow: await client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
 				functionName: 'disputeStakedRepByVaultAttoRep',
 				args: [attacker.account.address],
@@ -212,19 +212,19 @@ describe('Statoblast: privileged authorization matrix', () => {
 			attackerRepBalance: await getERC20Balance(client, repToken, attacker.account.address),
 			gameRepBalance: await getERC20Balance(client, repToken, escalationGame),
 			ownerLocalUnresolved: await client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
 				functionName: 'getLocalUnresolvedPrincipalByVaultAndOutcome',
 				args: [client.account.address, QuestionOutcome.Yes],
 			}),
 			ownerEscrow: await client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
 				functionName: 'disputeStakedRepByVaultAttoRep',
 				args: [client.account.address],
 			}),
 			totalEscrow: await client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
 				functionName: 'getDisputeBackingAttoRep',
 				args: [],
@@ -236,7 +236,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 			() =>
 				writeContractAndWait(attacker, () =>
 					attacker.writeContract({
-						abi: statoblast_EscalationGame_EscalationGame.abi,
+						abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 						address: escalationGame,
 						functionName: 'recordDepositFromQuestionLedger',
 						args: [attacker.account.address, QuestionOutcome.Yes, 1n, 1n],
@@ -265,7 +265,7 @@ describe('Statoblast: privileged authorization matrix', () => {
 			() =>
 				writeContractAndWait(attacker, () =>
 					attacker.writeContract({
-						abi: statoblast_EscalationGame_EscalationGame.abi,
+						abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 						address: escalationGame,
 						functionName: 'claimLocalDeposit',
 						args: [0n, QuestionOutcome.Yes],

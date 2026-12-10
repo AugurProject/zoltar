@@ -4,10 +4,10 @@ import { getRepTokenAddress } from '../testSupport/simulator/utils/contracts/zol
 import { getERC20Balance } from '../testSupport/simulator/utils/utilities'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import {
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 } from '../types/contractArtifact'
 import { collateralBalance } from './statoblast/burnEvidence'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'

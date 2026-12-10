@@ -5,7 +5,7 @@ import '../../statoblast/interfaces/IERC1155Receiver.sol';
 import { IWeth9 } from '../../statoblast/interfaces/IWeth9.sol';
 import { IERC20 } from '../../IERC20.sol';
 import { SafeERC20Ops } from '../../SafeERC20Ops.sol';
-import { SecurityPool } from '../../statoblast/SecurityPool.sol';
+import { SecurityPool } from '../../statoblast/securityPool/SecurityPool.sol';
 
 contract CompleteSetReentrantReceiver is IERC1155Receiver {
 	using SafeERC20Ops for IERC20;

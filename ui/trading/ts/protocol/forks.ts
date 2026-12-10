@@ -1,19 +1,19 @@
 import { encodeAbiParameters, getAddress, keccak256, zeroAddress, type Address, type PublicClient } from '@zoltar/core-shared/evm/ethereum'
 import { formatScalarOutcomeIndexLabel, type ScalarQuestionDetails } from '@zoltar/zoltar-shared/questions/scalarOutcome'
-import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_SecurityPool_SecurityPool, statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator, statoblast_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_securityPool_SecurityPool_SecurityPool, statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator, statoblast_questions_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { ZoltarQuestionData_ZoltarQuestionData, Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import type { ForkQuestionDetails } from '@zoltar/ui-core-shared/types/contracts.js'
 import { formatQuestionIdHex } from '@zoltar/ui-core-shared/lib/questionId.js'
 import { getMarketType } from '@zoltar/ui-zoltar-shared/protocol/helpers.js'
 import type { LiveMarket } from './live.js'
 
-const poolForkAbi = statoblast_QuestionLedger_QuestionLedger.abi
+const poolForkAbi = statoblast_questions_QuestionLedger_QuestionLedger.abi
 const zoltarForkAbi = Zoltar_Zoltar.abi
 const forkQuestionAbi = ZoltarQuestionData_ZoltarQuestionData.abi
 const shareForkAbi = statoblast_tokens_ShareToken_ShareToken.abi
 const factoryForkAbi = statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi
-const securityPoolForkAbi = statoblast_SecurityPool_SecurityPool.abi
-const coordinatorForkAbi = statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator.abi
+const securityPoolForkAbi = statoblast_securityPool_SecurityPool_SecurityPool.abi
+const coordinatorForkAbi = statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator.abi
 
 /** Shares of each source outcome the account has already migrated into one child universe. */
 type MigratedShareAmounts = Readonly<{ invalid: bigint; yes: bigint; no: bigint }>

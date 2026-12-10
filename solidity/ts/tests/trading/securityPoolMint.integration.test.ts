@@ -2,7 +2,7 @@ import { loadMintPurchaseQuote } from '../../../../ui/trading/ts/protocol/mintPu
 import { describe, expect, test } from 'bun:test'
 import { estimateMintCheckpoint } from '../../../../ui/statoblastShared/ts/features/markets/lib/trading.js'
 import { readRequiredMulticall } from '../../../../ui/zoltarShared/ts/protocol/core.js'
-import { ReputationToken_ReputationToken as erc20Artifact, statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact } from '../../types/contractArtifact'
+import { ReputationToken_ReputationToken as erc20Artifact, statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact } from '../../types/contractArtifact'
 import { loadCentralSecurityPoolQuestion } from '../../../../ui/statoblastShared/ts/protocol/securityPoolState.js'
 import { loadMintFees } from '../../../../ui/trading/ts/protocol/minting.js'
 import { securityPoolMintFee, securityPoolMintForQuotedBudget, securityPoolMintWithinBudget } from '@zoltar/trading-shared/trading/securityPoolMint'
@@ -13,9 +13,9 @@ import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import {
 	trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory as factoryArtifact,
 	trading_TwoWayConstantProductRouter_TwoWayConstantProductRouter as routerArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_tokens_ShareToken_ShareToken as sharesArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
 } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from '../statoblast/securityPoolFixture'
 import { servicesOf } from '../../testSupport/securityPoolModules'

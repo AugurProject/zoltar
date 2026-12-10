@@ -8,7 +8,7 @@ const questionForkerConstructorArgumentBytes = 32
 
 function getBytecodeBytes(kind: 'bytecode' | 'deployedBytecode') {
 	const artifacts = loadContractsJson(import.meta.dir)
-	const output = getContractOutput(artifacts, 'contracts/statoblast/QuestionForker.sol', 'QuestionForker')
+	const output = getContractOutput(artifacts, 'contracts/statoblast/questions/QuestionForker.sol', 'QuestionForker')
 	const evm = getRecord(output['evm'], 'QuestionForker output is missing EVM bytecode')
 	const bytecode = getRecord(evm[kind], `QuestionForker output is missing ${kind}`)
 	return getString(bytecode['object'], `QuestionForker ${kind} is missing`).length / 2

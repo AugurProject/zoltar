@@ -12,7 +12,7 @@ import { createQuestion, makeQuestion } from '../testSupport/simulator/utils/con
 import {
 	ReputationToken_ReputationToken as repTokenArtifact,
 	Zoltar_Zoltar as zoltarArtifact,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as artifact,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as artifact,
 	test_statoblast_SecurityPoolReporterLedgerHarness_SecurityPoolReporterLedgerHarness as harness,
 	test_statoblast_SecurityPoolReporterLedgerHarness_SecurityPoolReporterAuthorityHarness as authorityArtifact,
 } from '../types/contractArtifact'

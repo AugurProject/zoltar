@@ -8,7 +8,7 @@ import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBa
 import * as recovery from '@zoltar/ui-statoblast-shared/protocol/deploymentRecovery.js'
 import { getInfraContractAddresses } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openRules } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_securityPool_admission_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openRules } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 
 const owner = '0x4000000000000000000000000000000000000004'
 const nonce = 9n
@@ -143,7 +143,7 @@ test('recovery reads the creator counter slot from the compiled SecurityPoolFact
 })
 
 test('the factory pins one address per compiled SecurityPool module', async () => {
-	const poolConstructor = (await readCompiledContracts()).contracts['contracts/statoblast/SecurityPool.sol']?.SecurityPool?.abi.find(entry => entry.type === 'constructor')
+	const poolConstructor = (await readCompiledContracts()).contracts['contracts/statoblast/securityPool/SecurityPool.sol']?.SecurityPool?.abi.find(entry => entry.type === 'constructor')
 	const modules = poolConstructor?.inputs?.find(input => input.name === 'deployment')?.components
 	if (modules === undefined) throw new Error('Missing SecurityPool constructor modules in compiled ABI')
 	expect(securityPoolModuleList(getInfraContractAddresses())).toHaveLength(modules.length)

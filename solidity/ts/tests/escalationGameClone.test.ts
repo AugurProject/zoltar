@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { encodeDeployData, getAddress, getCreateAddress, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { boundCloneRuntimeCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_EscalationGame_EscalationGame as gameArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame as gameArtifact,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory as gameFactoryArtifact,
 	test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as carrySourceArtifact,
 } from '../types/contractArtifact'

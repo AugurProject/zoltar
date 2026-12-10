@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { createPublicClient, http, getAddress, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { createMockReadClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact, statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_securityPool_admission_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact, statoblast_securityPool_admission_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { loadSecurityPoolAdmission, securityPoolAdmissionCreationRequest, requireSecurityPoolQuestionAdmission, requireSecurityPoolQuestionEligibility } from '@zoltar/ui-statoblast-shared/protocol/securityPoolAdmission.js'
 
 const owner = getAddress('0x0000000000000000000000000000000000000011')

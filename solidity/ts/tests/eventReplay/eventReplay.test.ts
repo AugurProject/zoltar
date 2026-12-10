@@ -11,14 +11,14 @@ import { strictEqualTypeSafe } from '../../testSupport/simulator/utils/testUtils
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { decodeEventLog, zeroAddress, type Abi, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_EscalationGame_EscalationGame,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
-	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
-	statoblast_QuestionLedger_QuestionLedger,
-	statoblast_QuestionForker_QuestionForker,
+	statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed,
+	statoblast_questions_QuestionLedger_QuestionLedger,
+	statoblast_questions_QuestionForker_QuestionForker,
 	statoblast_tokens_ShareToken_ShareToken,
 	Zoltar_Zoltar,
 } from '../../types/contractArtifact'
@@ -775,7 +775,7 @@ describe('event-only replay', () => {
 		const now = await mockWindow.getTime()
 		if (now <= fixture.questionData.endTime) await mockWindow.setTime(fixture.questionData.endTime + 1n)
 		await approveToken(client, getRepTokenAddress(fixture.genesisUniverse), questionLedgerAddresses.questionLedger)
-		return writeContractAndWait(client, () => client.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddresses.questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
+		return writeContractAndWait(client, () => client.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddresses.questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
 	}
 	const activateChild = async (title: string) => {
 		const question = { ...fixture.questionData, title, endTime: (await mockWindow.getTime()) - 1n, startTime: 0n }
@@ -788,7 +788,7 @@ describe('event-only replay', () => {
 		const childUniverseId = getChildUniverseId(fixture.genesisUniverse, 1n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'startBranch', args: [fixture.genesisUniverse, 1n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: forkArtifact.abi, address: controller, functionName: 'finalizeBranch', args: [childUniverseId] }))
-		const target = { abi: statoblast_QuestionForker_QuestionForker.abi, address: getInfraContractAddresses().questionForker }
+		const target = { abi: statoblast_questions_QuestionForker_QuestionForker.abi, address: getInfraContractAddresses().questionForker }
 		const childDeploymentHash = await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materialize', args: [questionLedgerAddresses.questionLedger, childUniverseId, false] }))
 		await writeContractAndWait(client, () => client.writeContract({ ...target, functionName: 'materialize', args: [questionLedgerAddresses.questionLedger, childUniverseId, true] }))
 		return { childUniverseId, childDeploymentHash }
@@ -842,7 +842,7 @@ describe('event-only replay', () => {
 		await securityPoolFixture.prepare()
 		const owner = securityPoolFixture.owner()
 		const address = questionLedgerAddresses.priceFeed
-		const feed = { address, abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi }
+		const feed = { address, abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi }
 		await requestPriceWithValue(owner, address, await getRequestPriceCostAttoEth(owner, address), unit)
 		const first = await getPendingReportId(owner, address)
 		await requestPriceWithValue(owner, address, await getRequestPriceCostAttoEth(owner, address), unit)
@@ -873,9 +873,9 @@ describe('event-only replay', () => {
 		const replayLogs = (
 			await Promise.all([
 				getContractReplayLogs(factory, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi, blockNumber, blockNumber),
-				getContractReplayLogs(addresses.questionLedger, statoblast_QuestionLedger_QuestionLedger.abi, blockNumber, blockNumber),
+				getContractReplayLogs(addresses.questionLedger, statoblast_questions_QuestionLedger_QuestionLedger.abi, blockNumber, blockNumber),
 				getContractReplayLogs(addresses.shareToken, statoblast_tokens_ShareToken_ShareToken.abi, blockNumber, blockNumber),
-				getContractReplayLogs(addresses.priceFeed, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, blockNumber, blockNumber),
+				getContractReplayLogs(addresses.priceFeed, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, blockNumber, blockNumber),
 			])
 		)
 			.flat()
@@ -887,7 +887,7 @@ describe('event-only replay', () => {
 		if (replayed.poolDeployments.get(addresses.questionLedger)?.shareToken !== addresses.shareToken) throw new Error('origin deployment relationship mismatch')
 		const storedOriginPriorityFee = await client.readContract({
 			address: addresses.priceFeed,
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'initialReportPriorityFeeAttoEthPerGas',
 			args: [],
 		})
@@ -904,18 +904,18 @@ describe('event-only replay', () => {
 			const pool = securityPoolFixture.poolFor(question)
 			for (const amount of [3n * unit, 5n * unit, 2n * unit]) {
 				await securityPoolFixture.mint(amount, question)
-				await writeContractAndWait(holder, () => holder.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'redeemCompleteSet', args: [amount / 2n] }))
+				await writeContractAndWait(holder, () => holder.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'redeemCompleteSet', args: [amount / 2n] }))
 			}
 			await mockWindow.advanceTime(10n)
-			await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'updateSettlementCollateral' }))
+			await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'updateSettlementCollateral' }))
 			const latest = await client.getBlockNumber()
-			const logs = (await Promise.all([getContractReplayLogs(pool.questionLedger, statoblast_QuestionLedger_QuestionLedger.abi, 0n, latest), getContractReplayLogs(pool.shareToken, statoblast_tokens_ShareToken_ShareToken.abi, 0n, latest)])).flat()
+			const logs = (await Promise.all([getContractReplayLogs(pool.questionLedger, statoblast_questions_QuestionLedger_QuestionLedger.abi, 0n, latest), getContractReplayLogs(pool.shareToken, statoblast_tokens_ShareToken_ShareToken.abi, 0n, latest)])).flat()
 			const replayed = replayZoltarEvents(logs)
 			const state = replayed.pools.get(pool.questionLedger)
 			if (state === undefined) throw new Error('Question accounting event missing')
-			expect(state.settlementCollateralAttoEth).toBe(await client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'settlementCollateralAttoEth' }))
-			expect(state.shareTokenSupplyAttoShares).toBe(await client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'shareTokenSupplyAttoShares' }))
-			expect(state.lastSettlementSecurityPoolTime).toBe(await client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'lastSettlementSecurityPoolTime' }))
+			expect(state.settlementCollateralAttoEth).toBe(await client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'settlementCollateralAttoEth' }))
+			expect(state.shareTokenSupplyAttoShares).toBe(await client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'shareTokenSupplyAttoShares' }))
+			expect(state.lastSettlementSecurityPoolTime).toBe(await client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: pool.questionLedger, functionName: 'lastSettlementSecurityPoolTime' }))
 			for (const outcome of [0n, 1n, 2n]) {
 				const id = fixture.genesisUniverse * 256n + outcome
 				expect(replayed.shareTokenBalances.get(pool.shareToken)?.get(id)?.get(holder.account.address)).toBe(await holder.readContract({ abi: statoblast_tokens_ShareToken_ShareToken.abi, address: pool.shareToken, functionName: 'balanceOf', args: [holder.account.address, id] }))
@@ -935,8 +935,8 @@ describe('event-only replay', () => {
 		})
 		const receiptLogs = (
 			await Promise.all([
-				getContractReplayLogs(questionLedgerAddresses.questionLedger, statoblast_QuestionLedger_QuestionLedger.abi, receipt.blockNumber, receipt.blockNumber),
-				getContractReplayLogs(questionLedgerAddresses.escalationGame, statoblast_EscalationGame_EscalationGame.abi, receipt.blockNumber, receipt.blockNumber),
+				getContractReplayLogs(questionLedgerAddresses.questionLedger, statoblast_questions_QuestionLedger_QuestionLedger.abi, receipt.blockNumber, receipt.blockNumber),
+				getContractReplayLogs(questionLedgerAddresses.escalationGame, statoblast_escalation_EscalationGame_EscalationGame.abi, receipt.blockNumber, receipt.blockNumber),
 			])
 		)
 			.flat()
@@ -959,7 +959,7 @@ describe('event-only replay', () => {
 		const fromBlock = (await client.getBlockNumber()) + 1n
 		const pool = questionLedgerAddresses.questionLedger
 		const game = questionLedgerAddresses.escalationGame
-		const abi = statoblast_EscalationGame_EscalationGame.abi
+		const abi = statoblast_escalation_EscalationGame_EscalationGame.abi
 		await mockWindow.setTime(fixture.questionData.endTime + 1n)
 		for (const [outcome, principal] of [
 			[0, ordinaryEscalationPrincipals.lowLosingPrincipal],
@@ -1007,11 +1007,11 @@ describe('event-only replay', () => {
 			return log.eventName === 'DeployQuestionLedger' && typeof deployedPool === 'string' && canonicalPools.has(deployedPool.toLowerCase())
 		})
 		const [sourcePoolLogs, sourceGameLogs, forkerLogs] = await Promise.all([
-			getContractReplayLogs(questionLedgerAddresses.questionLedger, statoblast_QuestionLedger_QuestionLedger.abi, fromBlock, initializedAtBlock),
-			getContractReplayLogs(questionLedgerAddresses.escalationGame, statoblast_EscalationGame_EscalationGame.abi, fromBlock, initializedAtBlock),
-			getContractReplayLogs(forker, statoblast_QuestionForker_QuestionForker.abi, fromBlock, initializedAtBlock),
+			getContractReplayLogs(questionLedgerAddresses.questionLedger, statoblast_questions_QuestionLedger_QuestionLedger.abi, fromBlock, initializedAtBlock),
+			getContractReplayLogs(questionLedgerAddresses.escalationGame, statoblast_escalation_EscalationGame_EscalationGame.abi, fromBlock, initializedAtBlock),
+			getContractReplayLogs(forker, statoblast_questions_QuestionForker_QuestionForker.abi, fromBlock, initializedAtBlock),
 		])
-		const receiptLogs = (await Promise.all([getContractReplayLogs(child.questionLedger, statoblast_QuestionLedger_QuestionLedger.abi, receipt.blockNumber, initializedAtBlock), getContractReplayLogs(child.escalationGame, statoblast_EscalationGame_EscalationGame.abi, receipt.blockNumber, initializedAtBlock)])).flat()
+		const receiptLogs = (await Promise.all([getContractReplayLogs(child.questionLedger, statoblast_questions_QuestionLedger_QuestionLedger.abi, receipt.blockNumber, initializedAtBlock), getContractReplayLogs(child.escalationGame, statoblast_escalation_EscalationGame_EscalationGame.abi, receipt.blockNumber, initializedAtBlock)])).flat()
 		const continued = receiptLogs.find(log => log.eventName === 'GameContinuedFromFork')
 		const gameSet = receiptLogs.find(log => log.eventName === 'EscalationGameSet')
 		if (deploymentLogs.length !== 2 || continued === undefined || gameSet === undefined) {
@@ -1024,17 +1024,17 @@ describe('event-only replay', () => {
 		const deployment = replayed.poolDeployments.get(child.questionLedger)
 		if (deployment === undefined) throw new Error('child pool deployment replay missing')
 		const [storedStatoblastSecurityMultiplierBps, storedPriorityFee, storedSystemState, storedSourceGame, storedCarryTotals, sourceCarryTotals] = await Promise.all([
-			client.readContract({ address: child.questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'statoblastSecurityMultiplierBps', args: [] }),
+			client.readContract({ address: child.questionLedger, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'statoblastSecurityMultiplierBps', args: [] }),
 			client.readContract({
 				address: child.priceFeed,
-				abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+				abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 				functionName: 'initialReportPriorityFeeAttoEthPerGas',
 				args: [],
 			}),
-			client.readContract({ address: child.questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'systemState', args: [] }),
-			client.readContract({ address: child.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'sourceGame', args: [] }),
-			client.readContract({ address: child.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getCarryTotalsAttoRep', args: [] }),
-			client.readContract({ address: questionLedgerAddresses.escalationGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getCarryTotalsAttoRep', args: [] }),
+			client.readContract({ address: child.questionLedger, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'systemState', args: [] }),
+			client.readContract({ address: child.escalationGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'sourceGame', args: [] }),
+			client.readContract({ address: child.escalationGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'getCarryTotalsAttoRep', args: [] }),
+			client.readContract({ address: questionLedgerAddresses.escalationGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'getCarryTotalsAttoRep', args: [] }),
 		])
 		strictEqualTypeSafe(deployment.factory, factory, 'child factory replay mismatch')
 		strictEqualTypeSafe(deployment.parent, questionLedgerAddresses.questionLedger, 'child parent replay mismatch')

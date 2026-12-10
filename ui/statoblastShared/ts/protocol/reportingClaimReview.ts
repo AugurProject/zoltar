@@ -6,7 +6,7 @@ import { getQuestionLedgerSystemState, getReportingOutcomeKey, getReportingOutco
 import type { ReportingOutcomeKey, WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import { readRequiredMulticall } from '@zoltar/ui-zoltar-shared/protocol/core.js'
 import { getEscalationSideLabel } from '@zoltar/ui-zoltar-shared/protocol/helpers.js'
-import { statoblast_EscalationGame_EscalationGame as game, statoblast_QuestionLedger_QuestionLedger as ledger } from '../contractArtifact.js'
+import { statoblast_escalation_EscalationGame_EscalationGame as game, statoblast_questions_QuestionLedger_QuestionLedger as ledger } from '../contractArtifact.js'
 import * as copy from '../copy/reporting.js'
 import { withClaimReadContext } from './claimReadContext.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'

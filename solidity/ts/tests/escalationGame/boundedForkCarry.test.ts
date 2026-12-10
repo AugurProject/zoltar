@@ -4,7 +4,7 @@ import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as poolArtifact } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame as gameArtifact, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as poolArtifact } from '../../types/contractArtifact'
 import { useEscalationGameFixture } from './fixture'
 
 describe('Escalation game: fork carry readiness', () => {

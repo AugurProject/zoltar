@@ -11,7 +11,7 @@ import { approveToken, getERC20Balance, overrideGenesisTheoreticalSupply, setupT
 import { addRepToMigrationBalance, ensureZoltarDeployed, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress, getZoltarForkThreshold, splitMigrationRep } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import {
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as artifact,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as artifact,
 	test_statoblast_SecurityPoolReporterLedgerHarness_SecurityPoolReporterLedgerHarness as harness,
 	test_statoblast_SecurityPoolReporterLedgerHarness_SecurityPoolReporterAuthorityHarness as authorityArtifact,
 	Zoltar_Zoltar as zoltarArtifact,

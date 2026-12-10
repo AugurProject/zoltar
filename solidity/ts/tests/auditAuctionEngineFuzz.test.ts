@@ -7,7 +7,7 @@ import { createWriteClient, type WriteClient } from '../testSupport/simulator/ut
 import { TEST_ADDRESSES } from '../testSupport/simulator/utils/constants'
 import { addressString } from '../testSupport/simulator/utils/bigint'
 import {
-	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as engineArtifact,
+	statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as engineArtifact,
 	statoblast_Multicall3_Multicall3 as multicallArtifact,
 	test_statoblast_CollateralTestToken_CollateralTestToken as tokenArtifact,
 	test_statoblast_RepairAuctionTestHarness_RepairAuctionTestHarness as harnessArtifact,
@@ -667,7 +667,7 @@ describe('audit fuzz: repair auction bid book versus a brute-force model', () =>
 	test('rotated bid trees preserve node heights, sorted priority and subtree lot ownership', async () => {
 		await resetClock()
 		const name = 'SecurityPoolRepairAuction'
-		const layout = normalizeStorageLayout(getContractOutput(loadContractsJson(import.meta.dir), `contracts/statoblast/${name}.sol`, name))
+		const layout = normalizeStorageLayout(getContractOutput(loadContractsJson(import.meta.dir), 'contracts/statoblast/securityPool/repair/SecurityPoolRepairAuction.sol', name))
 		const root = layout.find(entry => entry.label === 'root')
 		const nodes = layout.find(entry => entry.label === 'nodes')
 		if (!root || !nodes) throw new Error('Missing auction tree storage layout')

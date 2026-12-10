@@ -5,7 +5,7 @@ import { MAINNET_NETWORK_PROFILE, resetRuntimeNetworkProfile, setRuntimeNetworkP
 import { recoverSecurityPoolDeployment, readSecurityPoolCreationCount } from '../../../../ui/statoblastShared/ts/protocol/deploymentRecovery.js'
 import { securityPoolAddressFromCreationReceipt, securityPoolCreationRequest } from '../../../../ui/statoblastShared/ts/protocol/securityPool.js'
 import { deployContract } from '../../testSupport/deployContract'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openRules } from '../../types/contractArtifact'
+import { statoblast_securityPool_admission_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openRules } from '../../types/contractArtifact'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { GENESIS_REPUTATION_TOKEN } from '../../testSupport/simulator/utils/constants'
 import { addressString } from '../../testSupport/simulator/utils/bigint'
