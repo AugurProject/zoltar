@@ -36,7 +36,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	/// @notice Every security pool is a CREATE2 clone of this implementation, which this constructor deploys
 	/// with the pinned module implementations that each pool clones for its origin and for each fork child.
 	SecurityPool public immutable securityPoolImplementation;
-	uint256 private constant SECURITY_POOL_CONFIGURATION_BYTES = 13 * 32;
+	uint256 private constant SECURITY_POOL_CONFIGURATION_BYTES = 12 * 32;
 	/// @notice Security pools this factory deployed. Only they own a question ledger namespace and shared price feeds.
 	mapping(address => bool) public isSecurityPool;
 	mapping(address => uint256) private securityPoolCreationCount;
@@ -116,7 +116,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	}
 
 	/// @notice Deploys and sets up a security pool as a clone of the canonical implementation, which binds
-	/// `configuration`: the ABI encoding of the origin configuration, question horizon, admission policy
+	/// `configuration`: the ABI encoding of the origin configuration, admission policy
 	/// and economics, in that order.
 	/// @dev A security pool's modules hold provider REP and trader collateral, and each fork
 	/// child gets fresh clones of the same implementations. Fixing the implementation and its modules

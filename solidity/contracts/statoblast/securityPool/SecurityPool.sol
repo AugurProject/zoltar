@@ -64,8 +64,8 @@ contract SecurityPool is ISecurityPool {
 		address repairAuction;
 	}
 	/// @dev Each security pool is a clone of one implementation that binds the ABI encoding of its
-	/// `OriginConfig`, question horizon, admission policy and `EconomicsConfig`, in that order.
-	uint256 private constant BINDING_WORDS = 13;
+	/// `OriginConfig`, admission policy and `EconomicsConfig`, in that order.
+	uint256 private constant BINDING_WORDS = 12;
 	/// @dev The factory that created the implementation; it is the only caller that may initialize a clone.
 	ISecurityPoolFactory public immutable factory;
 	Zoltar public immutable zoltar;
@@ -140,29 +140,26 @@ contract SecurityPool is ISecurityPool {
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
 		return SecurityPoolBoundClones.word(4, BINDING_WORDS);
 	}
-	function maximumQuestionHorizonSeconds() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(5, BINDING_WORDS);
-	}
 	function questionAdmissionPolicy() public view returns (ISecurityPoolQuestionAdmissionPolicy) {
-		return ISecurityPoolQuestionAdmissionPolicy(SecurityPoolBoundClones.boundAddress(6, BINDING_WORDS));
+		return ISecurityPoolQuestionAdmissionPolicy(SecurityPoolBoundClones.boundAddress(5, BINDING_WORDS));
 	}
 	function annualFeeBps() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(7, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(6, BINDING_WORDS);
 	}
 	function minimumPurchaseFeeAttoEth() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(8, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(7, BINDING_WORDS);
 	}
 	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(9, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(8, BINDING_WORDS);
 	}
 	function minimumOutcomeRate() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(10, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(9, BINDING_WORDS);
 	}
 	function purchaseFeePeriod() public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(11, BINDING_WORDS));
+		return uint48(SecurityPoolBoundClones.word(10, BINDING_WORDS));
 	}
 	function resolutionFeePeriod() public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(12, BINDING_WORDS));
+		return uint48(SecurityPoolBoundClones.word(11, BINDING_WORDS));
 	}
 
 	/// @notice Validates the bound configuration, creates every module and activates the origin universe.
@@ -174,11 +171,10 @@ contract SecurityPool is ISecurityPool {
 		require(address(services) == address(0), 'Security pool initialized');
 		(
 			OriginConfig memory origin,
-			uint256 horizon,
 			ISecurityPoolQuestionAdmissionPolicy admission,
 			EconomicsConfig memory config
-		) = abi.decode(SecurityPoolBoundClones.words(BINDING_WORDS), (OriginConfig, uint256, ISecurityPoolQuestionAdmissionPolicy, EconomicsConfig));
-		_validate(origin, horizon, admission, config);
+		) = abi.decode(SecurityPoolBoundClones.words(BINDING_WORDS), (OriginConfig, ISecurityPoolQuestionAdmissionPolicy, EconomicsConfig));
+		_validate(origin, admission, config);
 		services = SecurityPoolServices(payable(SecurityPoolBoundClones.create(servicesImplementation, abi.encode(address(this)))));
 		settlement = SecurityPoolSettlement(SecurityPoolBoundClones.create(settlementImplementation, abi.encode(address(this), origin.collateralToken)));
 		reporters = SecurityPoolReporterLedger(SecurityPoolBoundClones.create(reporterLedgerImplementation, abi.encode(address(this), zoltar)));
@@ -191,7 +187,7 @@ contract SecurityPool is ISecurityPool {
 		forkController.activateOrigin();
 	}
 
-	function _validate(OriginConfig memory origin, uint256 horizon, ISecurityPoolQuestionAdmissionPolicy admission, EconomicsConfig memory config) private view {
+	function _validate(OriginConfig memory origin, ISecurityPoolQuestionAdmissionPolicy admission, EconomicsConfig memory config) private view {
 		require(address(admission).code.length != 0, 'Admission policy has no code');
 		require(config.minimumPurchaseFeeAttoEth <= type(uint128).max, 'Minimum purchase fee exceeds fee stream capacity');
 		require(config.annualFeeBps <= 10_000 && config.minimumCommitmentAttoEth > 0, 'Invalid security pool economics');
@@ -199,7 +195,6 @@ contract SecurityPool is ISecurityPool {
 		require(capitalImplementation.code.length != 0 && capitalLifecycleDelegate.code.length != 0 && capitalRepairAuctionDelegate.code.length != 0 && commitmentIndexImplementation.code.length != 0 && feeStreamsImplementation.code.length != 0 && settlementBookImplementation.code.length != 0 && settlementImplementation.code.length != 0 && reporterLedgerImplementation.code.length != 0 && forkCoordinatorImplementation.code.length != 0 && servicesImplementation.code.length != 0 && repairAuctionImplementation.code.length != 0, 'Security pool module has no code');
 		require(config.purchaseFeePeriod >= MINIMUM_PURCHASE_FEE_PERIOD && config.purchaseFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid purchase fee period');
 		require(config.resolutionFeePeriod >= MINIMUM_RESOLUTION_FEE_PERIOD && config.resolutionFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid resolution fee period');
-		require(horizon > 0 && horizon <= type(uint48).max, 'Invalid security pool duration');
 		require(origin.reportPriorityFeeAttoEthPerGas > 0, 'Initial priority fee zero');
 		require(origin.reportPriorityFeeAttoEthPerGas <= factory.maximumReportPriorityFeeAttoEthPerGas(), 'Initial report priority fee exceeds OpenOracle limits');
 		require(origin.securityMultiplierBps >= SecurityPoolUtils.MINIMUM_SECURITY_MULTIPLIER_BPS, 'Multiplier must be at least 10500 BPS');
@@ -283,8 +278,6 @@ contract SecurityPool is ISecurityPool {
 		if (address(pool) != address(0)) return pool;
 		require(zoltar.getForkTime(origin) == 0, 'Origin universe forked');
 		pool = factory.deploySecurityPoolQuestionLedger(origin, questionId);
-		// The factory rejects a question that has already ended.
-		require(pool.questionData().getQuestionEndDate(questionId) - block.timestamp <= maximumQuestionHorizonSeconds(), 'Question outside security pool horizon');
 		questions.push(questionId);
 		_registerPool(pool, origin, questionId);
 		emit QuestionRegistered(questionId, pool);

@@ -1,6 +1,8 @@
+import { getZoltarContractAddresses } from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'
 import { expect, test } from 'bun:test'
 import { createPublicClient, custom, encodeAbiParameters, encodeFunctionData, getCreate2Address, getCreateAddress, keccak256, parseAbi, parseAbiParameters, RpcError, type Hash, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { securityPoolModuleList } from '@zoltar/statoblast-shared/deployment/deploymentAddresses'
+import { createMockReadClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { testDouble } from '@zoltar/ui-core-shared/tests/testUtils/testDouble.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
@@ -8,7 +10,7 @@ import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBa
 import * as recovery from '@zoltar/ui-statoblast-shared/protocol/deploymentRecovery.js'
 import { getInfraContractAddresses } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { statoblast_securityPool_admission_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openRules } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonRules } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 
 const owner = '0x4000000000000000000000000000000000000004'
 const nonce = 9n
@@ -46,13 +48,14 @@ for (const supportsSafe of [true, false]) {
 				expect(blockNumber).toBe(confirmed)
 				return nonce + 1n
 			},
+			...createMockReadClient(async request => (request.functionName === 'questionData' ? getZoltarContractAddresses().zoltarQuestionData : 86400n)),
 			getCode: async ({ address, blockNumber }) => {
 				expect(address).toBe(getCreateAddress({ from: owner, nonce }))
 				expect(blockNumber).toBe(confirmed)
-				return `0x${openRules.evm.deployedBytecode.object}`
+				return `0x${horizonRules.evm.deployedBytecode.object}`
 			},
 		} satisfies Partial<ReadClient>
-		expect(await recovery.recoverQuestionRules(testDouble<ReadClient>(client), owner, nonce, 'open', 0n, [])).toEqual({ rules: getCreateAddress({ from: owner, nonce }) })
+		expect(await recovery.recoverQuestionRules(testDouble<ReadClient>(client), owner, nonce, 'horizon', 0n, [], 86400n)).toEqual({ rules: getCreateAddress({ from: owner, nonce }) })
 		expect(calls).toEqual(supportsSafe ? ['finalized', 'safe', `${head}`] : ['finalized', 'safe', 'latest', `${confirmed}`, `${confirmed}`])
 	})
 }
@@ -78,9 +81,10 @@ for (const { label, response } of unavailableFinalityResponses) {
 				return block(blockNumber ?? head)
 			},
 			getTransactionCount: async () => nonce + 1n,
-			getCode: async () => `0x${openRules.evm.deployedBytecode.object}`,
+			...createMockReadClient(async request => (request.functionName === 'questionData' ? getZoltarContractAddresses().zoltarQuestionData : 86400n)),
+			getCode: async () => `0x${horizonRules.evm.deployedBytecode.object}`,
 		})
-		expect(await recovery.recoverQuestionRules(client, owner, nonce, 'open', 0n, [])).toEqual({ rules: getCreateAddress({ from: owner, nonce }) })
+		expect(await recovery.recoverQuestionRules(client, owner, nonce, 'horizon', 0n, [], 86400n)).toEqual({ rules: getCreateAddress({ from: owner, nonce }) })
 		expect(calls).toEqual(['finalized', 'safe', 'latest', '38', '38'])
 	})
 }
@@ -91,12 +95,13 @@ test('hashless rules recovery adopts a matching contract from a later confirmed 
 	const client = testDouble<ReadClient>({
 		getBlock: async () => block(head),
 		getTransactionCount: async () => nonce + 3n,
+		...createMockReadClient(async request => (request.functionName === 'questionData' ? getZoltarContractAddresses().zoltarQuestionData : 86400n)),
 		getCode: async ({ address }: { address: string }) => {
 			checked.push(address)
-			return address === expected ? `0x${openRules.evm.deployedBytecode.object}` : '0x'
+			return address === expected ? `0x${horizonRules.evm.deployedBytecode.object}` : '0x'
 		},
 	})
-	expect(await recovery.recoverQuestionRules(client, owner, nonce, 'open', 0n, [], true)).toEqual({ rules: expected })
+	expect(await recovery.recoverQuestionRules(client, owner, nonce, 'horizon', 0n, [], 86400n, true)).toEqual({ rules: expected })
 	expect(checked).toEqual([0n, 1n, 2n].map(offset => getCreateAddress({ from: owner, nonce: nonce + offset })))
 })
 
@@ -105,12 +110,13 @@ test('hashless rules recovery is bounded and tells the caller when the scan is i
 	const client = testDouble<ReadClient>({
 		getBlock: async () => block(head),
 		getTransactionCount: async () => nonce + 18n,
+		...createMockReadClient(async request => (request.functionName === 'questionData' ? getZoltarContractAddresses().zoltarQuestionData : 86400n)),
 		getCode: async ({ address }: { address: string }) => {
 			checked.push(address)
 			return '0x'
 		},
 	})
-	expect(await recovery.recoverQuestionRules(client, owner, nonce, 'open', 0n, [], true)).toEqual({ rules: undefined, scanLimitReached: true })
+	expect(await recovery.recoverQuestionRules(client, owner, nonce, 'horizon', 0n, [], 86400n, true)).toEqual({ rules: undefined, scanLimitReached: true })
 	expect(checked).toEqual(Array.from({ length: 16 }, (_, offset) => getCreateAddress({ from: owner, nonce: nonce + BigInt(offset) })))
 })
 
@@ -190,7 +196,7 @@ for (const outcome of ['pending', 'no pool', 'unchanged counter', 'pool', 'legac
 			if (layout === undefined) throw new Error('Missing SecurityPoolFactory creator counter in compiled storage layout')
 			expect(layout).toMatchObject({ type: 't_mapping(t_address,t_uint256)', offset: 0 })
 			const addresses = getInfraContractAddresses()
-			const configuration: Hex = `0x${'00'.repeat(13 * 32)}`
+			const configuration: Hex = `0x${'00'.repeat(12 * 32)}`
 			const request = { to: addresses.securityPoolFactory, data: encodeFunctionData({ abi: factoryAbi, functionName: 'deploySecurityPool', args: [configuration] }) }
 			// Every pool is a clone of the implementation the factory's constructor created, binding its configuration.
 			const bytecode = boundCloneInitCode(getCreateAddress({ from: addresses.securityPoolFactory, nonce: 2n }), configuration)
@@ -225,3 +231,14 @@ for (const outcome of ['pending', 'no pool', 'unchanged counter', 'pool', 'legac
 		}
 	})
 }
+
+test('rules recovery requires the selected horizon and canonical question registry', async () => {
+	const client = testDouble<ReadClient>({
+		getCode: async () => `0x${horizonRules.evm.deployedBytecode.object}`,
+		...createMockReadClient(async request => (request.functionName === 'questionData' ? getZoltarContractAddresses().zoltarQuestionData : 86400n)),
+	})
+	expect(await recovery.matchesQuestionRules(client, owner, 'horizon', 0n, [], 86400n)).toBe(true)
+	expect(await recovery.matchesQuestionRules(client, owner, 'horizon', 0n, [], 172800n)).toBe(false)
+	const wrongRegistry = { ...client, ...createMockReadClient(async () => owner) }
+	expect(await recovery.matchesQuestionRules(wrongRegistry, owner, 'horizon', 0n, [], 86400n)).toBe(false)
+})

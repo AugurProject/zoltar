@@ -1250,7 +1250,7 @@ describe('Solidity bytecode coverage helpers', () => {
 					data: encodeFunctionData({
 						abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi,
 						functionName: 'deploySecurityPool',
-						args: [`0x${'00'.repeat(13 * 32)}`],
+						args: [`0x${'00'.repeat(12 * 32)}`],
 					}),
 					gas: 16_000_000n,
 				}),

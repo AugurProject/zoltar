@@ -5,6 +5,8 @@ import { deployment as copy } from '../copy/securityPoolTransactions.js'
 import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from './deploymentHelpers.js'
 import type { SecurityPoolTransaction } from './securityPool.js'
+import { getZoltarContractAddresses } from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'
+import { statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact } from '../contractArtifact.js'
 import { loadSecurityPoolAdmission, type SecurityPoolAdmission } from './securityPoolAdmission.js'
 
 type ConfirmationClient = Pick<ReadClient, 'getBlock' | 'getTransactionCount'>
@@ -59,10 +61,15 @@ export async function readDeploymentNonce(client: Pick<ReadClient, 'getTransacti
 	return transaction?.from.toLowerCase() === owner.toLowerCase() ? transaction.nonce.toString() : undefined
 }
 
-export async function matchesQuestionRules(client: Pick<ReadClient, 'getCode' | 'readContract'>, address: Address, mode: CuratedAdmissionMode, universeId: bigint, ids: readonly bigint[], blockNumber?: bigint) {
+export async function matchesQuestionRules(client: Pick<ReadClient, 'getCode' | 'readContract'>, address: Address, mode: CuratedAdmissionMode, universeId: bigint, ids: readonly bigint[], horizon: bigint, blockNumber?: bigint) {
 	const policy = await loadSecurityPoolAdmission(client, address, universeId, blockNumber)
 	if (policy.mode !== mode) return false
-	if (policy.mode !== 'fixed') return true
+	if (policy.mode === 'horizon') {
+		const registry = await client.readContract({ address, abi: horizonArtifact.abi, functionName: 'questionData', blockNumber })
+		const window = await client.readContract({ address, abi: horizonArtifact.abi, functionName: 'maximumQuestionHorizonSeconds', blockNumber })
+		return typeof registry === 'string' && registry.toLowerCase() === getZoltarContractAddresses().zoltarQuestionData.toLowerCase() && window === horizon
+	}
+	if (policy.mode !== 'fixed') return false
 	if (policy.questionCount !== BigInt(ids.length) || !matchesPage(policy.questions, ids.slice(0, 64))) return false
 	for (let start = policy.questions.length; start < ids.length; start += 64) {
 		const page = await loadSecurityPoolAdmission(client, address, universeId, blockNumber, BigInt(start))
@@ -75,14 +82,14 @@ function matchesPage(actual: readonly bigint[], expected: readonly bigint[]) {
 	return actual.length === expected.length && actual.every((id, index) => id === expected[index])
 }
 
-export async function recoverQuestionRules(client: ConfirmationClient & Pick<ReadClient, 'getCode' | 'readContract'>, owner: Address, nonce: bigint, mode: CuratedAdmissionMode, universeId: bigint, ids: readonly bigint[], scanLaterNonces = false) {
+export async function recoverQuestionRules(client: ConfirmationClient & Pick<ReadClient, 'getCode' | 'readContract'>, owner: Address, nonce: bigint, mode: CuratedAdmissionMode, universeId: bigint, ids: readonly bigint[], horizon: bigint, scanLaterNonces = false) {
 	const head = await readSpentNonceHead(client, owner, nonce)
 	if (head === undefined) return undefined
 	const scanEnd = nonce + (scanLaterNonces ? questionRulesNonceScanLimit : 1n)
 	let rules: Address | undefined
 	for (let candidate = nonce; candidate < scanEnd && candidate < head.transactionCount; candidate++) {
 		const address = getCreateAddress({ from: owner, nonce: candidate })
-		if (!(await matchesQuestionRules(client, address, mode, universeId, ids, head.number))) continue
+		if (!(await matchesQuestionRules(client, address, mode, universeId, ids, horizon, head.number))) continue
 		rules = address
 		break
 	}

@@ -1,3 +1,5 @@
+import { SECURITY_POOL_BINDING_WORDS } from '@zoltar/statoblast-shared/statoblast/securityPool'
+
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const coreContractReferences: ContractReference[] = [
 	{
@@ -419,13 +421,13 @@ export const coreContractReferences: ContractReference[] = [
 				call: '`deploySecurityPool(configuration)`',
 				caller: 'Anyone',
 				effect:
-					'Deploys a `SecurityPool` as an EIP-1167 clone of `securityPoolImplementation` that binds `configuration`, records it in `isSecurityPool` and the security pool registry, calls the security pool\u2019s `initialize`, and returns its address. `initialize` validates the configuration and creates the pool\u2019s modules as EIP-1167 clones of the pinned implementations, so the pool is fully set up when this call returns. The deployment uses CREATE2 with a salt derived from the caller and the number of security pools that caller has deployed, so the address depends on its creator and no other deployment can occupy it. `configuration` is the ABI encoding of the origin configuration, question horizon, admission policy and economics, in that order: the only values the creator chooses.',
+					'Deploys a `SecurityPool` as an EIP-1167 clone of `securityPoolImplementation` that binds `configuration`, records it in `isSecurityPool` and the security pool registry, calls the security pool\u2019s `initialize`, and returns its address. `initialize` validates the configuration and creates the pool\u2019s modules as EIP-1167 clones of the pinned implementations, so the pool is fully set up when this call returns. The deployment uses CREATE2 with a salt derived from the caller and the number of security pools that caller has deployed, so the address depends on its creator and no other deployment can occupy it. `configuration` is the ABI encoding of the origin configuration, admission policy and economics, in that order: the only values the creator chooses.',
 				declarations: [
 					{
 						name: 'deploySecurityPool',
 					},
 				],
-				preconditions: '`configuration` is exactly 13 words (`Security pool configuration length invalid`). The security pool\u2019s `initialize` checks apply and revert the deployment.',
+				preconditions: `\`configuration\` is exactly ${SECURITY_POOL_BINDING_WORDS} words (\`Security pool configuration length invalid\`). The security pool’s \`initialize\` checks apply and revert the deployment.`,
 				signals: '`SecurityPoolDeployed` with the security pool and the caller, then `SharedPriceFeedRegistered` for the origin universe’s feed, which the pool’s `initialize` creates through `ensurePriceFeed`.',
 			},
 			{
@@ -445,7 +447,7 @@ export const coreContractReferences: ContractReference[] = [
 				call: '`deploySecurityPoolQuestionLedger(universeId, questionId)`',
 				caller: 'A security pool this factory deployed, within its own caller-address namespace',
 				effect:
-					'Creates a separate origin ledger clone and share token in the caller namespace, referencing the canonical namespace/universe shared REP/collateral feed, initializes the ledger, records it in the registry and `securityPoolOf`, and makes it the share token\u2019s canonical ledger for the universe, all in the same call. Security pool admission calls this from the security pool contract, after its immutable admission policy allows the question; it then enforces the question horizon, with failure reverting deployment.',
+					'Creates a separate origin ledger clone and share token in the caller namespace, referencing the canonical namespace/universe shared REP/collateral feed, initializes the ledger, records it in the registry and `securityPoolOf`, and makes it the share token\u2019s canonical ledger for the universe, all in the same call. Security pool admission calls this from the security pool contract, after its immutable admission policy allows the question; the admission policy owns any question time-window restriction.',
 				declarations: [
 					{
 						name: 'deploySecurityPoolQuestionLedger',

@@ -13,6 +13,8 @@ import type { useSecurityPool } from '../hooks/useSecurityPool.js'
 import * as copy from '../../../copy/securityPool.js'
 import * as capitalCopy from '../../../copy/securityPoolCapital.js'
 
+const admissionLabels = { fixed: copy.admissionFixed, horizon: copy.admissionHorizon, custom: copy.admissionCustom }
+
 export function StatoblastPoolHead({ page, model, wallet, priceChecking, fundsRemain = false }: { page: StatoblastPoolPage; model: ReturnType<typeof useSecurityPool>; wallet: Address | undefined; priceChecking: boolean; fundsRemain?: boolean }) {
 	const favorites = useFavorites('statoblast', 'pool')
 	const poolLabel = favorites.entries.find(item => item.id === page.pool.toLowerCase())?.label
@@ -51,7 +53,7 @@ export function StatoblastPoolHead({ page, model, wallet, priceChecking, fundsRe
 							<span>
 								{snapshot.collateral.symbol}
 								{pageCopy.collateralTail}
-								{snapshot.admission.mode === 'fixed' ? copy.admissionFixed : copy.admissionOpen}
+								{admissionLabels[snapshot.admission.mode]}
 							</span>
 						</>
 					)}

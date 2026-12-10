@@ -263,8 +263,8 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 }
 export type SecurityPoolAccountSnapshot = Awaited<ReturnType<typeof loadSecurityPoolAccount>>
 
-export function securityPoolCreationRequest(owner: Address, origin: SecurityPoolOriginConfig, maximumQuestionHorizonSeconds: bigint, questionAdmissionPolicy: Address, economics: SecurityPoolEconomicsConfig) {
-	return buildSecurityPoolDeploymentRequest({ owner, origin, maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics, factory: getInfraContractAddresses().securityPoolFactory })
+export function securityPoolCreationRequest(owner: Address, origin: SecurityPoolOriginConfig, questionAdmissionPolicy: Address, economics: SecurityPoolEconomicsConfig) {
+	return buildSecurityPoolDeploymentRequest({ owner, origin, questionAdmissionPolicy, economics, factory: getInfraContractAddresses().securityPoolFactory })
 }
 /** The factory creates the security pool, so its address comes from the factory's deployment event, not the receipt. */
 export function securityPoolAddressFromCreationReceipt(receipt: { logs: Parameters<typeof securityPoolAddressFromDeploymentLogs>[0] }) {
