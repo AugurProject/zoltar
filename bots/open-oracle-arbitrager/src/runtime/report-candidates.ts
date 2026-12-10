@@ -1,3 +1,4 @@
+import { hasTrackedReportPosition } from '#core/position-accounting'
 import type { ExecutionCandidate } from '#core/operator-types'
 import { executionTokenAllowed } from '#execution/execution-orchestration'
 import { dateFromBlockTimestamp } from '#execution/recovery-support'
@@ -60,16 +61,17 @@ export async function inspectActiveReports(runtime: OperatorRuntime, context: Op
 						executionReady,
 						state.paused,
 						runtime.coordinatorPolicies,
-						(message, reason, details) =>
+						(message, reason, details, level) =>
 							recordOperation(state, {
 								category: 'decision',
 								details,
-								level: 'info',
+								level: level ?? 'info',
 								message,
 								reason,
 								reportId,
 							}),
 						collateralMetadata,
+						hasTrackedReportPosition(runtime.positions, runtime.wallet?.account.address, report.latest.helper.reportId),
 					)
 					return { evaluated, report }
 				} catch (error) {

@@ -219,6 +219,45 @@ describe('report inspection over batched pool evaluations', () => {
 		return createPublicClient({ chain: network.chain, transport: custom(provider) })
 	}
 
+	test('#1907 evaluates untracked wallet attribution normally and preserves the journal guard', async () => {
+		const wallet = { account: privateKeyToAccount(`0x${'22'.repeat(32)}`) }
+		const attributed = { ...report, game: { ...report.game, currentReporter: wallet.account.address } }
+		const client = poolQuoterClient(() => ({ buyIn: 132n * 10n ** 16n, replacementOut: 88n * 10n ** 18n, sellOut: 13n * 10n ** 17n }))
+		const decisions: string[] = []
+		const levels: (string | undefined)[] = []
+		const balances = { attoWeth: 10n ** 24n, ethAttoEth: 10n ** 18n, repAttoRep: 10n ** 24n, tokens: new Map([[rep.toLowerCase(), 10n ** 24n]]) }
+		const inspect = (hasTrackedReport: boolean) =>
+			inspectReport(
+				client,
+				wallet,
+				{ ...inspectionConfig, execute: true },
+				attributed,
+				[pool],
+				100n,
+				marketBlock.hash,
+				blockTimestamp,
+				10n ** 9n,
+				balances,
+				metadata,
+				true,
+				true,
+				false,
+				[policy],
+				(message, _reason, _details, level) => {
+					decisions.push(message)
+					levels.push(level)
+				},
+				undefined,
+				hasTrackedReport,
+			)
+		expect((await inspect(false))?.opportunity.decision).toBe('eligible')
+		expect(decisions).toContain('Wallet attributed to an untracked report')
+		expect(levels).toEqual(['warning'])
+		decisions.length = 0
+		expect((await inspect(true))?.opportunity.decision).toBe('tracked-position')
+		expect(decisions).toEqual([])
+	})
+
 	test('keeps the best pool when only another pool lost its replacement quote', async () => {
 		const logged = spyOn(console, 'log').mockImplementation(() => {})
 		try {

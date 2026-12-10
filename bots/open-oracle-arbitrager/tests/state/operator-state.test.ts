@@ -22,6 +22,13 @@ import type { PositionRecord } from '#state/position-store'
 import { operatorStateFixture } from '../support/operator-state.ts'
 import { openPositionFixture } from '../support/position-record.ts'
 
+test('#1907 publishes attribution as a warning without claiming execution failed or exposing raw diagnostics', () => {
+	const state = operatorStateFixture({ operationLog: [{ category: 'decision', level: 'warning', message: 'Wallet attributed to an untracked report', reason: 'token=private-value', details: '/protected/operator/file', reportId: '7', timestamp: new Date().toISOString() }] })
+	const snapshot = publicOperatorSnapshot(operatorSnapshot(state, strategy(), submission, connectivity, fixed))
+	expect(snapshot.operationLog[0]).toMatchObject({ level: 'warning', message: 'Wallet attributed to an untracked report', reason: 'Reporter attribution is permissionless; correction remains enabled' })
+	expect(snapshot.operationLog[0]?.details).toBeUndefined()
+})
+
 const temporaryDirectories: string[] = []
 const address = '0x0000000000000000000000000000000000000001' as Address
 const submission = { minimumBundleRelaySuccesses: 1, mode: 'public', relayUrls: ['https://relay.flashbots.net/'] } as const
