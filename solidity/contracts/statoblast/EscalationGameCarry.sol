@@ -14,7 +14,7 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		uint8 outcomeIndex = uint8(outcome);
 		OutcomeState storage state = outcomeState[outcomeIndex];
 		stateView.balanceAttoRep = state.balanceAttoRep;
-		stateView.inheritedUnresolvedTotalAttoRep = _getEffectiveInheritedUnresolvedTotalAttoRep(outcomeIndex);
+		stateView.inheritedUnresolvedTotalAttoRep = _getEffectiveInheritedUnresolvedTotalAttoRep(outcomeIndex, getFinalQuestionResolution());
 		stateView.localUnresolvedTotalAttoRep =
 			_isRetiredOrdinaryOutcome(outcomeIndex) ? 0 : state.localUnresolvedTotalAttoRep;
 		stateView.depositCount = state.deposits.length;
@@ -22,10 +22,11 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 
 	/// @notice Per-outcome principal a fork continuation of this game inherits: carried plus local, unconsumed.
 	function getCarryTotalsAttoRep() public view returns (uint256[3] memory carryTotalsAttoRep) {
+		BinaryOutcomes.BinaryOutcome finalResolution = getFinalQuestionResolution();
 		for (uint8 outcomeIndex = 0; outcomeIndex < 3; outcomeIndex++) {
 			if (_isRetiredOrdinaryOutcome(outcomeIndex)) continue;
 			carryTotalsAttoRep[outcomeIndex] =
-				_getEffectiveInheritedUnresolvedTotalAttoRep(outcomeIndex) +
+				_getEffectiveInheritedUnresolvedTotalAttoRep(outcomeIndex, finalResolution) +
 				outcomeState[outcomeIndex].localUnresolvedTotalAttoRep;
 		}
 	}
@@ -93,9 +94,8 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		localUnresolvedPrincipalByDepositor[deposit.depositor][outcomeIndex] -= deposit.amountAttoRep;
 	}
 
-	function _getEffectiveInheritedUnresolvedTotalAttoRep(uint8 outcomeIndex) internal view returns (uint256) {
+	function _getEffectiveInheritedUnresolvedTotalAttoRep(uint8 outcomeIndex, BinaryOutcomes.BinaryOutcome finalResolution) private view returns (uint256) {
 		OutcomeState storage state = outcomeState[outcomeIndex];
-		BinaryOutcomes.BinaryOutcome finalResolution = getFinalQuestionResolution();
 		if (finalResolution != BinaryOutcomes.BinaryOutcome.None && uint8(finalResolution) != outcomeIndex) return 0;
 		return state.inheritedUnresolvedTotalAttoRep;
 	}
