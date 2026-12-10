@@ -36,6 +36,16 @@ describe('Statoblast: pluggable question admission', () => {
 		if (receipt.contractAddress === undefined) throw new Error('Missing fixed admission policy')
 		expect(receipt.gasUsed).toBeLessThan(transactionGasLimit)
 		expect(await owner.readContract({ abi: fixedArtifact.abi, address: receipt.contractAddress, functionName: 'questionCount' })).toBe(700n)
+		for (let start = 0; start < questions.length; start += 64) {
+			expect(await owner.readContract({ abi: fixedArtifact.abi, address: receipt.contractAddress, functionName: 'getQuestions', args: [BigInt(start), 64n] })).toEqual(questions.slice(start, start + 64))
+		}
+	})
+
+	test('fixed membership supports zero and maximum-width question IDs', async () => {
+		const questions = [0n, (1n << 256n) - 1n]
+		const policy = await deployFixed(questions)
+		for (const question of questions) expect(await fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'isQuestionAllowed', args: [fixture.securityPool, fixture.base.genesisUniverse, question] })).toBe(true)
+		expect(await fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [0n, 2n] })).toEqual(questions)
 	})
 
 	test('fixed membership permits lazy registration and rejects other questions or universes', async () => {
