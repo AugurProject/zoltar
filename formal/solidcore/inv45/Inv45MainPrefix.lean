@@ -16,10 +16,12 @@ private def intTy : Pattern Ty where
   test | .int256 => true | _ => false
   sound s h := by split at h <;> simp_all
 
-def prefixP := seq [decl "diffU" Option_none,
+def prefixSteps := [decl "diffU" Option_none,
   Stmt_unchecked (block [assign "diffU" differenceP]), productStmt,offsetStmt,
   Stmt_varDecl intTy (lit "scalarValue") Option_none,
   Stmt_unchecked (block [assign "scalarValue" sumP])]
+
+def prefixP := seq prefixSteps
 
 def selectPrefix : Stmt → Option (List Stmt)
   | .block [_,_,_,_,_,_,.block steps] => some (steps.take 6)

@@ -118,4 +118,12 @@ theorem offsetRead (c : Context) (r : Runtime) (d n k : Nat)
   rw [← (decomposition d n k positive).1]
   exact result
 
+theorem remainderRead (c : Context) (r : Runtime) (p n : Nat) (P : p<R) (N : n<R) (positive : 0<n)
+    (productHere : r.lookupLocal? "remainderProduct"=some (.word p))
+    (ticksHere : r.lookupLocal? "numTicks"=some (.word n)) :
+    Inv40.Reads c r (op .mod (wordVar "remainderProduct") (wordVar "numTicks")) (p%n) :=
+  binaryRead .mod (readVariable c r _ _ P productHere) (readVariable c r _ _ N ticksHere)
+    (by intro h;cases h) (by intro h;cases h) (modWord c.checked p n P N positive)
+    (lt_trans (Nat.mod_lt p positive) N)
+
 end Inv45.MainNumeric

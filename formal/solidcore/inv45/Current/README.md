@@ -55,7 +55,7 @@ relevant source computations to the Lean definitions and proofs.
 
 ## Replay
 
-### Current generated arithmetic and formatter
+### Current generated scalar helper
 
 `Inv45MainPrefix.generated_prefix` executes the six current scalar arithmetic
 statements selected from `getScalarOutcomeName`: wrapped subtraction,
@@ -74,7 +74,19 @@ returned bytes equal `Text.signed`, including both integer and fractional
 branches, sign, decimal conversion, numeric zero trimming and reduced-width
 padding. They retain the original fuel bounds and resource premise, preserve
 the caller's state and existing memory, and restore its locals across the call.
-Six fail-closed native fixtures execute the actual generated body.
+Six fail-closed native fixtures execute the actual generated formatter body.
+
+`Inv45MainScalar.execution` and `call` compose the numeric prefix with the
+formatter, optional opaque unit bytes and optional tick suffix through the
+complete current generated `getScalarOutcomeName` body. The result is the
+original `Text.label` specification, under the public claim's positive uint120
+ticks, valid payout and increasing int256 bounds. The original `fuel+103` and
+`fuel+104` bounds, sufficient-memory premise, state and existing-memory
+preservation, and caller-local restoration are retained. The suffix condition
+reads the actual stored remainder product; `decomposition` proves that its
+remainder equals the mathematical remainder in `Scale.tag`. Five generated-body
+fixtures cover endpoints, distinct tick suffixes for colliding numeric values,
+and arbitrary unit bytes including `255` and `0`.
 
 The numeric loop has both the existing exact-frame theorem and a theorem for
 arbitrary local-frame layouts, preserving all other visible locals and every
@@ -87,9 +99,8 @@ every fitting width up to 18, including zero.
 python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-scalar-core
 ```
 
-This is a partial generated refinement. It does not execute the scalar
-unit/suffix assembly or public getter, and does
-not add INV-45 to verified catalogue coverage. `--with-labels` still requests
+This is a partial generated refinement. It does not execute the public getter
+and does not add INV-45 to verified catalogue coverage. `--with-labels` still requests
 the full historical endpoint and rejects the changed scalar/formatter shapes;
 combining it with `--with-scalar-core` does not suppress that obligation.
 The recursive axiom audit permits only the standard axioms and native

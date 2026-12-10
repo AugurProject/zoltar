@@ -1,4 +1,5 @@
-import Inv45ScalarShape
+import Inv45ScalarTextShapes
+import Inv45MemoryCalls
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Scalar
 open Bytes

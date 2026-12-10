@@ -59,7 +59,8 @@ class OptionalModels(unittest.TestCase):
         ], with_scalar_core=True)
         self.assertLessEqual({'Inv45MainCore', 'Inv45MainPrefix', 'Inv45MainNumericBindings',
                               'Inv45MainTrimBindings', 'Inv45MainTrim', 'Inv45Model',
-                              'Inv45MainFormatterProved', 'Inv45MainTrimFrames', 'Inv45LocalWords'}, compiled)
+                              'Inv45MainFormatterProved', 'Inv45MainTrimFrames', 'Inv45LocalWords',
+                              'Inv45MainScalarProved', 'Inv45MainScalarCall', 'Inv45MainScalarShape'}, compiled)
         for historical in ('Inv45Proved', 'Inv45ScalarShape', 'Inv45FormatterShape', 'Inv45MulShape'):
             self.assertNotIn(historical, compiled)
 

@@ -1,9 +1,9 @@
-import Inv45MainPrefix
+import Inv45MainScalarProved
 import Inv45MainFormatterProved
 
-/-! Partial current generated refinement: the complete scalar arithmetic prefix
-and decimal formatter. Scalar unit/suffix assembly and the public getter remain
-separate obligations; this is not INV-45 catalogue coverage. -/
+/-! Partial current generated refinement: the complete scalar helper, including
+arithmetic, decimal formatting, opaque unit bytes and the tick suffix. The public
+getter remains a separate obligation; this is not INV-45 catalogue coverage. -/
 
 private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
   name.components.contains `_native &&
