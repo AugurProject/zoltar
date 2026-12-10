@@ -1,3 +1,5 @@
+import { positionConsumesRisk } from '#core/safety-controls'
+import type { Address } from '@zoltar/bot-shared/ethereum'
 import type { OpenOracleGame } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import type { PositionRecord } from '#state/position-store'
 import type { ArbitrageDirection } from '#core/strategy'
@@ -47,4 +49,9 @@ export function classifyPositionReport(position: Pick<PositionRecord, 'account' 
 	if (positionReportCount < game.numReports) return 'replaced'
 	if (game.numReports === (1n << 24n) - 1n || positionReportCount !== game.numReports || !sameReporter || position.reportAmount1 !== game.currentAmount1.toString() || position.reportAmount2 !== game.currentAmount2.toString()) return 'unknown'
 	return 'current'
+}
+
+/** Attribution alone is permissionless; only the journal establishes an existing funded position. */
+export function hasTrackedReportPosition(positions: readonly Pick<PositionRecord, 'account' | 'reportId' | 'status'>[], account: Address | undefined, reportId: bigint) {
+	return account !== undefined && positions.some(position => position.account.toLowerCase() === account.toLowerCase() && position.reportId === reportId.toString() && positionConsumesRisk(position.status))
 }

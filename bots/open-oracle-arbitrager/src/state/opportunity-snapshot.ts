@@ -2,7 +2,7 @@ import { publicInformationalOperationValue } from '#state/public-operation-value
 import type { Address } from '@zoltar/bot-shared/ethereum'
 import type { Venue } from '#core/venue-strategy'
 
-export type OpportunityDecision = 'dry-run-opportunity' | 'eligible' | 'execution-failed' | 'history-unavailable' | 'insufficient-inventory' | 'market-risk' | 'paused' | 'risk-limit' | 'selected' | 'self-report' | 'signer-unavailable' | 'submitted' | 'unprofitable'
+export type OpportunityDecision = 'dry-run-opportunity' | 'eligible' | 'execution-failed' | 'history-unavailable' | 'insufficient-inventory' | 'market-risk' | 'paused' | 'risk-limit' | 'selected' | 'tracked-position' | 'signer-unavailable' | 'submitted' | 'unprofitable'
 
 export type EvaluatedOpportunitySnapshot = {
 	centralizedPriceDeviationBps: string | undefined

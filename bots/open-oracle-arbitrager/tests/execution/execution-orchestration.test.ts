@@ -887,34 +887,35 @@ describe('funded execution orchestration', () => {
 		expect(candidates).toHaveLength(3)
 	})
 
-	test('labels the execution wallet current report as a non-executable self-report', () => {
+	test('allows live and dry-run opportunities without journaled exposure', () => {
 		expect(
 			opportunityDecision({
 				account: address,
-				currentReporter: address,
 				execute: true,
 				executionReady: true,
 				hasRequiredInventory: true,
 				profitable: true,
 			}),
-		).toBe('self-report')
+		).toBe('eligible')
 		expect(
 			opportunityDecision({
 				account: address,
-				currentReporter: address,
 				execute: false,
 				executionReady: true,
 				hasRequiredInventory: true,
 				profitable: true,
 			}),
-		).toBe('self-report')
+		).toBe('dry-run-opportunity')
+	})
+
+	test('keeps a journaled report blocked until its position is recovered', () => {
+		expect(opportunityDecision({ account: address, hasTrackedReport: true, execute: true, executionReady: true, hasRequiredInventory: true, profitable: true })).toBe('tracked-position')
 	})
 
 	test('labels executable opportunities as eligible until one is selected', () => {
 		expect(
 			opportunityDecision({
 				account: address,
-				currentReporter: reporter,
 				execute: true,
 				executionReady: true,
 				hasRequiredInventory: true,
@@ -927,7 +928,6 @@ describe('funded execution orchestration', () => {
 		expect(
 			opportunityDecision({
 				account: undefined,
-				currentReporter: reporter,
 				execute: true,
 				executionReady: true,
 				hasRequiredInventory: undefined,
@@ -937,7 +937,6 @@ describe('funded execution orchestration', () => {
 		expect(
 			opportunityDecision({
 				account: address,
-				currentReporter: reporter,
 				execute: true,
 				executionReady: true,
 				hasRequiredInventory: undefined,

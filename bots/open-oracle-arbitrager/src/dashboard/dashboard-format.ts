@@ -165,7 +165,7 @@ export function opportunityDecisionReason(opportunity: Pick<EvaluatedOpportunity
 		paused: 'Operator paused execution',
 		'risk-limit': 'A concurrent-position, position-notional, total-locked-capital, or UTC-day gas-spend limit blocks execution',
 		selected: 'Highest modeled net profit in this scan',
-		'self-report': 'Current wallet is already the reporter',
+		'tracked-position': 'Report already has a journaled position',
 		'signer-unavailable': 'Live execution is locked until a local signer is set',
 		submitted: 'Signed dispute was accepted for delivery',
 		unprofitable: 'Modeled profit is below configured thresholds',

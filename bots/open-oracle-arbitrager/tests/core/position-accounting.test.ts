@@ -1,8 +1,20 @@
 import { describe, expect, test } from 'bun:test'
-import { classifyPositionReport, expectedWithdrawalToken2, hedgedProfitBeforeGasToken1, realizedNetProfitWeth, recoveredHedgedProfitBeforeGasWeth, replacementCredit } from '#core/position-accounting'
+import { classifyPositionReport, hasTrackedReportPosition, expectedWithdrawalToken2, hedgedProfitBeforeGasToken1, realizedNetProfitWeth, recoveredHedgedProfitBeforeGasWeth, replacementCredit } from '#core/position-accounting'
 import { WETH_VALUATION } from '#core/collateral-valuation'
 
 describe('position accounting', () => {
+	test('blocks duplicate entries only for journaled exposure on the same account and report in the active journal', () => {
+		const account = '0x0000000000000000000000000000000000000001'
+		const otherAccount = '0x0000000000000000000000000000000000000002'
+		const position = { account, reportId: '7', status: 'open' } as const
+		expect(hasTrackedReportPosition([], account, 7n)).toBe(false)
+		for (const status of ['open', 'pending-entry', 'replaced', 'recovery-required', 'closed-pending-finality'] as const) expect(hasTrackedReportPosition([{ ...position, status }], account, 7n)).toBe(true)
+		for (const status of ['closed', 'expired-not-included'] as const) expect(hasTrackedReportPosition([{ ...position, status }], account, 7n)).toBe(false)
+		expect(hasTrackedReportPosition([position], undefined, 7n)).toBe(false)
+		expect(hasTrackedReportPosition([position], otherAccount, 7n)).toBe(false)
+		expect(hasTrackedReportPosition([position], account, 8n)).toBe(false)
+	})
+
 	test('classifies two disputes by one signer using the authenticated round', () => {
 		const account = '0x0000000000000000000000000000000000000001'
 		const earlier = { account, reportDisputeIndex: '1', reportAmount1: '1400', reportAmount2: '1300' } as const

@@ -691,7 +691,7 @@ td {
 .decision[data-decision="insufficient-inventory"],
 .decision[data-decision="history-unavailable"],
 .decision[data-decision="paused"],
-.decision[data-decision="self-report"],
+.decision[data-decision="tracked-position"],
 .decision[data-decision="signer-unavailable"] {
 	background: rgb(240 195 107 / 9%);
 	color: var(--warning);
