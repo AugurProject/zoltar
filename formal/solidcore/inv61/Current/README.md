@@ -39,8 +39,40 @@ of the accumulator the same way, and reports `filledLots × feesPerLot / 1e18` (
 | The amounts paid fall short of the full award by INV-22's dust, which stays unallocated | `award_shortfall`: after all remaining winning bids are claimed, payments plus the final unallocated balance equal the award plus the prior balance. The final scaled balance is the carried remainder plus less than one attoETH per payment, beyond the prior dust. INV-22's census shows no account is credited from it |
 | Later fee accrual changes the set of eligible owners and begins a new comparison | Descriptive, covered by the model: a later accrual is divided only over the lots unclaimed at that moment (`accrue`), and already claimed bids return before collecting fees (`claimBid:63`, checked). The theorems above apply again from the state at that accrual |
 
+## Index fee correspondence (`IndexFees.lean`)
+
+`touch_preview` proves that root-first fee materialization agrees with the
+read-only fee formula on a represented tree. It covers pending balances at
+every level, either child, pre-existing child balances and right-child rounding
+residuals. `touch` updates both children and clears each pushed ancestor; it
+retains the uint128 child-budget checks and checked right subtraction.
+
+`checkedPreview` separately retains the uint256 accumulation bound, positive
+division denominator, representable quotient and checked right subtraction.
+A zero-fee push skips division, while a preview of a zero-commitment branch
+fails. The proof does not identify those failure domains.
+`auction_preview_payment` composes successful, independently computed preview
+and materialization observations with `preview_is_payment`; their equality is
+a conclusion rather than a premise.
+
+`index_check.py` compiles the pinned main profile through the existing INV-09
+source loader, checks its 79 compiler inputs, and checks all six complete AST
+bodies: `_push`, `_addFees`, `_touch`, `_preview`, `claim` and `accountOf`.
+It also checks the node layout. The projection uses a root-first child path:
+`_touch` records ancestors while ascending and consumes them backwards;
+`_preview` records children while ascending and consumes them backwards after
+reaching the root. Health tags and retired REP do not affect the fee projection.
+The kernel-checked examples exercise two lazy levels, both rounding directions,
+the uint128 boundary, the distinct zero-denominator failure and an invalid path.
+
 Premises outside Lean:
-- The preview's pending-fee read (`accountOf(cohortId).ethFees`, from the index's `_preview`) equals the fees the next claim collects (`commitmentIndex.claim`, which first runs `_touch`). This is a property of the commitment index that is not proved here.
+- The index is represented by a finite, non-aliasing tree and the selected
+  cohort position has the same valid parent/child path for the preview and
+  claim, within the source's 192-entry path capacity. The correspondence
+  between actual storage traversal and this representation remains a source
+  projection boundary. The represented fee calculations agree in Lean, but
+  no generated-model storage/path refinement is claimed. INV-61 therefore
+  stays outstanding in the migration ledger.
 - The compared bids' lots sum to the lots still unclaimed.
 - The model is a source-level projection, not a bytecode refinement.
 
@@ -50,5 +82,6 @@ Premises outside Lean:
 LEAN=/path/to/lean SOLC_039=/path/to/solc-0.8.39 bash formal/solidcore/inv61/Current/replay.sh
 ```
 
-The replay runs the shared binder. It then compiles the INV-22 model and `Award.lean`
+The replay runs the shared accumulator and index binders. It then compiles the
+INV-22 model, `Award.lean` and `IndexFees.lean`
 with warnings as errors, and allows only `propext`, `Classical.choice` and `Quot.sound`.
