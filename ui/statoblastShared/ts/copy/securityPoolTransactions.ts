@@ -51,7 +51,7 @@ export const deployment = {
 	invalidQuestionList: 'Use decimal or hexadecimal question IDs separated by commas or spaces.',
 	questionIdTooLarge: 'Question ID is out of range.',
 	reviewOrigin: (universeId: bigint, collateral: string, rules: string) => `Origin universe ${universeId}. Collateral token ${collateral}. Question rules contract ${rules}.`,
-	reviewQuestionRules: (mode: 'open' | 'fixed', horizon: string) => `${mode === 'open' ? 'Any eligible question may be registered.' : 'Only questions on the fixed list may be registered.'} Maximum time to the question close is ${horizon}.`,
+	reviewQuestionRules: (mode: 'horizon' | 'fixed', horizon: string) => (mode === 'horizon' ? `Eligible questions closing within ${horizon} may be registered. Registered questions remain allowed after closing.` : 'Only questions on the fixed list may be registered.'),
 	reviewFees: (annual: string, purchasePeriod: string, floor: string, resolutionPeriod: string) =>
 		`Annual holding fee ${annual}%. Each purchase pays ${purchasePeriod} of holding fee, minimum ${floor}. When reporting starts, each question pays ${resolutionPeriod} of holding fee once. Each fee vests over its own period.`,
 	reviewCommitment: (minimum: string) => `Minimum collateral commitment ${minimum}.`,

@@ -9,7 +9,7 @@ import { requireFixedAdmissionQuestionLimit } from '../../../protocol/securityPo
 import { deployment as copy } from '../../../copy/securityPoolTransactions.js'
 import { creationInvalid, enterOrigin, horizonInvalid } from '../../../copy/securityPool.js'
 
-export type CuratedAdmissionMode = 'open' | 'fixed'
+export type CuratedAdmissionMode = 'horizon' | 'fixed'
 export type SecurityPoolCreationDraft = {
 	annualFeePercent: string
 	purchaseFeePeriodDays: string
@@ -48,7 +48,7 @@ export function initialDeploymentDraft(originInput: string): DeploymentDraft {
 		multiplierInput: '200',
 		priorityFeeInput: (DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS / 10n ** 9n).toString(),
 		horizonDays: '30',
-		admissionMode: 'open',
+		admissionMode: 'horizon',
 		fixedQuestions: '',
 		economicsDraft: defaultSecurityPoolCreationDraft(),
 	}
@@ -145,9 +145,12 @@ export function parseDeploymentDraft(draft: DeploymentDraft, profile: NetworkPro
 		origin = { collateralToken: collateral.address, minimumReportCollateral, universeId: originUniverse, securityMultiplierBps, reportPriorityFeeAttoEthPerGas }
 		if (fixedQuestionError !== undefined) throw new Error(fixedQuestionError)
 		economics = parseSecurityPoolCreationEconomics(draft.economicsDraft, collateral.decimals)
-		if (!/^\d+$/.test(draft.horizonDays)) throw new Error(horizonInvalid)
-		horizon = BigInt(draft.horizonDays) * 86400n
-		if (horizon === 0n || horizon >= 1n << 48n) throw new Error(horizonInvalid)
+		horizon = 0n
+		if (draft.admissionMode === 'horizon') {
+			if (!/^\d+$/.test(draft.horizonDays)) throw new Error(horizonInvalid)
+			horizon = BigInt(draft.horizonDays) * 86400n
+			if (horizon === 0n || horizon >= 1n << 48n) throw new Error(horizonInvalid)
+		}
 	} catch (failure) {
 		creationError = getErrorMessage(failure, creationInvalid)
 	}

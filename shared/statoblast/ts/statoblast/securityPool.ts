@@ -50,7 +50,7 @@ export function validateSecurityPoolEconomics(config: SecurityPoolEconomicsConfi
 
 const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes configuration) returns (address securityPool)'])
 // Every member is a static word, so the constructor's two structs encode exactly as this flat list.
-const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, uint256, address, uint256, uint256, uint256, uint256, uint48, uint48')
+const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, address, uint256, uint256, uint256, uint256, uint48, uint48')
 
 /** Every security pool is a clone that binds its `deploySecurityPool` configuration: one word per member. */
 export const SECURITY_POOL_BINDING_WORDS = securityPoolConfigurationParameters.length
@@ -65,7 +65,7 @@ export function securityPoolCloneConfiguration(code: Hex | undefined): Hex {
  * The canonical factory deploys and sets up every security pool in one transaction as a clone of its pinned
  * implementation, so the creator supplies only the configuration the clone binds.
  */
-export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address; factory: Address; origin: SecurityPoolOriginConfig; maximumQuestionHorizonSeconds: bigint; questionAdmissionPolicy: Address; economics: SecurityPoolEconomicsConfig }) {
+export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address; factory: Address; origin: SecurityPoolOriginConfig; questionAdmissionPolicy: Address; economics: SecurityPoolEconomicsConfig }) {
 	address(parameters.origin.collateralToken, 'Collateral token')
 	uint(parameters.origin.minimumReportCollateral, 128, 'Report collateral floor')
 	if ((parameters.origin.minimumReportCollateral * ORACLE_ESCALATION_HALT_MULTIPLIER_BPS) / 10_000n >= 1n << 128n) throw new Error('Report collateral floor exceeds oracle halt limit.')
@@ -85,8 +85,6 @@ export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address;
 	if (parameters.origin.reportPriorityFeeAttoEthPerGas > MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS) throw new Error('Initial report priority fee exceeds OpenOracle limits.')
 	if (parameters.origin.reportPriorityFeeAttoEthPerGas === 0n) throw new Error('Report priority fee must be positive.')
 	address(parameters.questionAdmissionPolicy, 'Question rules')
-	uint(parameters.maximumQuestionHorizonSeconds, 48, 'Question horizon')
-	if (parameters.maximumQuestionHorizonSeconds === 0n) throw new Error('Question horizon must be positive.')
 	validateSecurityPoolEconomics(parameters.economics)
 	const { origin, economics } = parameters
 	const configuration = encodeAbiParameters(securityPoolConfigurationParameters, [
@@ -95,7 +93,6 @@ export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address;
 		origin.universeId,
 		origin.securityMultiplierBps,
 		origin.reportPriorityFeeAttoEthPerGas,
-		parameters.maximumQuestionHorizonSeconds,
 		parameters.questionAdmissionPolicy,
 		economics.annualFeeBps,
 		economics.minimumPurchaseFeeAttoEth,
