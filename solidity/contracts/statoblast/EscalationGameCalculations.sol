@@ -131,6 +131,11 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		return ledger.zoltar().getForkTime(ledger.universeId());
 	}
 
+	function _strictStakeLeader() internal view returns (BinaryOutcomes.BinaryOutcome) {
+		return
+			EscalationGameMath.strictLeader(outcomeState[0].balanceAttoRep, outcomeState[1].balanceAttoRep, outcomeState[2].balanceAttoRep);
+	}
+
 	function hasReachedNonDecision() public view returns (bool) {
 		if (startBondAttoRep == 0) return false;
 		return EscalationGameMath.hasReachedNonDecision(getOutcomeBalancesAttoRep(), nonDecisionThresholdAttoRep);
