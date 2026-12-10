@@ -89,7 +89,7 @@ The cache never replaces a replay's checks: replays still check outputs, axioms 
 
 ## Pinned main 0.8.39 checkpoint
 
-The main source baseline is `4e35331bcc`, with native solc `0.8.39+commit.ce47f2c8`, SolidCore `e35dfa436c3855f16a9ed15d251ec5c640dd4399` and Lean 4.36.0. Resuming the `70c4772b0e` checkpoint raises verified catalogue coverage from **39/74 to 45/74**: INV-03 through INV-07 and INV-44 now pass the generated-model replay and its existing axiom audits. The denominator excludes removed INV-26. Compilation of a helper module alone is not counted as verification of a catalogue claim.
+The main source baseline is `4e35331bcc`, with native solc `0.8.39+commit.ce47f2c8`, SolidCore `e35dfa436c3855f16a9ed15d251ec5c640dd4399` and Lean 4.36.0. The verified `4156bbe1c8` checkpoint covers INV-03 through INV-07 and INV-44 with the generated-model replay and its existing axiom audits. Continuing from it raises verified catalogue coverage from **45/74 to 47/74**. The denominator excludes removed INV-26. The shared INV-54 current replay now also discharges INV-21/51's pre-finalization claim premise: a guarded history derives positive-refund provenance, zero final fill, the INV-51 counter initialization and the INV-21 initial empty-claim updates. Compilation of a helper module alone is not counted as verification of a catalogue claim.
 
 ```sh
 python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-settlement --with-mask
@@ -102,7 +102,7 @@ The INV-02 current source/Lean/Anvil checker and INV-48 current funding projecti
 | Remaining coverage | Claims | Concrete obligation |
 | --- | --- | --- |
 | Generated refinement or domain gap (5) | INV-02, 08, 40, 45, 48 | INV-02's production getter moved to a free helper exposed by the inspection harness. INV-08 has two schedules and new storage/call shapes. INV-40 uses a private threshold helper and `SecurityPoolUtils` for the non-decision threshold. INV-45 replaced the former scalar `mulDiv` path. INV-48's generated endpoints remain historical, and unrestricted positive-price wording includes the raw-price-1 rejection. |
-| Clause-level proof gap (6) | INV-09, 15, 20, 21, 51, 61 | Whole-transaction live-demand lift; the normative clock clause; bidding/cohort liveness; the pre-finalization claim premise; the claimed-lots bridge to INV-54; and index preview/claim agreement respectively. |
+| Clause-level proof gap (4) | INV-09, 15, 20, 61 | Whole-transaction live-demand lift; the normative clock clause; bidding/cohort liveness; and index preview/claim agreement respectively. |
 | Ambiguous wording (3) | INV-22, 50, 59 | The never-exceeds reading, per-fee versus aggregate release, and payout timing versus withdrawal amount. Existing witnesses and partial proofs remain applicable; no reading is silently chosen. |
 | No dedicated current-source replay mapping (15) | UNI-01 through UNI-09, QST-01, INV-53, trading INV-38/55/56/62 | Related proofs and executable tests do not by themselves establish every clause of these catalogue entries. A current-source correspondence and claim-level coverage argument are still required. |
 

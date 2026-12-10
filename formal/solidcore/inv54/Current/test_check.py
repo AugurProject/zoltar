@@ -39,6 +39,8 @@ class Binding(unittest.TestCase):
              'Math.min(targetLots, maximumBidAttoRepPerLot / bid.minimumAttoRepPerLot)'),
             ('if (finalized || bid.bidder == address(0) || bid.settled) return 0;',
              'if (finalized || bid.bidder == address(0)) return 0;'),
+            ("require(bid.settled, 'Auction has not been finalized');",
+             "require(!bid.settled, 'Auction has not been finalized');"),
             ('return first < second || (first == second && a < b);', 'return first < second || (first == second && a > b);'),
             ('return Math.min(rawLots, clearing.filledLots);', 'return Math.min(rawLots, clearing.filledLots + 1);'),
             ('result = _clear(eligible ? targetLots : 0, floorAttoRepPerLot);',

@@ -88,6 +88,37 @@ The correspondence from Solidity execution to these reads is the source argument
 above, supported by the typed-AST, census and layout checks. It assumes a
 canonically created and initialized clone and committed transactions.
 
+## Pre-finalization claims shared by INV-21 and INV-51
+
+[Inv54PreClaims.lean](Inv54PreClaims.lean) records successful open admissions,
+positive-quote refunds and first claims of settled bids. Its history starts with
+both flags clear. Each settled or claimed key carries a witness to an earlier
+positive refund and the intervening book extension (`preclaim_provenance`).
+`preclaimed_zero` uses INV-54's exclusion theorem to prove zero allocation at every
+later closing cap up to the opening cap and every floor. It assumes no zero-fill
+premise. `preclaims_start` discharges `Inv51.Claims.start`, and `preclaims_match`
+proves the initial per-subtree counter sums. The existing `Inv51.claims_match`
+then preserves them under the frozen book's first claims.
+
+[Inv54CursorStart.lean](Inv54CursorStart.lean) proves that a registered cursor
+slot's raw start equals the refund proof's rank (`cursor_start_rank`). It follows
+that every early-claimed slot has zero cursor fill (`preclaimed_cursor_zero`).
+`preclaimed_cursor_start` constructs the empty-claim updates required by
+`Inv21.History.beforeFirst`, with exactly the preclaimed flags and zero counters.
+The restoration order is logical: these zero-fill marks commute and do not change
+the book or counters. Subsequent public calls use `Inv21.public_history` unchanged.
+
+The existing current-source body checks bind submission's flag resets,
+`refundBid`'s positive-quote guard and settlement write, `bidPosition`'s
+pre-finalization settlement guard, `claimBid`'s flag and zero-fill return, and the
+freeze at finalization. As with the public-read theorems, committed execution's
+projection into the decoded book is the source correspondence premise.
+[Inv54PreClaimExamples.lean](Inv54PreClaimExamples.lean) checks an early refund and
+claim followed by a better admission, exclusion at arbitrary smaller caps and
+floors, a live bid's zero refund quote, and refund/claim flag independence. The
+current replay compiles the INV-21 and INV-51 consumers and audits all bridge
+and example theorems with the same three allowed axioms.
+
 ## Replay
 
 ```bash

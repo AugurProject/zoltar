@@ -40,7 +40,9 @@ MODULES = (
     *((root, modules) for root, modules in INV18.PREREQUISITES),
     (INV18.INV18, tuple(module for module in INV18.MODULES if module != 'Current/Examples')),
     (INV54, ('Eligibility/Eligibility',)),
-    (HERE, ('Inv54CurrentReads', 'Inv54CurrentExamples')),
+    (FORMAL / 'inv51', ('Inv51Claims',)),
+    (FORMAL / 'inv21', ('Inv21Cursor', 'Inv21Sweep', 'Inv21Removal', 'Inv21History')),
+    (HERE, ('Inv54CurrentReads', 'Inv54PreClaims', 'Inv54CursorStart', 'Inv54PreClaimExamples', 'Inv54CurrentExamples')),
 )
 STANDARD_AXIOMS = INV18.STANDARD_AXIOMS
 require = INV18.require
