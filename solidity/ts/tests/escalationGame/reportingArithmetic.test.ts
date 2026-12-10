@@ -71,6 +71,7 @@ test('threshold decisions preserve full-width balances, equality, and zero thres
 					const nonDecision = balances.filter(balance => balance >= threshold).length >= 2
 					const maximumBalance = balances.reduce((highest, balance) => (balance > highest ? balance : highest), 0n)
 					const leaderCount = balances.filter(balance => balance === maximumBalance).length
+					expect(await client.readContract({ abi: artifact.abi, address, functionName: 'strictLeader', args: [balances] })).toBe(BigInt(leaderCount === 1 ? balances.indexOf(maximumBalance) : 3))
 					let expected = 3
 					if (!nonDecision) {
 						if (maximumBalance === 0n) expected = 0

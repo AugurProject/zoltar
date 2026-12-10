@@ -35,6 +35,28 @@ describe('Escalation Game: lifecycle and guards', () => {
 		client = fixture.client
 	})
 
+	for (const outcome of [QuestionOutcome.Invalid, QuestionOutcome.Yes, QuestionOutcome.No]) {
+		test(`ordinary reporter registration occurs once when the first outcome is ${outcome}`, async () => {
+			const game = await deployEscalationGameTestQuestionLedger()
+			const registrations = () => client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: game.testQuestionLedgerAddress, functionName: 'reporterGameRegistrations' })
+			assert.strictEqual(await registrations(), 0n)
+			await depositOnOutcomeViaTestQuestionLedger(game.testQuestionLedgerAddress, client.account.address, outcome, reportBond)
+			assert.strictEqual(await registrations(), 1n)
+			await depositOnOutcomeViaTestQuestionLedger(game.testQuestionLedgerAddress, client.account.address, outcome, reportBond)
+			assert.strictEqual(await registrations(), 1n)
+		})
+	}
+
+	test('continuation resume registers once and local deposits do not register again', async () => {
+		const game = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD)
+		const registrations = () => client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: game.testQuestionLedgerAddress, functionName: 'reporterGameRegistrations' })
+		assert.strictEqual(await registrations(), 0n)
+		await resumeEscalationFromFork(game.escalationGameAddress)
+		assert.strictEqual(await registrations(), 1n)
+		await depositOnOutcomeViaProofTestQuestionLedger(game.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
+		assert.strictEqual(await registrations(), 1n)
+	})
+
 	test('#1669 the deposit preview rejects an unresumed continuation and opens after resume', async () => {
 		const child = await deployForkContinuationEscalationGame()
 		const preview = () => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.Yes, reportBond] })

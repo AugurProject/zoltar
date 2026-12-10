@@ -76,7 +76,7 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		require(outcomeState[uint8(outcome)].balanceAttoRep < nonDecisionThresholdAttoRep, 'Outcome full');
 		uint256 minimumBefore = _minimumOutcomeBalance();
 		// Continuations register before resuming. Ordinary games register on their first deposit.
-		bool firstOrdinaryDeposit = !forkContinuation && _depositCount() == 0;
+		bool firstOrdinaryDeposit = !forkContinuation && !_hasLocalDeposits();
 		depositId = _appendDeposit(depositor, outcome, amountAttoRep, expectedCumulativeRepAmountAttoRep);
 		address authority = EscalationGameRepCustody.securityPool(ledger);
 		// An accepted deposit leaves the question open, so the curve has not passed the median: its crossing, the new
@@ -134,8 +134,11 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		emit EscalationSurplusBurned(amount, minimumBalance);
 	}
 
-	function _depositCount() private view returns (uint256) {
-		return outcomeState[0].deposits.length + outcomeState[1].deposits.length + outcomeState[2].deposits.length;
+	function _hasLocalDeposits() private view returns (bool) {
+		return
+			outcomeState[0].deposits.length != 0 ||
+			outcomeState[1].deposits.length != 0 ||
+			outcomeState[2].deposits.length != 0;
 	}
 
 	function _minimumOutcomeBalance() private view returns (uint256 minimumBalance) {

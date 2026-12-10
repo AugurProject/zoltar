@@ -96,7 +96,7 @@ library EscalationGameMath {
 		if (balancesAttoRep[0] == 0 && balancesAttoRep[1] == 0 && balancesAttoRep[2] == 0) {
 			return BinaryOutcomes.BinaryOutcome.Invalid;
 		}
-		return _getStrictLeaderOrNone(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2]);
+		return strictLeader(balancesAttoRep[0], balancesAttoRep[1], balancesAttoRep[2]);
 	}
 
 	function hasReachedNonDecision(uint256[3] memory balancesAttoRep, uint256 nonDecisionThresholdAttoRep) internal pure returns (bool) {
@@ -154,7 +154,7 @@ library EscalationGameMath {
 		return Math.max(balancesAttoRep[0], balancesAttoRep[1]);
 	}
 
-	function _getStrictLeaderOrNone(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) private pure returns (BinaryOutcomes.BinaryOutcome) {
+	function strictLeader(uint256 invalidBalanceAttoRep, uint256 yesBalanceAttoRep, uint256 noBalanceAttoRep) internal pure returns (BinaryOutcomes.BinaryOutcome) {
 		if (invalidBalanceAttoRep > yesBalanceAttoRep && invalidBalanceAttoRep > noBalanceAttoRep)
 			return BinaryOutcomes.BinaryOutcome.Invalid;
 		if (yesBalanceAttoRep > invalidBalanceAttoRep && yesBalanceAttoRep > noBalanceAttoRep)
