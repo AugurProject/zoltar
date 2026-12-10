@@ -45,7 +45,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	event SharedPriceFeedRegistered(address indexed securityPool, uint248 indexed universeId, address indexed priceFeed);
 	event SecurityPoolDeployed(address indexed securityPool, address indexed creator);
 
-	constructor(IQuestionForker _questionForker, ZoltarQuestionData _questionData, EscalationGameFactory _escalationGameFactory, OpenOracle _openOracle, Zoltar _zoltar, ShareTokenFactory _shareTokenFactory, SharedPoolPriceFeed _sharedPriceFeedImplementation, address[11] memory _securityPoolModules) {
+	constructor(IQuestionForker _questionForker, ZoltarQuestionData _questionData, EscalationGameFactory _escalationGameFactory, OpenOracle _openOracle, Zoltar _zoltar, ShareTokenFactory _shareTokenFactory, SharedPoolPriceFeed _sharedPriceFeedImplementation, address[10] memory _securityPoolModules) {
 		require(address(_sharedPriceFeedImplementation).code.length != 0 && address(_sharedPriceFeedImplementation.openOracle()) == address(_openOracle), 'Shared price feed implementation invalid');
 		questionForker = _questionForker;
 		shareTokenFactory = _shareTokenFactory;
@@ -56,7 +56,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		questionLedgerImplementation = new QuestionLedger(_zoltar, address(_questionForker), _questionData, _escalationGameFactory, _openOracle);
 		// The module implementations are deterministic addresses that may be deployed after this
 		// factory. Every security pool's `initialize` requires each of them to hold code.
-		securityPoolImplementation = new SecurityPool(_zoltar, SecurityPool.Modules({capital: _securityPoolModules[0], capitalLifecycle: _securityPoolModules[1], capitalRepairAuction: _securityPoolModules[2], commitments: _securityPoolModules[3], fees: _securityPoolModules[4], books: _securityPoolModules[5], settlement: _securityPoolModules[6], reporters: _securityPoolModules[7], forks: _securityPoolModules[8], services: _securityPoolModules[9], repairAuction: _securityPoolModules[10]}));
+		securityPoolImplementation = new SecurityPool(_zoltar, SecurityPool.Modules({capital: _securityPoolModules[0], capitalLifecycle: _securityPoolModules[1], capitalRepairAuction: _securityPoolModules[2], commitments: _securityPoolModules[3], fees: _securityPoolModules[4], books: _securityPoolModules[5], settlement: _securityPoolModules[6], reporters: _securityPoolModules[7], forks: _securityPoolModules[8], repairAuction: _securityPoolModules[9]}));
 	}
 
 	function questionLedgerDeploymentCount() external view returns (uint256) {

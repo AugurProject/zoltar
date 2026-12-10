@@ -51,7 +51,7 @@ export async function seedSecurityPoolScenario({ accounts, createReadClient, cre
 		poolSetup.deploy,
 	)
 	const securityPool = securityPoolAddressFromCreationReceipt(deployment.receipt)
-	const services = await readClient.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'services' })
+	const services = await readClient.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'settlement' })
 	await sendSecurityPoolTransaction(client, { account: owner, to: collateral.address, value: 0n, data: encodeFunctionData({ abi: ABIS.mainnet.erc20, functionName: 'approve', args: [services, (1n << 256n) - 1n] }) }, poolSetup.approveCollateral)
 
 	await reportStep(poolSetup.deployed)

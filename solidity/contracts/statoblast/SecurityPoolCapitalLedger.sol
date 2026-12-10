@@ -4,7 +4,7 @@ pragma solidity 0.8.39;
 import {
 	ICapitalFeeStreams,
 	ICapitalPriceExposure,
-	ICapitalServiceAccounting
+	ICapitalSettlementAccounting
 } from './interfaces/ICapitalAccounting.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoordinator.sol';
@@ -50,7 +50,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	modifier onlyDemandAccounting() {
 		_requireInitialized();
-		require(msg.sender == securityPool() || msg.sender == services() || msg.sender == forkAuthority(), 'Only demand accounting');
+		require(msg.sender == securityPool() || msg.sender == settlement() || msg.sender == forkAuthority(), 'Only demand accounting');
 		_;
 	}
 	modifier onlyForkAuthority() {
@@ -273,11 +273,11 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// has required open reporting, a fresh report and a nonzero liquidation price, outside any
 	/// report operation, and passes its new acceptance epoch and dispute uncertainty.
 	/// @dev Checkpoints all income at the cached old price before adopting the new one, then
-	/// lets services enable fee accrual. All acceptance changes are atomic.
+	/// lets settlement enable fee accrual. All acceptance changes are atomic.
 	function acceptPrice(uint256 price, uint48 validUntil, uint256 epoch, uint256 uncertainty) external onlyPriceFeed {
 		_checkpointAccounting();
 		DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, (price, validUntil, epoch, uncertainty)));
-		ICapitalServiceAccounting(services()).activateFees(universeId());
+		ICapitalSettlementAccounting(settlement()).activateFees(universeId());
 	}
 
 	function checkpoint() external nonReentrant {
@@ -288,7 +288,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (checkpointing) return;
 		checkpointing = true;
 		// The canonical book pauses cash-funded fees at stale-price boundaries.
-		ICapitalServiceAccounting(services()).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
+		ICapitalSettlementAccounting(settlement()).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
 		// Purchase and resolution fees keep their original vesting dates after a fork and belong
 		// to the commitments at the last accepted price, including during a price
 		// lapse; without an accepted price, all of them are unassigned and burned.
@@ -312,25 +312,25 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (amount != 0) emit UnassignedFeesBurned(amount);
 	}
 
-	modifier onlyServices() {
-		require(msg.sender == services(), 'Only capital services');
+	modifier onlySettlement() {
+		require(msg.sender == settlement(), 'Only capital settlement');
 		_;
 	}
 
 	/// @dev Settlement keeps the earned cash, owed to this ledger, until an earnings or burn payout needs it.
-	function creditDeferredTimedFees(uint256 cash) external onlyServices {
+	function creditDeferredTimedFees(uint256 cash) external onlySettlement {
 		_creditEarnings(cash);
 	}
 
 	/// @notice Vest a purchase fee over the purchase-fee period.
-	/// @dev Services has already transferred `cash` collateral from the buyer to this ledger.
-	function fundVestedFees(uint256 cash) external onlyServices {
+	/// @dev Settlement has already transferred `cash` collateral from the buyer to this ledger.
+	function fundVestedFees(uint256 cash) external onlySettlement {
 		_fundFees(PURCHASE_FEES, cash);
 	}
 
 	/// @notice Vest a resolution fee over the resolution-fee period while settlement keeps its custody,
 	/// owed to this ledger, so reporting never depends on a collateral transfer.
-	function fundDeferredResolutionFees(uint256 cash) external onlyServices {
+	function fundDeferredResolutionFees(uint256 cash) external onlySettlement {
 		_fundFees(RESOLUTION_FEES, cash);
 	}
 

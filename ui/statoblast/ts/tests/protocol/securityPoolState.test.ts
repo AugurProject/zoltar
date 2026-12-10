@@ -20,7 +20,7 @@ test.each<CentralSecurityPoolMode>(['active', 'stale', 'runoff', 'sealed', 'disa
 		priceValidUntil: 6000n,
 		centralCheckpointTimestamp: 5_000n,
 		securityPoolAddress: securityPool,
-		servicesAddress: token,
+		settlementAddress: token,
 		feePrincipalAttoEth: 100n,
 		settlementCollateralAttoEth: 60n,
 		shareTokenSupplyAttoShares: 100n,

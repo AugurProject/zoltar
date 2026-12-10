@@ -9,12 +9,11 @@ import {
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
+	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'
 import { deploySecurityPoolForkHarness } from './securityPoolForkHarnessFixture'
-import { deployServices } from '../../testSupport/boundClones'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -221,8 +220,7 @@ describe('Statoblast: composed shared fork capital and collateral', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ ...rootTarget(), functionName: 'setPrice', args: [child, E, Number(forkTime + 10n * week)] }))
 		expect(await owner.readContract({ abi: bookArtifact.abi, address: bookAddress, functionName: 'isCashFunded', args: [bookId] })).toBe(true)
 		expect(await owner.readContract({ abi: bookArtifact.abi, address: bookAddress, functionName: 'quoteMint', args: [bookId, 1n, E] })).toBe(E)
-		const services = await deployServices(owner, root)
-		expect(await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'availableMintCapacity', args: [child] })).toBeGreaterThan(0n)
+		expect(await owner.readContract({ abi: servicesArtifact.abi, address: engine, functionName: 'availableMintCapacity', args: [child] })).toBeGreaterThan(0n)
 	})
 
 	test('a later fork migrates only chosen backing and never moves REP into settlement custody', async () => {

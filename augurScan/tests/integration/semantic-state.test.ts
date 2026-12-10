@@ -72,14 +72,14 @@ test.skipIf(url === undefined)('canonical semantic state respects snapshots, mig
 		const priceFeed = `0x${'b'.repeat(40)}`
 		const untaggedFeed = `0x${'c'.repeat(40)}`
 		await connection`INSERT INTO contracts (chain_id, address, kind, canonical) VALUES (1, ${ledger}, 'securityPoolCapitalLedger', true)`
-		const ledgerRead = { securityPool: `0x${'8'.repeat(40)}`, universeId: '0', priceFeed, fees: { services }, collateral: usdc }
+		const ledgerRead = { securityPool: `0x${'8'.repeat(40)}`, universeId: '0', priceFeed, fees: { settlement: services }, collateral: usdc }
 		await connection`INSERT INTO entity_state_snapshots (chain_id, entity_type, entity_identity, block_number, block_hash, read_status, read_result, canonical, observed_at) VALUES (1, 'capital-ledger', ${ledger}, 1, ${hash}, 'success', ${JSON.stringify(ledgerRead)}::text::jsonb, true, '2026-01-01T00:00:00Z')`
 		// Later token metadata must not leak into a timeline requested at block 1.
 		await connection`INSERT INTO entity_state_snapshots (chain_id, entity_type, entity_identity, block_number, block_hash, read_status, read_result, canonical, observed_at) VALUES (1, 'capital-ledger', ${ledger}, 3, ${recoveryHash}, 'success', ${JSON.stringify({ ...ledgerRead, collateral: { ...usdc, symbol: 'LATER' } })}::text::jsonb, true, '2026-01-03T00:00:00Z')`
 		for (const [index, [entityType, eventName, identity]] of [
 			['auction', 'BidSettled', token],
 			['pool', 'SystemStateSet', token],
-			['security-pool-services', 'ResolutionFeeCharged', `${services}:0`],
+			['security-pool-settlement', 'ResolutionFeeCharged', `${services}:0`],
 			['price-feed', 'PriceReported', priceFeed],
 			['price-feed', 'PriceReported', untaggedFeed],
 		].entries())
@@ -96,7 +96,7 @@ test.skipIf(url === undefined)('canonical semantic state respects snapshots, mig
 		expect(timeline.rows.map((row: Record<string, unknown>) => [row['entity_type'], row['collateral']])).toEqual([
 			['price-feed', null],
 			['price-feed', usdc],
-			['security-pool-services', usdc],
+			['security-pool-settlement', usdc],
 			['pool', null],
 			['auction', usdc],
 		])

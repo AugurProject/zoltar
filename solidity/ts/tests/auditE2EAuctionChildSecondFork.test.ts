@@ -39,7 +39,6 @@ describe('auditE2E: an auction-repaired child keeps winner rights and conserves 
 		const capitalC = { abi: capitalArtifact.abi, address: context.capital }
 		const auction = { abi: auctionArtifact.abi, address: context.auction }
 		const settlement = await e2e.settlement()
-		const services = await e2e.services()
 		const fork0 = await e2e.forkTime(U0)
 		const cashOf = async (holders: Record<string, Address>) => Object.fromEntries(await Promise.all(Object.entries(holders).map(async ([name, holder]) => [name, await e2e.cash(holder)] as const)))
 		const repOf = async (universe: bigint, holders: Record<string, Address>) => Object.fromEntries(await Promise.all(Object.entries(holders).map(async ([name, holder]) => [name, await e2e.rep(universe, holder)] as const)))
@@ -188,7 +187,7 @@ describe('auditE2E: an auction-repaired child keeps winner rights and conserves 
 			['G1 (Yes)', G1, capitalG1, auctionG1, g1],
 			['G2 (No)', G2, capitalG2, auctionG2, g2],
 		] as const) {
-			const held = await repOf(universe, { capital, settlement, coordinator: coordinator.address, auction, services })
+			const held = await repOf(universe, { capital, settlement, coordinator: coordinator.address, auction })
 			repTable.push({ branch: name, ...held, chosenBacking: state.chosenBacking })
 			expect(held['capital']).toBe(state.chosenBacking)
 			expect(held['coordinator']).toBe(0n)
@@ -239,7 +238,7 @@ describe('auditE2E: an auction-repaired child keeps winner rights and conserves 
 		await expect(trader.simulateContract({ ...coordinator, functionName: 'recoverUnchosenCash', args: [C, q2, 1n] })).rejects.toThrow()
 		// The finalized fork question had no live recovery right in the forked child.
 		await expect(trader.simulateContract({ ...coordinator, functionName: 'recoverUnchosenCash', args: [C, q1, 1n] })).rejects.toThrow()
-		const custody = await cashOf({ settlement, coordinator: coordinator.address, services, auction: context.auction, capitalC: context.capital, capitalG1, capitalG2 })
+		const custody = await cashOf({ settlement, coordinator: coordinator.address, auction: context.auction, capitalC: context.capital, capitalG1, capitalG2 })
 		// Settlement custody ends at the rounding dust of the three-way split.
 		expect(custody['settlement']).toBe(cash - g1.parentCash - g2.parentCash - neutralC)
 		expect(sum(custody)).toBeLessThanOrEqual(4n)

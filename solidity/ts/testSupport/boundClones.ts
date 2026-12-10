@@ -8,8 +8,7 @@ import {
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as commitmentIndexArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
+	test_statoblast_SecurityPoolSettlementHarness_SecurityPoolSettlementHarness as settlementArtifact,
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 } from '../types/contractArtifact'
 import { deployContract } from './deployContract'
@@ -48,12 +47,6 @@ export async function deployReporterLedger(client: WriteClient, securityPool: Ad
 export async function deployForkCoordinator(client: WriteClient, securityPool: Address, zoltar: Address, originUniverseId: bigint) {
 	const implementation = await deployContract(client, `0x${forkArtifact.evm.bytecode.object}`)
 	return deployBoundClone(client, implementation, encodeAbiParameters(parseAbiParameters('address, address, uint256'), [securityPool, zoltar, originUniverseId]))
-}
-
-/** A services clone bound to `securityPool`, which also quotes purchases and mint capacity. */
-export async function deployServices(client: WriteClient, securityPool: Address) {
-	const implementation = await deployContract(client, `0x${servicesArtifact.evm.bytecode.object}`)
-	return deployBoundClone(client, implementation, encodeAbiParameters(parseAbiParameters('address'), [securityPool]))
 }
 
 /** Fresh shared implementations of the capital ledger and the modules each ledger clone binds or creates. */

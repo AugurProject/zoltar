@@ -18,7 +18,7 @@ import { ensureInfraDeployed, getInfraContractAddresses } from './testSupport/si
 import { manipulatePriceOracle } from './testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { createQuestion, makeQuestion } from './testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
-import { servicesOf } from './testSupport/securityPoolModules'
+import { settlementOf } from './testSupport/securityPoolModules'
 
 const unit = 10n ** 18n
 const numberFormatter = new Intl.NumberFormat('en-US')
@@ -83,9 +83,9 @@ try {
 	const coordinator = await owner.readContract({ ...pool, functionName: 'priceFeed' })
 	await manipulatePriceOracle(owner, anvil, coordinator, unit, 100n * unit)
 	await measure('2. Shared underwriting and trading', 'Set owner commitment', owner, () => owner.writeContract({ ...capital, functionName: 'setCommitment', args: [200n * unit] }))
-	const quote = await trader.readContract({ ...(await servicesOf(trader, securityPool.address)), functionName: 'purchaseQuote', args: [0n, questionId, 100n * unit] })
+	const quote = await trader.readContract({ ...(await settlementOf(trader, securityPool.address)), functionName: 'purchaseQuote', args: [0n, questionId, 100n * unit] })
 	const collateral = await trader.readContract({ ...securityPool, functionName: 'collateralToken' })
-	const services = await trader.readContract({ ...securityPool, functionName: 'services' })
+	const services = await trader.readContract({ ...securityPool, functionName: 'settlement' })
 	await wrapWeth(trader, 101n * unit + quote)
 	await approveToken(trader, collateral, services)
 	await measure('2. Shared underwriting and trading', 'Purchase complete sets', trader, () => trader.writeContract({ ...securityPool, functionName: 'createCompleteSet', args: [0n, questionId, 100n * unit, trader.account.address, 0n, 100n * unit + (quote * 10_100n + 9_999n) / 10_000n - 100n * unit], value: 0n }))

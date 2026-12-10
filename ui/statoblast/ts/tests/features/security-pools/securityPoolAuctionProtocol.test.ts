@@ -94,14 +94,14 @@ test('branch auction loading rejects another fork route, ledger, custody authori
 		[capital, 'repairAuctionDelegate', token],
 		[capital, 'commitmentIndex', token],
 		[capital, 'feeStreams', token],
-		[capital, 'services', token],
+		[capital, 'settlement', token],
 		[securityPool, 'repairAuctionImplementation', token],
 	] as const) {
 		const source = fixture()
 		source.set(address, getter, value)
 		await expect(loadSecurityPoolBranchAuction(source.client, securityPool, owner, 42n)).rejects.toThrow()
 	}
-	for (const address of [auction, capital, modules.fork, index, modules.fees, modules.services]) {
+	for (const address of [auction, capital, modules.fork, index, modules.fees, modules.engine]) {
 		const source = fixture()
 		source.source.codes.set(address, '0x6000')
 		await expect(loadSecurityPoolBranchAuction(source.client, securityPool, owner, 42n)).rejects.toThrow(/^(?:Could not verify the .* code\.|Could not verify the code or linked addresses for the .*\.)$/)

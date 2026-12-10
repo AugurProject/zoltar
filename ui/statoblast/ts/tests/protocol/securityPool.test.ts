@@ -29,7 +29,7 @@ test('each module must be the canonical clone of its shared implementation with 
 	const infrastructure = fixtureInfrastructure()
 	for (const [address, label, code] of [
 		[capital, 'capital contract', boundCloneRuntimeCode(infrastructure.securityPoolCapitalLedgerImplementation, '0x')],
-		[modules.engine, 'payout contract', boundCloneRuntimeCode(infrastructure.securityPoolServicesImplementation, '0x')],
+		[modules.engine, 'payout contract', boundCloneRuntimeCode(infrastructure.securityPoolReporterLedgerImplementation, '0x')],
 		[modules.book, 'payout records', boundCloneRuntimeCode(infrastructure.securityPoolSettlementBookImplementation, '0x')],
 		[modules.reporters, 'reporting contract', '0x6000'],
 		[modules.fork, 'fork contract', '0x6000'],
@@ -77,14 +77,14 @@ test('a genuine capital ledger cannot nominate an unrelated fork authority', asy
 })
 test('capital accounting must use the pool operations contract', async () => {
 	const fixture = capitalClient()
-	fixture.setRead('services', modules.engine, capital)
+	fixture.setRead('settlement', modules.book, capital)
 	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('The capital contract is linked to a different pool operations contract')
 })
 
 test('unrecognized pool operations contract code blocks security pool approval', async () => {
 	const fixture = capitalClient()
-	fixture.codes.set(modules.services, '0x6000')
-	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('Could not verify the code or linked addresses for the pool operations contract.')
+	fixture.codes.set(modules.engine, '0x6000')
+	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('Could not verify the code or linked addresses for the payout contract.')
 })
 test('a fee stream that is not a fee stream bound to this capital ledger blocks security pool approval', async () => {
 	const fixture = capitalClient()

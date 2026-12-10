@@ -11,7 +11,7 @@ import { approveToken, getChildUniverseId } from '../../testSupport/simulator/ut
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { BRANCH_GAS, createE2E, NO, WEEK, YES } from '../auditE2EHarness'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
-import { forkCoordinatorOf, servicesOf } from '../../testSupport/securityPoolModules'
+import { forkCoordinatorOf, settlementOf } from '../../testSupport/securityPoolModules'
 
 const K = 1_000n * unit
 const OPERATIONAL = 0n
@@ -152,7 +152,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		})
 		const clone = await deployContract(owner, boundCloneInitCode(implementation, bindings))
 		const ledger = { abi: poolArtifact.abi, address: clone }
-		const services = await servicesOf(owner, fixture.securityPool)
+		const services = await settlementOf(owner, fixture.securityPool)
 		await expect(owner.simulateContract({ ...ledger, functionName: 'initialize' })).rejects.toThrow('Only security pool factory')
 		await base.mockWindow.setTime(base.questionData.endTime + 1n)
 		await approveToken(owner, getRepTokenAddress(U0), clone)

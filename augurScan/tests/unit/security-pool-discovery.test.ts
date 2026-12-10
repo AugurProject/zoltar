@@ -8,7 +8,6 @@ const pool = getAddress('0x2222222222222222222222222222222222222222')
 const securityPool = getAddress('0x3333333333333333333333333333333333333333')
 const controller = getAddress('0x4444444444444444444444444444444444444444')
 const capital = getAddress('0x7777777777777777777777777777777777777777')
-const services = getAddress('0x8888888888888888888888888888888888888888')
 const settlement = getAddress('0x9999999999999999999999999999999999999999')
 const book = getAddress('0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa')
 const reporters = getAddress('0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB')
@@ -22,7 +21,6 @@ const readTargets: Readonly<Record<string, readonly string[]>> = {
 	securityPoolOf: [factory],
 	factory: [securityPool],
 	forkController: [securityPool],
-	services: [securityPool],
 	settlement: [securityPool],
 	reporters: [securityPool],
 	ledger: [settlement],
@@ -30,14 +28,14 @@ const readTargets: Readonly<Record<string, readonly string[]>> = {
 	commitmentIndex: [capital],
 	feeStreams: [capital],
 	originUniverseId: [securityPool],
-	securityPool: [controller, capital, services, settlement, book, reporters],
+	securityPool: [controller, capital, settlement, book, reporters],
 	capitalLedger: [securityPool, index, streams],
 }
 const reader =
 	(overrides: Readonly<Record<string, unknown>> = {}): StateRead =>
 	async (address, abi, name, args = []) => {
 		encodeFunctionData({ abi, functionName: name, args })
-		const values: Readonly<Record<string, unknown>> = { securityPoolOf: securityPool, factory, forkController: controller, services, settlement, reporters, ledger: book, commitmentIndex: index, feeStreams: streams, universeId: 0n, ...overrides }
+		const values: Readonly<Record<string, unknown>> = { securityPoolOf: securityPool, factory, forkController: controller, settlement, reporters, ledger: book, commitmentIndex: index, feeStreams: streams, universeId: 0n, ...overrides }
 		if (name === 'securityPoolOf') expect(args).toEqual([pool])
 		expect(readTargets[name]).toContain(address)
 		// The settlement book's authority is the settlement contract; every other back-reference is the security pool.
@@ -56,7 +54,6 @@ test('question factory deployment discovers authenticated security pool and shar
 	expect(await discoverSecurityPoolEventDependencies(emitter, event, reader())).toEqual([
 		{ address: securityPool, kind: 'securityPool', label: 'Security Pool' },
 		{ address: controller, kind: 'securityPoolForkCoordinator', label: 'Security Pool Fork Coordinator' },
-		{ address: services, kind: 'securityPoolServices', label: 'Security Pool Services' },
 		{ address: settlement, kind: 'securityPoolSettlement', label: 'Security Pool Settlement' },
 		{ address: book, kind: 'securityPoolSettlementBook', label: 'Security Pool Settlement Book' },
 		{ address: reporters, kind: 'securityPoolReporterLedger', label: 'Security Pool Reporter Ledger' },
@@ -65,8 +62,6 @@ test('question factory deployment discovers authenticated security pool and shar
 })
 
 for (const [override, value, error] of [
-	['services', zeroAddress, 'services binding'],
-	[`securityPool:${services}`, pool, 'services binding'],
 	['settlement', zeroAddress, 'settlement binding'],
 	[`securityPool:${settlement}`, pool, 'settlement binding'],
 	['ledger', zeroAddress, 'settlement book binding'],
@@ -124,7 +119,6 @@ test('a questionless pool deployment discovers every component and the origin ca
 	expect(await discoverSecurityPoolEventDependencies(emitter, deployed, reader({ originUniverseId: 0n }))).toEqual([
 		{ address: securityPool, kind: 'securityPool', label: 'Security Pool' },
 		{ address: controller, kind: 'securityPoolForkCoordinator', label: 'Security Pool Fork Coordinator' },
-		{ address: services, kind: 'securityPoolServices', label: 'Security Pool Services' },
 		{ address: settlement, kind: 'securityPoolSettlement', label: 'Security Pool Settlement' },
 		{ address: book, kind: 'securityPoolSettlementBook', label: 'Security Pool Settlement Book' },
 		{ address: reporters, kind: 'securityPoolReporterLedger', label: 'Security Pool Reporter Ledger' },

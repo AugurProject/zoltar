@@ -8,7 +8,6 @@ import { ISecurityPoolForkCoordinator } from './ISecurityPoolForkCoordinator.sol
 import { ISecurityPoolQuestionAdmissionPolicy } from './ISecurityPoolQuestionAdmissionPolicy.sol';
 import { SecurityPoolCapitalLedger } from '../SecurityPoolCapitalLedger.sol';
 import { SecurityPoolReporterLedger } from '../SecurityPoolReporterLedger.sol';
-import { SecurityPoolServices } from '../SecurityPoolServices.sol';
 import { SecurityPoolSettlement } from '../SecurityPoolSettlement.sol';
 
 /// @notice The security pool root: configuration, module registry, question registration and
@@ -30,7 +29,6 @@ interface ISecurityPool {
 	function resolutionFeePeriod() external view returns (uint48);
 
 	function repairAuctionImplementation() external view returns (address);
-	function services() external view returns (SecurityPoolServices);
 	function settlement() external view returns (SecurityPoolSettlement);
 	function reporters() external view returns (SecurityPoolReporterLedger);
 	function forkController() external view returns (ISecurityPoolForkCoordinator);
@@ -49,8 +47,8 @@ interface ISecurityPool {
 	function prepareForkChild(uint248 parent, uint256 outcome) external;
 	/// @dev Fork coordinator only.
 	function activateForkChild(uint248 child) external;
-	/// @dev Services only.
-	function prepareServicePurchase(uint248 universeId, uint256 questionId) external returns (IQuestionLedger);
+	/// @dev Settlement only.
+	function prepareSettlementPurchase(uint248 universeId, uint256 questionId) external returns (IQuestionLedger);
 	/// @dev A registered question ledger only.
 	function freezeForFork() external;
 	/// @dev The canonical game of a registered question ledger only.

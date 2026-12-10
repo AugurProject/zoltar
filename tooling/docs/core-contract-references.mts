@@ -365,7 +365,7 @@ export const coreContractReferences: ContractReference[] = [
 		],
 	},
 	{
-		compiledAbiFingerprint: '30703fda79f8dae9f7c4208417680806493d5817c4cf09019656c52b2f467e78',
+		compiledAbiFingerprint: '21db2c97dfececee0433e43a4a6816f12802456f23c9aac4fecace1d62d38dcc',
 		name: 'SecurityPoolFactory',
 		purpose: 'Deploys every security pool as a clone of one implementation with pinned shared module implementations, and deploys and registers their question ledgers and shared price feeds. No standalone deployment entry point exists.',
 		readAbiFingerprint: '64e5d4a950590b681eca0eb17711ee70f861fefbea7279c8961a3dd724f662a0',

@@ -116,7 +116,7 @@ abstract contract SecurityPoolCapitalState {
 
 	/// @dev A ledger clone binds, as ABI words in this order: its universe, that universe's REP, the
 	/// security pool, Zoltar, the security multiplier, the minimum commitment, the lifecycle and repair
-	/// auction delegates, the pool's services and its fork coordinator. `SecurityPool._createCapital`
+	/// auction delegates, the pool's settlement and its fork coordinator. `SecurityPool._createCapital`
 	/// encodes them. They are read from the clone's code, so the delegates read them directly too.
 	uint256 internal constant CAPITAL_BINDING_WORDS = 10;
 	function universeId() public view returns (uint248) {
@@ -138,7 +138,7 @@ abstract contract SecurityPoolCapitalState {
 	function minimumCommitmentAttoEth() public view returns (uint256) {
 		return SecurityPoolBoundClones.word(5, CAPITAL_BINDING_WORDS);
 	}
-	function services() public view returns (address) {
+	function settlement() public view returns (address) {
 		return SecurityPoolBoundClones.boundAddress(8, CAPITAL_BINDING_WORDS);
 	}
 	function forkAuthority() public view returns (address) {

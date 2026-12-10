@@ -126,7 +126,7 @@ test('a capital ledger snapshot reads its price, totals, feed and last position 
 			purchaseFeePeriod: '86400',
 			resolutionFeePeriod: '259200',
 			feeStreams: streams.toLowerCase(),
-			services: services.toLowerCase(),
+			settlement: settlement.toLowerCase(),
 			vestingOutstandingAttoEth: '700',
 			vestingReleasedThrough: '1700000100',
 			vestingDurationSeconds: '86400',

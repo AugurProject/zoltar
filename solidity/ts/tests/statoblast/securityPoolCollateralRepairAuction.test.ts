@@ -21,7 +21,7 @@ import { addRepToMigrationBalance, forkUniverse, getZoltarForkThreshold, splitMi
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: collateral repair auction winners own their lots', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
@@ -156,7 +156,7 @@ describe('Statoblast: collateral repair auction winners own their lots', () => {
 		const bookId = await context.owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'bookIds', args: [context.child] })
 		expect((await context.owner.readContract({ abi: bookArtifact.abi, address: book, functionName: 'totals', args: [bookId] }))[0]).toBe(10n * unit)
 		expect(await context.owner.readContract({ abi: bookArtifact.abi, address: book, functionName: 'isCashFunded', args: [bookId] })).toBe(true)
-		expect(await context.owner.readContract({ ...(await servicesOf(context.owner, fixture.securityPool)), functionName: 'availableMintCapacity', args: [context.child] })).toBe(195n * unit)
+		expect(await context.owner.readContract({ ...(await settlementOf(context.owner, fixture.securityPool)), functionName: 'availableMintCapacity', args: [context.child] })).toBe(195n * unit)
 		await approveToken(context.owner, context.token, context.capital)
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'depositAndSetHealthTarget', args: [unit, 12_000n] }))
 		expect((await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'ownerCollateral', args: [first.bidder] }))[0]).toBe((virtual[0] ?? 0n) + unit)
@@ -356,12 +356,12 @@ describe('Statoblast: collateral repair auction winners own their lots', () => {
 		// A complete-set purchase into the inherited question needs only collateral: no REP is approved or pulled.
 		const infrastructure = getInfraContractAddresses()
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: forkerArtifact.abi, address: infrastructure.questionForker, functionName: 'materialize', args: [fixture.poolFor(fixture.secondQuestionId).questionLedger, context.child, true] }))
-		const services = await context.owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const services = await context.owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		await approveToken(context.owner, collateral, services)
 		expect(await context.owner.readContract({ abi: tokenArtifact.abi, address: context.token, functionName: 'allowance', args: [context.owner.account.address, settlement] })).toBe(0n)
 		const repBefore = await context.balance(context.owner.account.address)
 		const cashBefore = await collateralBalance(context.owner, fixture.securityPool, context.owner.account.address)
-		const fee = await context.owner.readContract({ ...(await servicesOf(context.owner, fixture.securityPool)), functionName: 'purchaseQuote', args: [context.child, fixture.secondQuestionId, unit] })
+		const fee = await context.owner.readContract({ ...(await settlementOf(context.owner, fixture.securityPool)), functionName: 'purchaseQuote', args: [context.child, fixture.secondQuestionId, unit] })
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'createCompleteSet', args: [context.child, fixture.secondQuestionId, unit, context.owner.account.address, 0n, fee] }))
 		expect(await context.balance(context.owner.account.address)).toBe(repBefore)
 		expect(await collateralBalance(context.owner, fixture.securityPool, context.owner.account.address)).toBe(cashBefore - unit - fee)

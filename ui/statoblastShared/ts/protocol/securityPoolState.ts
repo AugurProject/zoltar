@@ -19,7 +19,6 @@ const abi = parseAbi([
 	'function securityPool() view returns (address)',
 	'function universeId() view returns (uint248)',
 	'function settlement() view returns (address)',
-	'function services() view returns (address)',
 	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function additionalMintCapacityAttoEth() view returns (uint256)',
 	'function totals() view returns (uint256 rep,uint256 commitment,uint256 healthy)',
@@ -39,12 +38,11 @@ export async function loadCentralSecurityPoolQuestion(client: Pick<ReadClient, '
 	)
 	const securityPool = requireAddressValue(securityPoolValue, 'linked security pool')
 	const universeId = requireBigintValue(universeValue, 'question universe')
-	const [settlementValue, capitalValue, servicesValue] = await readRequiredMulticall(
+	const [settlementValue, capitalValue] = await readRequiredMulticall(
 		client,
 		[
 			{ address: securityPool, abi, functionName: 'settlement', args: [] },
 			{ address: securityPool, abi, functionName: 'capitalLedger', args: [universeId] },
-			{ address: securityPool, abi, functionName: 'services', args: [] },
 		],
 		blockNumber,
 	)
@@ -99,7 +97,7 @@ export async function loadCentralSecurityPoolQuestion(client: Pick<ReadClient, '
 	const cash = requireBigintValue(Reflect.get(snapshot, 'questionCashAttoEth'), 'question cash')
 	return {
 		securityPoolAddress: securityPool,
-		servicesAddress: requireAddressValue(servicesValue, 'pool operations contract'),
+		settlementAddress: requireAddressValue(settlementValue, 'settlement contract'),
 		feePrincipalAttoEth: requireBigintValue(Reflect.get(stream, 'feePrincipalAttoEth'), 'holding fee base amount'),
 		centralSettlement: true as const,
 		priceValidUntil: requireBigintValue(validUntilValue, 'accepted price expiry'),
