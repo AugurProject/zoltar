@@ -131,9 +131,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	function requiredRep(uint256 commitment, uint256 health) public view returns (uint256) {
 		return commitmentIndex.requiredRep(commitment, conservativePrice, securityMultiplierBps(), health);
 	}
-	function _requireOpen() private view {
-		require(!importing && zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');
-	}
 	function _requireFresh() private view {
 		require(isPriceValid(), 'Capital price stale');
 	}
