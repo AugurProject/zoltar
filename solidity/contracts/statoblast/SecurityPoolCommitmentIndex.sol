@@ -348,12 +348,18 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 	/// An owner's own reduction (`ownerExit` or a nonzero target) whose deficit is
 	/// below the minimum cuts nothing and queues instead; only a takeover cures it.
 	function cure(uint96 id, uint256 price, uint256 multiplier, uint256 minimumCommitment, uint256 demand, uint256 target, bool ownerExit) public onlyCapitalLedger operational returns (Cure memory result) {
+		return _cure(id, price, multiplier, minimumCommitment, demand, target, ownerExit, true);
+	}
+
+	// Owner cures require a fresh price at the ledger. Takeovers may use an expired
+	// price to reduce commitment, but cannot certify a recovery from that price.
+	function _cure(uint96 id, uint256 price, uint256 multiplier, uint256 minimumCommitment, uint256 demand, uint256 target, bool ownerExit, bool priceValid) private returns (Cure memory result) {
 		Account memory account = accountOf(id);
 		require(account.owner != address(0) && account.commitment > target, 'Position is not live');
 		uint256 supported = repBackedAmount(account.rep, multiplier, price);
 		result.owner = account.owner;
 		if (supported >= account.commitment) {
-			positions[id].healthyMutationEpoch = healthObservationEpoch;
+			if (priceValid) positions[id].healthyMutationEpoch = healthObservationEpoch;
 			return result;
 		}
 		(, uint256 totalCommitment) = totals();
@@ -394,7 +400,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 				replace(id, account.rep, remaining, repBackedAmount(account.rep, multiplier, remaining));
 			}
 		}
-		if (remaining <= supported) positions[id].healthyMutationEpoch = healthObservationEpoch;
+		if (priceValid && remaining <= supported) positions[id].healthyMutationEpoch = healthObservationEpoch;
 	}
 
 	function eligibleCommitment(uint256 acceptedPrice) public view returns (uint256) {
@@ -424,7 +430,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 	/// @notice Cure at the conservative price, then quote a repair funded by the takeover reward.
 	/// The pre-cure observation retains liquidation auction age even if a spare-limited cure
 	/// temporarily brings the source between the liquidation and repair prices.
-	function takeover(uint96 id, uint96 cohort, address receiver, uint256 requested, uint256 minimumCommitment, uint256 demand, uint256 price, uint256 repairPrice, uint256 multiplier)
+	function takeover(uint96 id, uint96 cohort, address receiver, uint256 requested, uint256 minimumCommitment, uint256 demand, uint256 price, uint256 repairPrice, uint256 multiplier, bool priceValid)
 		external
 		onlyCapitalLedger
 		operational
@@ -441,7 +447,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 			require(requested > 0 && requested <= leaf.commitment, 'Invalid takeover commitment');
 		}
 		require(id != cohort, 'Claim an individual repair auction bid');
-		cured = cure(id, repairPrice, multiplier, minimumCommitment, demand, 0, false);
+		cured = _cure(id, repairPrice, multiplier, minimumCommitment, demand, 0, false, priceValid);
 		source = accountOf(id);
 		// Minimum-size commitments can be replaced: REP not paid as a takeover reward returns to
 		// the source owner's free principal rather than transferred to the receiver.
