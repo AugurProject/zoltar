@@ -53,18 +53,19 @@ class OptionalModels(unittest.TestCase):
         self.check_isolated_group('contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
                                   'with_labels', 'Inv45Proved')
 
-    def test_scalar_trim_requires_its_generated_loop_without_claiming_full_labels(self):
+    def test_scalar_core_requires_its_generated_numeric_prefix_and_loop_without_claiming_full_labels(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
-        ], with_scalar_trim=True)
-        self.assertLessEqual({'Inv45MainTrimBindings', 'Inv45MainTrim', 'Inv45Model'}, compiled)
+        ], with_scalar_core=True)
+        self.assertLessEqual({'Inv45MainCore', 'Inv45MainPrefix', 'Inv45MainNumericBindings',
+                              'Inv45MainTrimBindings', 'Inv45MainTrim', 'Inv45Model'}, compiled)
         for historical in ('Inv45Proved', 'Inv45ScalarShape', 'Inv45FormatterShape', 'Inv45MulShape'):
             self.assertNotIn(historical, compiled)
 
     def test_partial_scalar_flag_does_not_replace_an_explicit_full_label_request(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
-        ], with_scalar_trim=True, with_labels=True)
+        ], with_scalar_core=True, with_labels=True)
         self.assertLessEqual({'Inv45MainTrimBindings', 'Inv45Proved', 'Inv45ScalarShape'}, compiled)
 
     def test_current_index_uses_harness_chain_without_obsolete_production_getter(self):

@@ -55,7 +55,18 @@ relevant source computations to the Lean definitions and proofs.
 
 ## Replay
 
-### Current generated numeric loop
+### Current generated numeric core
+
+`Inv45MainPrefix.generated_prefix` executes the six current scalar arithmetic
+statements selected from `getScalarOutcomeName`: wrapped subtraction,
+the two split-arithmetic declarations and wrapped signed addition, including
+their initial local declarations. It produces the established fixed-point
+interpolation formula under the original signed bounds, strictly increasing
+range, positive uint120 ticks and valid payout premises. `decomposition`
+also identifies the remainder used by the tick suffix. `bounds` proves
+the remainder product is below `2^240`, each checked term fits and the
+sum is no greater than the full distance. The signed-word proof covers
+crossing zero and the complete int256 range.
 
 `Inv45MainTrimBindings.generated_run` refines the numeric zero-trimming loop
 selected from the current generated `intToDecimalString` body. The replay
@@ -68,16 +79,20 @@ removed power of ten. Kernel-checked examples cover leading-zero padding,
 an unchanged fraction and repeated trailing zeros.
 
 ```bash
-python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-scalar-trim
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-scalar-core
 ```
 
 This is a partial generated refinement. It does not execute the surrounding
-decimal calls, concatenation, scalar interpolation or public getter, and does
+decimal calls, formatter composition, unit/suffix concatenation or public getter, and does
 not add INV-45 to verified catalogue coverage. `--with-labels` still requests
 the full historical endpoint and rejects the changed scalar/formatter shapes;
-combining it with `--with-scalar-trim` does not suppress that obligation.
+combining it with `--with-scalar-core` does not suppress that obligation.
 The recursive axiom audit permits only the standard axioms and native
 Boolean-equality facts used by the current generated-model binding.
+
+The distance lemmas import only signed-word arithmetic. The historical
+decimal shape imports the old helper execution separately, preserving its
+transitive local dependency set and its original proof obligations.
 
 ### Source projection and compiled fixtures
 

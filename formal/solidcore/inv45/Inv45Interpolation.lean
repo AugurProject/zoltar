@@ -1,4 +1,4 @@
-import Inv45AddExecution
+import Inv45WordOps
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv45.Scale
 theorem distance (lo hi : Int) (L : Signed.inRange lo) (H : Signed.inRange hi) (ordered : lo<hi) :
