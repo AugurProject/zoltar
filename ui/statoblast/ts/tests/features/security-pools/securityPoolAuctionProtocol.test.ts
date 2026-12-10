@@ -3,7 +3,7 @@ import { getAddress, zeroAddress, type Address } from '@zoltar/core-shared/evm/e
 import { createMockReadClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { loadSecurityPoolAccount } from '@zoltar/ui-statoblast-shared/protocol/securityPool.js'
 import { loadSecurityPoolBranchAuction } from '@zoltar/ui-statoblast-shared/protocol/securityPoolRepairAuction.js'
-import { auctionCloneCode, capitalClient, modules } from './capitalClient.js'
+import { auctionCloneCode, capitalClient, fixtureInfrastructure, modules } from './capitalClient.js'
 import { capital, capitalSnapshot, index, owner, securityPool, token, unit } from './capitalFixture.js'
 
 const auction = getAddress('0x0000000000000000000000000000000000000091')
@@ -65,6 +65,14 @@ test('branch auction loading authenticates the auction clone and custody modules
 	// A clone that binds other sale terms is not this branch's auction.
 	source.source.codes.set(auction, auctionCloneCode({ universeId: 42n, closesAt: 901n, inventoryAttoRep: 10n * unit, shortfallAttoEth: 2n * unit }))
 	await expect(loadSecurityPoolBranchAuction(source.client, securityPool, owner, 42n)).rejects.toThrow('Could not verify the code or linked addresses for the security pool auction.')
+})
+
+test('branch auction loading rejects an unregistered pool before reading its auction state', async () => {
+	const source = fixture()
+	const factory = fixtureInfrastructure().securityPoolFactory
+	source.set(factory, 'isSecurityPool', false)
+	await expect(loadSecurityPoolBranchAuction(source.client, securityPool, owner, 42n)).rejects.toThrow('Could not verify how this security pool was created.')
+	expect(source.reads).toEqual([expect.objectContaining({ address: factory, functionName: 'isSecurityPool', args: [securityPool], blockNumber: 10n })])
 })
 
 test('branch auction loading rejects bids of another bidder', async () => {

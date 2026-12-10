@@ -55,7 +55,7 @@ describe('audit: a security pool question ledger descends only from an ancestor 
 		await writeContractAndWait(owner, () => owner.writeContract({ ...coordinator, functionName: 'finalizeBranch', args: [B], gas: GAS }))
 
 		// The question is prepared in A only (ForkMigration), never in B.
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [originPool, A], gas: GAS }))
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [originPool, A, false], gas: GAS }))
 		const poolA = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q2, A] })
 		expect(await parentOf(poolA)).toBe(originPool.toLowerCase())
 
@@ -72,23 +72,17 @@ describe('audit: a security pool question ledger descends only from an ancestor 
 		await writeContractAndWait(trader, () => trader.writeContract({ ...coordinator, functionName: 'startBranch', args: [A, 1n], gas: GAS }))
 		await writeContractAndWait(trader, () => trader.writeContract({ ...coordinator, functionName: 'finalizeBranch', args: [A1], gas: GAS }))
 
-		// A's pool cannot seed B's ledger: B is A's sibling, not its descendant.
-		for (const functionName of ['prepareSecurityPoolQuestion', 'materializeSecurityPoolQuestion'] as const) await expect(trader.simulateContract({ ...forker, functionName, args: [poolA, B], gas: GAS })).rejects.toThrow('Target universe does not descend from source')
-		// The source an interface derives (origin pool) still deploys and activates B's ledger.
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [originPool, B], gas: GAS }))
+		// A's pool cannot seed B's ledger: naming it only identifies the question, and B's parent is derived from B's
+		// own ancestry, the origin pool, never from its sibling A.
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [poolA, B, true], gas: GAS }))
 		const poolB = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q2, B] })
 		expect(await parentOf(poolB)).toBe(originPool.toLowerCase())
 		expect(await state(poolB)).toBe(0)
 
-		// A1's ledger is prepared from the intermediate pool. A call naming the origin pool,
-		// as the interface does without a recorded reporter game, completes it.
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [poolA, A1], gas: GAS }))
+		// A1's ledger continues the nearest ancestor ledger, the intermediate pool, whichever ledger the call names.
+		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materialize', args: [originPool, A1, true], gas: GAS }))
 		const poolA1 = await owner.readContract({ ...p, functionName: 'getQuestionLedger', args: [q2, A1] })
 		expect(await parentOf(poolA1)).toBe(poolA.toLowerCase())
-		expect(await state(poolA1)).toBe(2)
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [originPool, A1], gas: GAS }))
-		await writeContractAndWait(trader, () => trader.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [originPool, A1], gas: GAS }))
 		expect(await state(poolA1)).toBe(0)
-		expect(await parentOf(poolA1)).toBe(poolA.toLowerCase())
 	})
 })

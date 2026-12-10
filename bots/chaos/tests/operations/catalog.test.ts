@@ -1,7 +1,8 @@
 import { auctionFixture, readyChildFixture } from '../support/security-pool-fixtures.ts'
 import { describe, expect, test } from 'bun:test'
 import { decodeFunctionData, encodeAbiParameters } from '@zoltar/bot-shared/ethereum'
-import { sharedPoolPriceFeedAbi, erc1155Abi, genesisReputationTokenAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
+import { sharedPoolPriceFeedAbi, erc1155Abi, escalationGameAbi, genesisReputationTokenAbi, questionLedgerAbi } from '@zoltar/bot-shared/contracts/abi'
+import { toEventSelector } from '@zoltar/core-shared/evm/ethereum'
 import { stepReceiptEvidenceDisposition } from '../../src/execution/receipt-validation.ts'
 import { CARRIED_DEPOSIT_MAXIMUM_WITHDRAWALS } from '../../src/monitoring/carried-deposit-scan.ts'
 import { escalationDepositId } from '../../src/operations/carry-types.ts'
@@ -27,6 +28,11 @@ const permissiveOptions = {
 	minimumRepReserveAttoRep: (10n ** 18n).toString(),
 	seed: 0x1234_5678,
 } as const
+
+// The escalation deposit receipt check must follow the generated game ABI, not a hand-written signature.
+const depositOnOutcomeEvent = escalationGameAbi.find(item => item.type === 'event' && item.name === 'DepositOnOutcome')
+if (depositOnOutcomeEvent === undefined || depositOnOutcomeEvent.type !== 'event') throw new Error('Missing DepositOnOutcome event')
+const depositOnOutcomeTopic = toEventSelector(depositOnOutcomeEvent)
 
 describe('chaos operation catalog', () => {
 	test('has stable unique identifiers and covers every ecosystem', () => {
@@ -576,8 +582,8 @@ describe('chaos operation catalog', () => {
 		expect(decodeFunctionData({ abi: questionLedgerAbi, data: action.data })).toMatchObject({ args: [BigInt(outcome), 1000n], functionName: 'depositWalletRepToEscalationGame' })
 		expect(action.walletAssetDebits).toEqual([{ amount: '1000', asset: pool.repToken, category: 'rep', kind: 'erc20' }])
 		expect(action.preflightCalls).toEqual([expect.objectContaining({ caller: snapshot.wallet.address, expectedResult: '0x', to: pool.address })])
-		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'amountAttoRep', indexed: expect.objectContaining({ depositor: snapshot.wallet.address }), signature: 'DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)' }))
-		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'cumulativeRepAmountAttoRep', signature: 'DepositOnOutcome(address,uint8,uint256,uint256,uint256,uint256,uint256)' }))
+		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'amountAttoRep', indexed: expect.objectContaining({ depositor: snapshot.wallet.address }), topic0: depositOnOutcomeTopic }))
+		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.escalationGame, equals: '1000', field: 'cumulativeRepAmountAttoRep', topic0: depositOnOutcomeTopic }))
 		expect(action.evidence).toContainEqual(expect.objectContaining({ emitter: pool.repToken, equals: '1000', field: 'value', indexed: { from: snapshot.wallet.address, to: pool.escalationGame }, signature: 'Transfer(address,address,uint256)' }))
 		expect(plan.maximumCleanupTransactionCount).toBe(1)
 		expect(plan.lastValidBlockNumber).toBe('101')
@@ -627,7 +633,6 @@ describe('chaos operation catalog', () => {
 		if (pool === undefined) throw new Error('Pool fixture missing')
 		pool.escalationFinalQuestionResolution = 1
 		pool.escalationResolved = true
-		pool.forkCarryInitialized = true
 		pool.questionOutcome = 1
 		const originGame = address(83)
 		const candidate = {

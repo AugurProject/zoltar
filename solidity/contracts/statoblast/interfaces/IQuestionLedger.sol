@@ -52,8 +52,7 @@ interface IQuestionLedger {
 	function redeemCompleteSet(uint256 amountAttoShares) external;
 
 	function escalationGame() external view returns (EscalationGame);
-	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external;
-	function initializeForkCarry(address sourceGame) external;
+	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome, address sourceGame) external;
 	function activate() external;
 	function activateForkMode() external;
 	function questionData() external view returns (ZoltarQuestionData);
@@ -65,6 +64,7 @@ interface ISecurityPoolFactory {
 	function maximumReportCollateral() external view returns (uint256);
 	function maximumReportPriorityFeeAttoEthPerGas() external view returns (uint256);
 	function zoltar() external view returns (Zoltar);
+	function ensurePriceFeed(address securityPool, uint248 universeId) external returns (address);
 
 	struct QuestionLedgerDeployment {
 		IQuestionLedger questionLedger;
@@ -80,7 +80,6 @@ interface ISecurityPoolFactory {
 	function deployChildQuestionLedger(IQuestionLedger parent, uint248 universeId) external returns (IQuestionLedger questionLedger);
 	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId) external returns (IQuestionLedger questionLedger);
 	function securityPoolOf(IQuestionLedger questionLedger) external view returns (address securityPool);
-	function initializeSecurityPoolPriceFeedForUniverse(uint248 universeId) external returns (address);
 	function sharedPriceFeeds(address securityPool, uint248 universeId) external view returns (address);
 	function getQuestionLedger(address securityPool, uint256 questionId, uint248 universeId) external view returns (IQuestionLedger questionLedger);
 	function questionLedgerDeploymentsRange(uint256 startIndex, uint256 count) external view returns (QuestionLedgerDeployment[] memory deployments);

@@ -61,7 +61,6 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 			maximumQuestionHorizonSeconds,
 			questionAdmissionPolicy: policy,
 			economics: configuration,
-			creationCode: `0x${securityPoolArtifact.evm.bytecode.object}`,
 		})
 		const receipt = await owner().waitForTransactionReceipt({ hash: await owner().sendTransaction({ ...request, gas: 16_777_216n }) })
 		if (receipt.status !== 'success') throw new Error('Security pool deployment must succeed within the transaction gas limit')

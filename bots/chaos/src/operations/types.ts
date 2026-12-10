@@ -127,8 +127,6 @@ export interface PoolSnapshot {
 	escalationGame: Address
 	/** Canonical operational-resolution state used to classify inherited carry work. */
 	escalationResolved: boolean
-	/** Whether the escalation game has installed the inherited carry its claims need. */
-	forkCarryInitialized: boolean
 	/** Canonical final escalation outcome, or the contract's unresolved sentinel. */
 	escalationFinalQuestionResolution: number
 	systemState: number
@@ -153,8 +151,7 @@ export interface PoolSnapshot {
 	ownQuestionForkSpender: Address
 	escalationCanTriggerOwnFork: boolean
 	escalationForkContinuation: boolean
-	escalationForkCarryFundingComplete: boolean
-	escalationForkResumedAt: string
+	escalationForkResumed: boolean
 	escalationGameEndTime: string
 	escalationHasReachedNonDecision: boolean
 	escalationNonDecisionState: number

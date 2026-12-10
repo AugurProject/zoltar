@@ -62,6 +62,8 @@ contract QuestionLedger {
 	/// @dev Set at initialization for a fork child whose question carries a fixed fork outcome.
 	bool private hasInheritedForkOutcome;
 	bool private initialized;
+	// Set when the forker activates this prepared child. An origin ledger starts operational and is never activated.
+	bool private activated;
 	uint256 public initialEscalationGameDepositAttoRep;
 
 	event SystemStateSet(SystemState systemState);
@@ -370,26 +372,23 @@ contract QuestionLedger {
 		emit SystemStateSet(systemState);
 	}
 
-	/// @notice Forker-only: deploys the fork-continuation escalation game.
-	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, int256 elapsedAtFork, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome) external onlyForker {
+	/// @notice Forker-only: deploys the fork-continuation escalation game of `sourceGame`, started with its carry.
+	function initializeForkedEscalationGame(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, BinaryOutcomes.BinaryOutcome fixedQuestionOutcome, address sourceGame) external onlyForker {
 		require(address(escalationGame) == address(0), 'Game already initialized');
-		escalationGame = escalationGameFactory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome);
+		escalationGame = escalationGameFactory.deployEscalationGameFromFork(startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, sourceGame);
 		emit EscalationGameSet(escalationGame);
 	}
 
-	/// @notice Forker-only: has the continuation copy the carry of `sourceGame`, the game it continues.
-	function initializeForkCarry(address sourceGame) external onlyForker {
-		escalationGame.initializeForkCarry(sourceGame);
-	}
-
 	/// @notice Forker-only: makes a prepared child operational and resumes its fork-continuation escalation game.
-	/// @dev The forker activates only a ledger that is not yet operational, after any reporter carry is
-	/// complete. Such a ledger's only possible game is the paused continuation the forker installed,
-	/// so an existing game always resumes here. Resumption does no unbounded work.
+	/// @dev Only a prepared child that has never been operational activates, once: an origin ledger or an activated
+	/// child that later forked must never reopen. Such a ledger's only possible game is the paused continuation the
+	/// forker installed, so an existing game always resumes here. Resumption does no unbounded work.
 	function activate() external onlyForker {
+		require(address(parent()) != address(0) && !activated, 'Ledger already activated');
+		activated = true;
 		systemState = SystemState.Operational;
 		emit SystemStateSet(systemState);
-		// A successful resume always records a nonzero native resume time.
+		// A prepared child's only possible game is its paused continuation, which resumes here.
 		if (address(escalationGame) != address(0x0)) escalationGame.resumeFromFork();
 		refreshSecurityPoolFees();
 	}

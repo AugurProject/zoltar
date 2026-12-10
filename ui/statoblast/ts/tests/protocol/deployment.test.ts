@@ -7,6 +7,7 @@ import { SECURITY_POOL_MODULE_IDS } from '@zoltar/statoblast-shared/deployment/d
 import type { WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import { getGenesisNetworkProfile, MAINNET_NETWORK_PROFILE, SEPOLIA_NETWORK_PROFILE, createSimulationProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes, getDeploymentSteps, getStatoblastUiDeploymentSteps, getDeploymentStepConstructorArguments, loadDeploymentStatusOracleSnapshot } from '@zoltar/ui-statoblast-shared/protocol/deployment.js'
+import { statoblast_factories_EscalationGameFactory_EscalationGameFactory } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
 import { assertDeploymentStepRuntimeCode } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
@@ -30,7 +31,7 @@ async function captureDeploymentInitCode(deploy: (client: WriteClient) => Promis
 
 describe('statoblast deployment steps', () => {
 	test('pins every directly deployed Statoblast artifact to its expected runtime code hash', () => {
-		expect(assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes()).toEqual(['escalationGameDepositDelegate', 'openOracle'])
+		expect(assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes()).toEqual(['openOracle'])
 	})
 
 	test('uses plain labels for the universe deployment steps', () => {
@@ -93,15 +94,12 @@ describe('statoblast deployment steps', () => {
 		}
 	})
 
-	test('deploys the shared deposit delegate before binding it to the factory', async () => {
-		const steps = getDeploymentSteps(simulationProfile)
-		const factory = steps.find(step => step.id === 'escalationGameFactory')
-		const deposit = steps.find(step => step.id === 'escalationGameDepositDelegate')
-		if (factory === undefined || deposit === undefined) throw new Error('Missing escalation deployment step')
-		expect(factory.dependencies).toEqual(['proxyDeployer', 'escalationGameDepositDelegate'])
-		expect(steps.indexOf(deposit)).toBeLessThan(steps.indexOf(factory))
+	test('deploys the escalation game factory from its bare creation code', async () => {
+		const factory = getDeploymentSteps(simulationProfile).find(step => step.id === 'escalationGameFactory')
+		if (factory === undefined) throw new Error('Missing escalation deployment step')
+		expect(factory.dependencies).toEqual(['proxyDeployer'])
 		const initCode = await captureDeploymentInitCode(factory.deploy)
-		expect(initCode.endsWith(encodeAbiParameters([{ type: 'address' }], [deposit.address]).slice(2))).toBe(true)
+		expect(initCode.endsWith(statoblast_factories_EscalationGameFactory_EscalationGameFactory.evm.bytecode.object)).toBe(true)
 	})
 
 	test('the deployment status oracle step deploys the statoblast oracle, not the zoltar-only oracle', async () => {
@@ -109,7 +107,7 @@ describe('statoblast deployment steps', () => {
 			const steps = getDeploymentSteps(profile)
 			const oracleStep = steps.find(step => step.id === 'deploymentStatusOracle')
 			if (oracleStep === undefined) throw new Error(`Missing deployment status oracle step for ${profile.id}`)
-			const statoblastStepIds = ['questionForker', 'escalationGameDepositDelegate', 'escalationGameFactory', 'securityPoolFactory', ...SECURITY_POOL_MODULE_IDS]
+			const statoblastStepIds = ['questionForker', 'escalationGameFactory', 'securityPoolFactory', ...SECURITY_POOL_MODULE_IDS]
 			for (const stepId of statoblastStepIds) {
 				if (steps.every(step => step.id !== stepId)) throw new Error(`Missing statoblast deployment step ${stepId} for ${profile.id}`)
 			}

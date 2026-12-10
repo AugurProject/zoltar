@@ -28,11 +28,10 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 
 	function install(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyDelegateCall {
 		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');
-		ICapitalHost host = ICapitalHost(address(this));
-		require(adapter.code.length != 0 && lots != 0 && repPerLot != 0 && commitmentPerLot >= host.minimumCommitmentAttoEth(), 'Invalid auction cohort');
+		require(adapter.code.length != 0 && lots != 0 && repPerLot != 0 && commitmentPerLot >= minimumCommitmentAttoEth(), 'Invalid auction cohort');
 		// The ordinary index floors REP before dividing by K. This congruence
 		// makes that first division exact per lot, including a one-lot winner.
-		uint256 multiplier = host.securityMultiplierBps();
+		uint256 multiplier = securityMultiplierBps();
 		require(mulmod(repPerLot, SecurityPoolUtils.BPS_DENOMINATOR, multiplier) == 0, 'Auction collateral ratio rounds per vault');
 		uint256 principal = lots * repPerLot;
 		uint256 commitment = lots * commitmentPerLot;
@@ -53,7 +52,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 	/// always active and never retires.
 	function claimBid(uint256 bidId) external onlyDelegateCall returns (uint96) {
 		require(!importing, 'Auction capital unavailable');
-		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority, universeId());
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority(), universeId());
 		// An unfinalized auction claims only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.claimBid(bidId);
 		address bidder = bid.bidder;
@@ -87,7 +86,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		uint256 maxPrice;
 		if (id != 0) {
 			SecurityPoolCommitmentIndex.Account memory current = commitmentIndex.accountOf(id);
-			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, ICapitalHost(address(this)).securityMultiplierBps());
+			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, securityMultiplierBps());
 		}
 		bool merged = id != 0;
 		id = commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice);

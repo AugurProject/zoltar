@@ -78,21 +78,22 @@ describe('Statoblast: security pool canonical question registration', () => {
 		const deployments = await owner.readContract({ ...factory, functionName: 'questionLedgerDeploymentsRange', args: [0n, count] })
 		expect(deployments.length).toBe(Number(count))
 		expect(deployments.map(deployment => getAddress(deployment.questionLedger))).toContain(getAddress(ledger))
-
 		const source = fixture.base.genesisUniverse
+		const child = getChildUniverseId(source, 1)
+		// Only the pool itself may create a feed for a universe its fork coordinator does not know yet.
+		await expect(owner.simulateContract({ ...factory, functionName: 'ensurePriceFeed', args: [fixture.securityPool, child] })).rejects.toThrow('Unknown security pool universe')
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
 		await approveToken(owner, getRepTokenAddress(source), getZoltarAddress())
 		await forkUniverse(owner, source, fixture.base.questionId)
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'initiateQuestionLedgerFork', args: [ledger] }))
-		const child = getChildUniverseId(source, 1)
 		// A fork child also checkpoints at deployment; registration adds a reconciliation only for settlement its universe already holds.
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
 		const other = fixture.other()
 		// The child REP must exist before the forker readies the branch.
 		await ensureChild(owner, source, 1n)
 		await fixture.base.mockWindow.setTime((await getUniverseData(owner, source)).forkTime + 63n * DAY)
-		const { result: childLedger } = await other.simulateContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [ledger, child] })
-		const preparation = await writeContractAndWait(other, () => other.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [ledger, child] }))
+		const { result: childLedger } = await other.simulateContract({ ...forker, functionName: 'materialize', args: [ledger, child, false] })
+		const preparation = await writeContractAndWait(other, () => other.writeContract({ ...forker, functionName: 'materialize', args: [ledger, child, false] }))
 		const childRead = { abi: ledgerArtifact.abi, address: childLedger }
 		// Deploying the child ledger creates its branch's shared feed.
 		const feed = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] })

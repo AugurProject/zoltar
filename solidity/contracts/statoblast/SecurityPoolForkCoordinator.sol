@@ -39,13 +39,14 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 	/// @dev Each coordinator clone binds its security pool, Zoltar and the origin universe as ABI words.
 	uint256 private constant BINDING_WORDS = 3;
 	bool private entered;
-	/// @dev Security pool time freezes at a source fork. Each child inherits that time,
-	/// then advances only when that branch becomes operational. All inherited games
-	/// share that activation anchor. Native fee deadlines still use blockchain time.
+	/// @dev Security pool time is the one clock reporting, settlement and finality use. The origin's equals
+	/// native time. Every universe's clock stops at its native fork. A child starts at its parent's
+	/// clock at that fork (`inheritedTime`) and stays there until its branch activates; activation
+	/// resumes it one second past `inheritedTime`, so a deadline equal to `inheritedTime` (the
+	/// question the parent forked on) is already past from the branch's first block.
 	struct UniverseClock {
-		uint48 securityPoolTimeAnchor;
-		uint48 wallAnchor;
-		bool registered;
+		uint48 inheritedTime;
+		uint48 activatedAt;
 		bool ready;
 	}
 	mapping(uint248 => UniverseClock) public clocks;
@@ -112,12 +113,10 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		entered = false;
 	}
 
-	/// @notice Registers the origin universe's clock and marks it operational once the security pool is set up.
+	/// @notice Marks the origin universe's clock operational once the security pool is set up.
 	function activateOrigin() external {
 		require(msg.sender == address(securityPool()), 'Origin activation unavailable');
-		UniverseClock storage clock = clocks[originUniverseId()];
-		clock.registered = true;
-		clock.ready = true;
+		clocks[originUniverseId()].ready = true;
 	}
 	function isReady(uint248 universeId) external view returns (bool) {
 		return clocks[universeId].ready;
@@ -132,8 +131,8 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint256 forkTime = zoltar().getForkTime(universeId);
 		UniverseClock memory clock = clocks[universeId];
 		if (forkTime == 0 || !clock.ready) return 0;
-		// The origin's wall anchor is zero; a child's is its activation time.
-		return Math.max(forkTime, clock.wallAnchor) + FORK_CHOICE_TIME;
+		// The origin's activation time is zero; a child's is when its branch activated.
+		return Math.max(forkTime, clock.activatedAt) + FORK_CHOICE_TIME;
 	}
 	/// @notice Returns the earliest time a branch of this universe's fork can activate, or zero
 	/// when `getForkChoiceDeadline` is zero.
@@ -171,54 +170,65 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 			repairAuction.inventoryAttoRep()
 		);
 	}
-	/// @notice The security pool clock used for settlement and finality, adjusted for fork pauses.
+	/// @notice The security pool clock used for settlement, reporting and finality.
 	function securityPoolTime(uint248 universeId) public view returns (uint48) {
-		uint256 wall = zoltar().getForkTime(universeId);
-		return _forkAwareTimeAt(universeId, wall == 0 ? block.timestamp : Math.min(wall, block.timestamp));
+		uint256 forkTime = zoltar().getForkTime(universeId);
+		return
+			_securityPoolTimeAt(universeId, forkTime == 0 ? block.timestamp : Math.min(forkTime, block.timestamp), true);
 	}
-	/// @dev A branch's activation itself counts as one second of security pool time, so the
-	/// fork question it fixed (deadline: the branch's anchor) is final from activation. A child
-	/// whose native fork came before its activation therefore freezes at that first second
-	/// rather than at its anchor, and never needs its descendants to run for that question.
-	function _forkAwareTimeAt(uint248 universeId, uint256 wall) private view returns (uint48) {
-		UniverseClock memory clock = clocks[universeId];
-		if (clock.ready && universeId != originUniverseId()) wall = Math.max(wall, clock.wallAnchor);
-		return _securityPoolTimeAt(universeId, wall);
-	}
-	/// @dev The linear map between native and security pool time. An active child's map starts one
-	/// second before its activation (see `_forkAwareTimeAt`).
-	function _securityPoolTimeAt(uint248 universeId, uint256 wall) private view returns (uint48) {
-		UniverseClock memory clock = clocks[universeId];
-		require(clock.registered, 'Unknown security pool universe');
-		uint256 wallAnchor = _effectiveWallAnchor(universeId, clock);
-		uint256 securityPoolTimestamp =
-			clock.securityPoolTimeAnchor +
-				((clock.ready || universeId == originUniverseId()) && wall > wallAnchor ? wall - wallAnchor : 0);
-		require(securityPoolTimestamp <= type(uint48).max, 'Security pool clock exhausted');
-		return uint48(securityPoolTimestamp);
-	}
-	function _effectiveWallAnchor(uint248 universeId, UniverseClock memory clock) private view returns (uint256) {
-		return clock.ready && universeId != originUniverseId() ? uint256(clock.wallAnchor) - 1 : clock.wallAnchor;
-	}
+	/// @notice The clock's value at this universe's native fork, where it stops.
 	function forkSecurityPoolTime(uint248 universeId) external view returns (uint48) {
 		uint256 forkTime = zoltar().getForkTime(universeId);
 		require(forkTime != 0, 'Universe has not forked');
-		return _forkAwareTimeAt(universeId, forkTime);
+		return _securityPoolTimeAt(universeId, forkTime, true);
 	}
+	/// @notice Converts a native timestamp the protocol records in native time (price validity, fee checkpoints).
+	/// A native time before a branch's activation maps to its inherited time.
 	function securityPoolTimeForNative(uint248 universeId, uint48 timestamp) external view returns (uint48) {
-		return _securityPoolTimeAt(universeId, timestamp);
+		return _securityPoolTimeAt(universeId, timestamp, false);
 	}
+	/// @notice Display only: the native time at which an operational, unforked universe's clock reaches
+	/// `timestamp`, the inverse of `securityPoolTimeForNative`. An active branch maps linearly, so a time before its
+	/// inherited time, such as an inherited game's start, maps to the matching earlier native time. A branch still in
+	/// preparation reads its inherited time until its earliest activation, so earlier times map there.
+	/// Protocol decisions never read this.
 	function nativeTimeForSecurityPoolTime(uint248 universeId, uint48 timestamp) external view returns (uint48) {
-		UniverseClock memory clock = clocks[universeId];
-		require(clock.registered && timestamp >= clock.securityPoolTimeAnchor, 'Security pool time precedes universe');
-		uint256 wall = _effectiveWallAnchor(universeId, clock) + timestamp - clock.securityPoolTimeAnchor;
+		UniverseClock memory clock = _knownClock(universeId);
+		if (universeId == originUniverseId()) return timestamp;
+		// An active branch's base, the native second before activation, is after its parent universe's fork, whose
+		// security pool time it inherited, so `base - inheritedTime` cannot underflow.
+		uint256 base = clock.ready ? clock.activatedAt - 1 : _recapitalizationDeadline(branches[universeId].parent);
+		uint256 wall = !clock.ready && timestamp <= clock.inheritedTime ? base : base - clock.inheritedTime + timestamp;
 		require(wall <= type(uint48).max, 'Native clock exhausted');
 		return uint48(wall);
 	}
+	/// @dev `atActivation` reads a native time before an operational branch's activation (a native fork that
+	/// preceded it) as its first second; otherwise such a time maps to the inherited time.
+	function _securityPoolTimeAt(uint248 universeId, uint256 wall, bool atActivation) private view returns (uint48) {
+		UniverseClock memory clock = _knownClock(universeId);
+		uint256 time;
+		if (universeId == originUniverseId()) time = wall;
+		else if (!clock.ready || (wall < clock.activatedAt && !atActivation)) time = clock.inheritedTime;
+		else time = clock.inheritedTime + 1 + (wall > clock.activatedAt ? wall - clock.activatedAt : 0);
+		require(time <= type(uint48).max, 'Security pool clock exhausted');
+		return uint48(time);
+	}
+	/// @dev The origin's clock exists once it is ready; a child's once its branch is prepared.
+	function _knownClock(uint248 universeId) private view returns (UniverseClock memory clock) {
+		clock = clocks[universeId];
+		require(clock.ready || branches[universeId].prepared, 'Unknown security pool universe');
+	}
 
 	function inheritedFixedOutcome(uint248 universeId, uint256 questionId) external view returns (bool, uint256) {
-		uint256 id = fixedTree.get(branches[universeId].fixedRoot, questionId);
-		return id == 0 ? (false, uint256(0)) : (true, id - 1);
+		uint256 fixer = fixedTree.get(branches[universeId].fixedRoot, questionId);
+		return fixer == 0 ? (false, uint256(0)) : (true, branches[uint248(fixer - 1)].outcome);
+	}
+	/// @notice The security pool time after which a fork-fixed question is final, or zero when no fork fixed it.
+	/// @dev The only record of this deadline: the fork decided the question in the branch that fixed it, so it is
+	/// final from that branch's first second, and unrelated later forks inherit it unchanged.
+	function fixedQuestionFinalAfter(uint248 universeId, uint256 questionId) external view returns (uint48) {
+		uint256 fixer = fixedTree.get(branches[universeId].fixedRoot, questionId);
+		return fixer == 0 ? 0 : clocks[uint248(fixer - 1)].inheritedTime;
 	}
 
 	function freeze(uint248 universeId) external nonReentrant {
@@ -232,7 +242,7 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		require(clocks[universeId].ready, 'Prepare source branch first');
 		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		(fork.backing, fork.commitment) = capital.freeze();
-		(fork.cash, fork.units) = securityPool().settlement().sealUniverse(universeId, _forkAwareTimeAt(universeId, forkTime));
+		(fork.cash, fork.units) = securityPool().settlement().sealUniverse(universeId, _securityPoolTimeAt(universeId, forkTime, true));
 		capital.synchronizeDemand(fork.cash);
 		securityPool().reporters().freezeFork(universeId);
 		fork.frozen = true;
@@ -269,21 +279,17 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		child = zoltar().getChildUniverseId(parent, outcome);
 		Branch storage branch = branches[child];
 		if (branch.prepared) return child;
-		uint256 anchor = _recapitalizationDeadline(parent);
-		require(anchor <= type(uint48).max, 'Fork clock exhausted');
-		clocks[child] = UniverseClock({securityPoolTimeAnchor: _forkAwareTimeAt(parent, zoltar().getForkTime(parent)), wallAnchor: uint48(anchor), registered: true, ready: false});
-		securityPool().prepareForkChild(parent, outcome);
+		// Every caller froze the parent first, so its fork schedule exists; the child's preparation clock reads it.
+		clocks[child].inheritedTime = _securityPoolTimeAt(parent, zoltar().getForkTime(parent), true);
 		branch.parent = parent;
 		branch.outcome = outcome;
 		branch.prepared = true;
+		securityPool().prepareForkChild(parent, outcome);
 		uint64 root = branches[parent].fixedRoot;
 		(, uint256 questionId, , , ) = zoltar().universes(parent);
-		// A later fork cannot overwrite a question outcome already fixed in an ancestor.
-		if (fixedTree.get(root, questionId) == 0) {
-			// Valid scalar outcomes have reserved zero bits below bit 255; categorical
-			// outcomes are bounded by the label count. Neither can be uint256.max.
-			root = fixedTree.set(root, questionId, outcome + 1);
-		}
+		// A later fork cannot overwrite a question outcome already fixed in an ancestor. The map records the
+		// branch that fixed it, whose outcome and anchor are the question's outcome and deadline everywhere below.
+		if (fixedTree.get(root, questionId) == 0) root = fixedTree.set(root, questionId, uint256(child) + 1);
 		branch.fixedRoot = root;
 	}
 
@@ -350,11 +356,20 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint256 targetCash = settlement.ledger().requiredForkCash(settlement.bookIds(branch.parent));
 		uint256 settlementShortfallAttoEth = targetCash - branch.parentCash;
 		if (fork.units != 0 && settlementShortfallAttoEth >= securityPool().minimumCommitmentAttoEth()) {
-			SecurityPoolRepairAuction repairAuction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(securityPool().repairAuctionImplementation(), abi.encode(address(this), securityPool(), child, _recapitalizationDeadline(branch.parent), inventoryAttoRep, settlementShortfallAttoEth)));
+			SecurityPoolRepairAuction repairAuction = _createRepairAuction(child, _recapitalizationDeadline(branch.parent), inventoryAttoRep, settlementShortfallAttoEth);
 			repairAuction.initialize();
 			branch.repairAuction = repairAuction;
 			return true;
 		}
+	}
+
+	/// @dev Binds the auction's configuration in `SecurityPoolRepairAuction`'s binding order.
+	function _createRepairAuction(uint248 child, uint256 closesAt, uint256 inventoryAttoRep, uint256 shortfallAttoEth) private returns (SecurityPoolRepairAuction) {
+		ISecurityPool pool = securityPool();
+		SecurityPoolCapitalLedger capital = pool.capitalLedger(child);
+		uint256 multiplier = capital.securityMultiplierBps();
+		return
+			SecurityPoolRepairAuction(SecurityPoolBoundClones.create(pool.repairAuctionImplementation(), abi.encode(address(this), pool, child, closesAt, inventoryAttoRep, shortfallAttoEth, capital, pool.collateralToken(), pool.minimumCommitmentAttoEth(), multiplier, SecurityPoolUtils.repairRepGrid(multiplier))));
 	}
 
 	function finalizeBranch(uint248 child) external nonReentrant {
@@ -369,7 +384,7 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		require(block.timestamp >= _recapitalizationDeadline(branch.parent), 'Fork activation window still open');
 		uint256 raisedAttoEth = _settleBranchRepairAuction(child, branch);
 		// No inherited reporting time elapses while the branch is in preparation.
-		clocks[child].wallAnchor = CheckedCast.toUint48(block.timestamp);
+		clocks[child].activatedAt = CheckedCast.toUint48(block.timestamp);
 		_initializeChildSettlement(child, branch, raisedAttoEth);
 		securityPool().capitalLedger(child).finishForkImport(branch.parentCash + raisedAttoEth);
 		clocks[child].ready = true;
@@ -403,10 +418,10 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint48 finalAfter;
 		if (branch.fixedRoot != branches[branch.parent].fixedRoot) {
 			(, forkQuestion, , , ) = zoltar().universes(branch.parent);
-			// The fork decided this question here, so it is final from the branch's first second.
-			finalAfter = clocks[child].securityPoolTimeAnchor;
+			// The fork decided this question here; activation starts the clock past this deadline.
+			finalAfter = clocks[child].inheritedTime;
 		}
-		// The fee clock follows the security pool clock, whose activation second starts one second earlier.
+		// The fee clock follows the security pool clock, which reads `inheritedTime + 1` at activation.
 		settlement.createChildUniverse(branch.parent, child, branch.parentCash, raisedAttoEth, CheckedCast.toUint48(nativeForkTime == 0 ? block.timestamp - 1 : nativeForkTime), forkQuestion, finalAfter);
 	}
 

@@ -60,7 +60,7 @@ describe('Audit PoC: escalation logarithm precision liveness', () => {
 		}
 		const game = await getQuestionLedgersEscalationGame(client, pool)
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getBindingCapitalAttoRep' }), reportBond + 1n, 'both successful deposits must leave binding capital strictly between the bond and threshold')
-		const activationTime = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'activationTime' })
+		const activationTime = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'startTime' })
 		const deadline = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getEscalationGameEndDate' })
 		assert.strictEqual(deadline, activationTime + ESCALATION_TIME_LENGTH - 1n, 'the flat rounded curve stays unresolved until its terminal jump')
 		await mockWindow.setTime(deadline)
@@ -72,7 +72,9 @@ describe('Audit PoC: escalation logarithm precision liveness', () => {
 		await withdrawFromEscalationGame(client, pool, QuestionOutcome.Yes, [0n])
 		assert.ok((await getERC20Balance(client, token, client.account.address)) - walletBeforeClaim > reportBond + 2n, 'the winning deposit must unlock its principal and reward')
 		await withdrawFromEscalationGame(client, pool, QuestionOutcome.No, [0n])
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'totalDisputeStakedAttoRep' }), 0n, 'both reports must leave logical escrow fully settled')
+		// Settled claims leave only the unclaimable rounding residual, which the sweep burns.
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'sweepResidualRepToQuestionLedger' }))
+		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDisputeBackingAttoRep' }), 0n, 'both reports and the residual sweep must leave reporter custody empty')
 	})
 
 	test('a funded game with a power-of-two threshold ratio resolves and releases its assets', async () => {
@@ -103,7 +105,7 @@ describe('Audit PoC: escalation logarithm precision liveness', () => {
 		const activationTime = await client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
 			address: escalationGame,
-			functionName: 'activationTime',
+			functionName: 'startTime',
 		})
 		await mockWindow.setTime(activationTime + ESCALATION_TIME_LENGTH + 1n)
 

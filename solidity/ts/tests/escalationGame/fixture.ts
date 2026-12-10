@@ -7,12 +7,12 @@ import { createWriteClient, writeContractAndWait, type WriteClient } from '../..
 import { TEST_ADDRESSES, MAX_UINT256 } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
-import { depositIdOf, getEscrowedRepByVault, getTotalEscrowedRep, readCarryTotal, readIsDepositConsumed, readTimeSinceStartFromAttritionCost } from '../../testSupport/simulator/utils/contracts/escalationGame'
+import { deployStandaloneEscalationGame, depositIdOf, getDisputeBacking, getEscrowedRepByVault, getStartTime, readCarryTotal, readIsDepositConsumed, readTimeSinceStartFromAttritionCost, toGameNativeTime } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { ensureZoltarDeployed, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { ensureInfraDeployed, getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
+import { ensureInfraDeployed } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { statoblast_EscalationGame_EscalationGame, ReputationToken_ReputationToken, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact, test_statoblast_FalseReturningERC20_FalseReturningERC20 } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
-import { FRESH_FORK_RESPONSE_PERIOD, requireContractAddress, type LocalAccountingDeposit, createEscalationGameCarryHelpers } from './carryHelpers'
+import { FRESH_FORK_RESPONSE_PERIOD, NO_FORK_CARRY, requireContractAddress, type ForkCarry, type LocalAccountingDeposit, createEscalationGameCarryHelpers } from './carryHelpers'
 
 export function useEscalationGameFixture() {
 	const { getAnvilWindowEthereum, setBaselineSnapshot } = useIsolatedAnvilNode()
@@ -44,15 +44,7 @@ export function useEscalationGameFixture() {
 					args: [testQuestionLedgerAddress, MAX_UINT256],
 				}),
 		)
-		const escalationGameDeploymentHash = await client.sendTransaction({
-			data: encodeDeployData({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
-				bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-				args: [testQuestionLedgerAddress, repTokenAddress, getInfraContractAddresses().escalationGameDepositDelegate],
-			}),
-		})
-		const escalationGameDeploymentReceipt = await client.waitForTransactionReceipt({ hash: escalationGameDeploymentHash })
-		const escalationGameAddress = requireContractAddress(escalationGameDeploymentReceipt.contractAddress, 'escalation game deployment address')
+		const escalationGameAddress = await deployStandaloneEscalationGame(client, testQuestionLedgerAddress, repTokenAddress)
 		questionLedgerByEscalationGame.set(escalationGameAddress, testQuestionLedgerAddress)
 		await writeContractAndWait(
 			client,
@@ -103,18 +95,23 @@ export function useEscalationGameFixture() {
 				}),
 		)
 
-	// `forkCarryInitialBackingAttoRep` is the reporter escrow the canonical factory binds from the parent.
-	const startEscalationFromFork = async (escalationGameAddress: Address, startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint, elapsedAtFork: bigint, fixedQuestionOutcome = QuestionOutcome.None, forkCarryInitialBackingAttoRep = 0n) =>
-		await writeContractAndWait(
+	// The continuation installs `carry` as it starts, as the canonical forker does. Its harness clock resumes
+	// `elapsedAtFork` along the curve (negative: activation delay still pending).
+	const startEscalationFromFork = async (escalationGameAddress: Address, startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint, elapsedAtFork: bigint, fixedQuestionOutcome = QuestionOutcome.None, carry: ForkCarry = NO_FORK_CARRY) => {
+		const questionLedger = requireQuestionLedger(escalationGameAddress)
+		const source = await carryHelpers.stageCarryViaTestQuestionLedger(questionLedger, carry)
+		await writeContractAndWait(client, () => client.writeContract({ abi: escalationGameProofTestPoolArtifact.abi, address: questionLedger, functionName: 'setContinuationElapsed', args: [elapsedAtFork] }))
+		return await writeContractAndWait(
 			client,
 			async () =>
 				await client.writeContract({
 					abi: statoblast_EscalationGame_EscalationGame.abi,
 					address: escalationGameAddress,
 					functionName: 'startFromFork',
-					args: [startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, false, forkCarryInitialBackingAttoRep],
+					args: [startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, false, source],
 				}),
 		)
+	}
 
 	const requireQuestionLedger = (escalationGameAddress: Address) => {
 		const questionLedgerAddress = questionLedgerByEscalationGame.get(escalationGameAddress)
@@ -136,9 +133,9 @@ export function useEscalationGameFixture() {
 		)
 	}
 
-	const deployForkContinuationEscalationGame = async (elapsedAtFork = 0n, forkCarryInitialBackingAttoRep = 0n) => {
+	const deployForkContinuationEscalationGame = async (elapsedAtFork = 0n, carry: ForkCarry = NO_FORK_CARRY) => {
 		const deployment = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(deployment.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, elapsedAtFork, QuestionOutcome.None, forkCarryInitialBackingAttoRep)
+		await startEscalationFromFork(deployment.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, elapsedAtFork, QuestionOutcome.None, carry)
 		return deployment
 	}
 
@@ -153,20 +150,21 @@ export function useEscalationGameFixture() {
 			}),
 		)
 
+	/** The native time at which the harness clock of a continuation resumed (or will resume). */
+	const readContinuationResumedAt = async (escalationGameAddress: Address) => {
+		const elapsedAtResume = await client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: requireQuestionLedger(escalationGameAddress), functionName: 'continuationElapsed' })
+		return await toGameNativeTime(client, escalationGameAddress, (await getStartTime(client, escalationGameAddress)) + elapsedAtResume)
+	}
+
+	/** Resumes the continuation if needed and moves past the curve time at which it costs `targetAttritionCost`. */
 	const advanceForkContinuationPastStart = async (escalationGameAddress: Address, targetAttritionCost = reportBond + 1n) => {
-		const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumedAt' })
-		if (resumedAt === 0n) await resumeEscalationFromFork(escalationGameAddress)
-		const forkResumedAt = await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			address: escalationGameAddress,
-			functionName: 'forkResumedAt',
-			args: [],
-		})
+		if (!(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed' }))) await resumeEscalationFromFork(escalationGameAddress)
 		const elapsedAtTargetCost = await readTimeSinceStartFromAttritionCost(client, escalationGameAddress, targetAttritionCost)
-		const elapsedAtFork = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkElapsedAtStart' })
-		const remainingCurveTime = elapsedAtTargetCost - elapsedAtFork
+		const elapsedAtResume = await client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: requireQuestionLedger(escalationGameAddress), functionName: 'continuationElapsed' })
+		const resumedAt = await readContinuationResumedAt(escalationGameAddress)
+		const remainingCurveTime = elapsedAtTargetCost - elapsedAtResume
 		const elapsedAfterResume = remainingCurveTime > FRESH_FORK_RESPONSE_PERIOD ? remainingCurveTime : FRESH_FORK_RESPONSE_PERIOD
-		await mockWindow.setTime(forkResumedAt + elapsedAfterResume + 1n)
+		await mockWindow.setTime(resumedAt + elapsedAfterResume + 1n)
 	}
 
 	const depositOnOutcomeViaProofTestQuestionLedger = async (testQuestionLedgerAddress: Address, depositor: Address, outcome: QuestionOutcome, amountAttoRep: bigint) =>
@@ -181,18 +179,16 @@ export function useEscalationGameFixture() {
 				}),
 		)
 
-	const assertEscrowAccounting = async (escalationGameAddress: Address, expectedTotalEscrowedAttoRep: bigint) => {
-		assert.strictEqual(await getTotalEscrowedRep(client, escalationGameAddress), expectedTotalEscrowedAttoRep, 'total escrowed REP should match scenario accounting')
+	const assertEscrowAccounting = async (escalationGameAddress: Address, expectedDisputeBackingAttoRep: bigint) => {
+		assert.strictEqual(await getDisputeBacking(client, escalationGameAddress), expectedDisputeBackingAttoRep, 'reporter custody should hold the scenario REP')
 	}
 
-	const assertLocalYesAccountingModel = async (escalationGameAddress: Address, vaults: readonly Address[], deposits: readonly LocalAccountingDeposit[]) => {
+	/** `custodyAttoRep` defaults to the escrowed deposits, which all-Yes custody holds until they are claimed. */
+	const assertLocalYesAccountingModel = async (escalationGameAddress: Address, vaults: readonly Address[], deposits: readonly LocalAccountingDeposit[], custodyAttoRep?: bigint) => {
 		const activeCarryDeposits = deposits.filter(deposit => deposit.carryActive)
 		const escrowedDeposits = deposits.filter(deposit => deposit.escrowed)
 		const activeCarryTotal = activeCarryDeposits.reduce((total, deposit) => total + deposit.amountAttoRep, 0n)
-		await assertEscrowAccounting(
-			escalationGameAddress,
-			escrowedDeposits.reduce((total, deposit) => total + deposit.amountAttoRep, 0n),
-		)
+		await assertEscrowAccounting(escalationGameAddress, custodyAttoRep ?? escrowedDeposits.reduce((total, deposit) => total + deposit.amountAttoRep, 0n))
 		await assertOutcomeCarryTotalsMatchComponents(escalationGameAddress)
 		assert.strictEqual(await readCarryTotal(client, escalationGameAddress, QuestionOutcome.Yes), activeCarryTotal, 'active local Yes commitments should match carry total')
 
@@ -312,6 +308,7 @@ export function useEscalationGameFixture() {
 		deployForkContinuationEscalationGame,
 		fundEscalationGame,
 		advanceForkContinuationPastStart,
+		readContinuationResumedAt,
 		depositOnOutcomeViaProofTestQuestionLedger,
 		assertEscrowAccounting,
 		assertLocalYesAccountingModel,

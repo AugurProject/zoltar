@@ -1,6 +1,6 @@
 import assert from '../../testSupport/simulator/utils/assert'
 import { beforeEach, describe, test } from 'bun:test'
-import type { Address } from '@zoltar/core-shared/evm/ethereum'
+import { getAddress, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
 import type { AnvilWindowEthereum } from '../../testSupport/simulator/AnvilWindowEthereum'
 import { createWriteClient, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
@@ -25,8 +25,6 @@ describe('Escalation Game: lifecycle and guards', () => {
 		depositOnOutcomeViaProofTestQuestionLedger,
 		depositOnOutcomeViaTestQuestionLedger,
 		claimCarriedDepositViaTestQuestionLedger,
-		initializeCarryViaTestQuestionLedger,
-		initializeCarryFromSourceViaTestQuestionLedger,
 		deployForkContinuationEscalationGame,
 	} = fixture
 	let mockWindow: AnvilWindowEthereum
@@ -41,7 +39,6 @@ describe('Escalation Game: lifecycle and guards', () => {
 		const child = await deployForkContinuationEscalationGame()
 		const preview = () => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.Yes, reportBond] })
 		await assert.rejects(preview(), /Invalid deposit preview/)
-		await initializeCarryViaTestQuestionLedger(child.testQuestionLedgerAddress, [0n, 0n, 0n])
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		assert.deepStrictEqual(await preview(), [reportBond, reportBond])
 	})
@@ -117,9 +114,6 @@ describe('Escalation Game: lifecycle and guards', () => {
 		await assert.rejects(startEscalation(alreadyStarted.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep), /Invalid game start/)
 		await assert.rejects(resumeEscalationFromFork(alreadyStarted.escalationGameAddress), /No fork mode/)
 
-		const excessiveForkTime = await deployEscalationGameWithProofPool()
-		await assert.rejects(startEscalationFromFork(excessiveForkTime.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH + 1n), /execution reverted|Reverted without a reason/i)
-
 		const fork = await deployForkContinuationEscalationGame()
 		await assert.rejects(
 			attacker.writeContract({
@@ -130,30 +124,20 @@ describe('Escalation Game: lifecycle and guards', () => {
 			}),
 			/Only question ledger/,
 		)
-		await assert.rejects(resumeEscalationFromFork(fork.escalationGameAddress), /Fork carry underfunded/)
-		await initializeCarryViaTestQuestionLedger(fork.testQuestionLedgerAddress, [0n, 0n, 0n])
 		await resumeEscalationFromFork(fork.escalationGameAddress)
 		await assert.rejects(resumeEscalationFromFork(fork.escalationGameAddress), /Fork resumed/)
 	})
 
-	test('carry installation guards reject wrong callers, modes and repeated installs', async () => {
-		const normal = await deployEscalationGameTestQuestionLedger()
-		await assert.rejects(initializeCarryViaTestQuestionLedger(normal.testQuestionLedgerAddress, [0n, 0n, 0n]), /No fork mode/)
-
-		const unauthorized = await deployForkContinuationEscalationGame()
-		await assert.rejects(
-			client.writeContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
-				address: unauthorized.escalationGameAddress,
-				functionName: 'initializeForkCarry',
-				args: [unauthorized.testQuestionLedgerAddress],
-			}),
-			/Only question ledger/,
-		)
-
-		const repeated = await deployForkContinuationEscalationGame()
-		await initializeCarryViaTestQuestionLedger(repeated.testQuestionLedgerAddress, [0n, 0n, 0n])
-		await assert.rejects(initializeCarryViaTestQuestionLedger(repeated.testQuestionLedgerAddress, [0n, 0n, 0n]), /Carry initialized/)
+	test('a continuation installs its carry as it starts, from a real source only', async () => {
+		const startArgs = (source: Address) => [reportBond, nonDecisionThresholdAttoRep, QuestionOutcome.None, false, source] as const
+		const fork = await deployEscalationGameWithProofPool()
+		const start = (source: Address) => client.simulateContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: fork.escalationGameAddress, functionName: 'startFromFork', args: startArgs(source) })
+		await assert.rejects(start(zeroAddress), /Bad source game/)
+		await assert.rejects(start(fork.escalationGameAddress), /Bad source game/)
+		await startEscalationFromFork(fork.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, 0n)
+		// No separate carry step exists: the started continuation already names its source, and cannot start again.
+		assert.strictEqual(getAddress(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: fork.escalationGameAddress, functionName: 'sourceGame' })), getAddress(fork.testQuestionLedgerAddress))
+		await assert.rejects(start(fork.testQuestionLedgerAddress), /Invalid game start/)
 	})
 
 	test('deposit preview rejects a tie trim that accepts zero REP (#1413)', async () => {
@@ -199,8 +183,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 		await assert.rejects(record(full.testQuestionLedgerAddress, reportBond, nonDecisionThresholdAttoRep + reportBond), /Outcome full/)
 
 		const resolved = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(resolved.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes)
-		await initializeCarryViaTestQuestionLedger(resolved.testQuestionLedgerAddress, [0n, 0n, 0n])
+		await startEscalationFromFork(resolved.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, { carryTotals: [0n, 0n, 0n] })
 		await resumeEscalationFromFork(resolved.escalationGameAddress)
 		await mockWindow.advanceTime(FRESH_FORK_RESPONSE_PERIOD + 1n)
 		await assert.rejects(
@@ -219,11 +202,10 @@ describe('Escalation Game: lifecycle and guards', () => {
 		test(`an expired continuation rejects a response at elapsed ${elapsed} without a fresh grace period`, async () => {
 			const parent = await deployEscalationGameTestQuestionLedger()
 			await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 100n * reportBond)
-			const child = await deployForkContinuationEscalationGame(0n, 100n * reportBond)
-			await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+			const child = await deployForkContinuationEscalationGame(0n, { source: parent.escalationGameAddress })
 			await fundEscalationGame(child.escalationGameAddress, 300n * reportBond)
 			await resumeEscalationFromFork(child.escalationGameAddress)
-			const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'forkResumedAt' })
+			const resumedAt = await fixture.readContinuationResumedAt(child.escalationGameAddress)
 			const beforeBoundary = await mockWindow.anvilSnapshot()
 			await mockWindow.setTime(resumedAt + elapsed)
 			assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.Yes)
@@ -288,8 +270,7 @@ describe('Escalation Game: lifecycle and guards', () => {
 		const parentCarryTotal = await readCarryTotal(client, parent.escalationGameAddress, QuestionOutcome.Yes)
 
 		const child = await deployEscalationGameWithProofPool()
-		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, parentCarryTotal)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		await startEscalationFromFork(child.escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, { source: parent.escalationGameAddress })
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await mockWindow.advanceTime(FRESH_FORK_RESPONSE_PERIOD + 1n)
 		assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.Yes, 'the carried balances should resolve to the fixed child outcome')

@@ -17,7 +17,10 @@ import {
 	addressCloneBindings,
 	boundCloneRuntimeCode,
 	capitalCloneBindings,
+	feeStreamsCloneBindings,
 	verifyBoundCloneCode,
+	verifyBoundCloneOf,
+	SECURITY_POOL_BINDING_WORDS,
 	type SecurityPoolReadClient,
 	type SecurityPoolEconomicsConfig,
 	type SecurityPoolOriginConfig,
@@ -27,7 +30,7 @@ import { Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { waitForSubmittedTransactionReceipt, type SubmittedTransactionReceiptOptions } from '@zoltar/ui-core-shared/transactions/transactionReceipt.js'
 import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact } from '../contractArtifact.js'
-import { getInfraContractAddresses, getSecurityPoolCreationCode, getSecurityPoolRuntimeCode } from './deploymentHelpers.js'
+import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from './deploymentHelpers.js'
 import { invalidPool, missingPoolContract } from '../copy/watchlist.js'
 import { positionNeedsConfirmedBlock, transactionOwnerRequired } from '../copy/securityPool.js'
 import { requireAddressValue, requireBigintValue } from './decoders.js'
@@ -83,22 +86,38 @@ export function verifyRuntimeCode(actual: Hex | undefined, expected: Hex, refere
 	if (mask(actual) !== mask(expected)) throw new Error(contractCodeUnverified(label))
 }
 
+/** Verify that `securityPool` is a clone of the canonical security pool implementation; the factory authenticates its configuration. */
+export async function verifySecurityPoolClone(client: Pick<ReadClient, 'getCode'>, securityPool: Address, blockNumber: bigint) {
+	verifyBoundCloneOf(await client.getCode({ address: securityPool, blockNumber }), getSecurityPoolImplementationAddress(), SECURITY_POOL_BINDING_WORDS, 'security pool')
+}
+
 /** Verify that `address` is the canonical bound clone of a shared module implementation with the expected bindings. */
 async function verifyModuleClone(client: Pick<ReadClient, 'getCode'>, address: Address, implementation: Address, bindings: Hex, label: string, blockNumber: bigint) {
 	verifyBoundCloneCode(await client.getCode({ address, blockNumber }), boundCloneRuntimeCode(implementation, bindings), label)
 }
 
-/** Commitment index and fee stream clones are bound to their capital ledger. */
+/** A commitment index clone is bound to its capital ledger. */
 export async function verifyCapitalModuleClone(client: Pick<ReadClient, 'getCode'>, address: Address, implementation: Address, ledger: Address, label: string, blockNumber: bigint) {
 	await verifyModuleClone(client, address, implementation, addressCloneBindings(ledger), label, blockNumber)
 }
 
-/** A capital ledger clone binds its universe, REP token, pool, protocol, pool economics, and the shared capital delegates. */
+/** A fee streams clone binds its capital ledger and the security pool's purchase- and resolution-fee periods. */
+export async function verifyFeeStreamsClone(client: ReadClient, securityPool: Address, address: Address, ledger: Address, blockNumber: bigint) {
+	const [purchaseFeePeriod, resolutionFeePeriod] = await Promise.all([
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'purchaseFeePeriod', blockNumber }),
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'resolutionFeePeriod', blockNumber }),
+	])
+	await verifyModuleClone(client, address, getInfraContractAddresses().securityPoolCapitalFeeStreamsImplementation, feeStreamsCloneBindings({ capitalLedger: ledger, purchaseFeePeriod, resolutionFeePeriod }), 'pool fees contract', blockNumber)
+}
+
+/** A capital ledger clone binds its universe, REP token, pool, protocol, pool economics, the shared capital delegates, and the pool's services and fork coordinator. */
 export async function verifyCapitalLedgerClone(client: ReadClient, securityPool: Address, ledger: Address, universeId: bigint, repToken: Address, blockNumber: bigint) {
 	const infrastructure = getInfraContractAddresses()
-	const [securityMultiplierBps, minimumCommitmentAttoEth] = await Promise.all([
+	const [securityMultiplierBps, minimumCommitmentAttoEth, services, forkAuthority] = await Promise.all([
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'statoblastSecurityMultiplierBps', blockNumber }),
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'minimumCommitmentAttoEth', blockNumber }),
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'services', blockNumber }),
+		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'forkController', blockNumber }),
 	])
 	const bindings = capitalCloneBindings({
 		universeId,
@@ -109,6 +128,8 @@ export async function verifyCapitalLedgerClone(client: ReadClient, securityPool:
 		minimumCommitmentAttoEth,
 		lifecycleDelegate: infrastructure.securityPoolCapitalLifecycleDelegate,
 		repairAuctionDelegate: infrastructure.securityPoolCapitalRepairAuctionDelegate,
+		services,
+		forkAuthority,
 	})
 	await verifyModuleClone(client, ledger, infrastructure.securityPoolCapitalLedgerImplementation, bindings, 'capital contract', blockNumber)
 }
@@ -118,8 +139,8 @@ export async function verifyCapitalLedgerClone(client: ReadClient, securityPool:
  * sets it up completely in the same transaction, and records it.
  * Runtime code alone proves nothing about the constructor arguments, so this record is what authenticates the modules.
  */
-async function requireCanonicalSecurityPool(client: Pick<ReadClient, 'readContract'>, securityPool: Address, blockNumber?: bigint, readUnverifiedCode?: ReadClient['getCode']) {
-	const recorded = await client.readContract({ address: getInfraContractAddresses().securityPoolFactory, abi: linksAbi, functionName: 'isSecurityPool', args: [securityPool], ...(blockNumber === undefined ? {} : { blockNumber }) })
+export async function requireCanonicalSecurityPool(client: Pick<ReadClient, 'readContract'>, securityPool: Address, blockNumber: bigint, readUnverifiedCode?: ReadClient['getCode']) {
+	const recorded = await client.readContract({ address: getInfraContractAddresses().securityPoolFactory, abi: linksAbi, functionName: 'isSecurityPool', args: [securityPool], blockNumber })
 	if (recorded === true) return
 	if (readUnverifiedCode === undefined) throw new Error(poolErrors.poolUnverified)
 	const code = await readUnverifiedCode({ address: securityPool, blockNumber })
@@ -152,7 +173,7 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 	await requireCanonicalSecurityPool(client, securityPool, blockNumber, fromDirectLink ? request => client.getCode(request) : undefined)
 	const snapshot = await loadSecurityPoolCapitalSnapshot({ client: securityPoolReadClient(client), securityPool, owner, universeId, blockNumber })
 	if (snapshot.blockHash !== anchor.hash) throw new Error(poolErrors.poolChanged)
-	verifyRuntimeCode(await client.getCode({ address: securityPool, blockNumber }), getSecurityPoolRuntimeCode(), securityPoolArtifact.evm.deployedBytecode.immutableReferences, 'securityPool')
+	await verifySecurityPoolClone(client, securityPool, blockNumber)
 	const [factory, zoltar, originUniverseId, admissionAddress, settlement, reporters, forkController, feeStreamsValue, lifecycleValue, services, capitalServicesValue, capitalForkValue, questionCount, auctionDelegateValue, auctionImplementationValue] = await Promise.all([
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'factory', blockNumber }),
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'zoltar', blockNumber }),
@@ -200,7 +221,7 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 	await Promise.all([
 		verifyCapitalLedgerClone(client, securityPool, snapshot.capitalLedger, universeId, snapshot.repToken, blockNumber),
 		verifyCapitalModuleClone(client, snapshot.commitmentIndex, infrastructure.securityPoolCommitmentIndexImplementation, snapshot.capitalLedger, 'pool capacity contract', blockNumber),
-		verifyCapitalModuleClone(client, feeStreams, infrastructure.securityPoolCapitalFeeStreamsImplementation, snapshot.capitalLedger, 'pool fees contract', blockNumber),
+		verifyFeeStreamsClone(client, securityPool, feeStreams, snapshot.capitalLedger, blockNumber),
 		verifyModuleClone(client, settlement, infrastructure.securityPoolSettlementImplementation, encodeAbiParameters(parseAbiParameters('address, address'), [securityPool, collateralToken]), 'payout contract', blockNumber),
 		verifyModuleClone(client, book, infrastructure.securityPoolSettlementBookImplementation, encodeAbiParameters(parseAbiParameters('address, uint256'), [settlement, minimumOutcomeRate]), 'payout records', blockNumber),
 		verifyModuleClone(client, reporters, infrastructure.securityPoolReporterLedgerImplementation, encodeAbiParameters(parseAbiParameters('address, address'), [securityPool, zoltar]), 'reporting contract', blockNumber),
@@ -243,7 +264,7 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 export type SecurityPoolAccountSnapshot = Awaited<ReturnType<typeof loadSecurityPoolAccount>>
 
 export function securityPoolCreationRequest(owner: Address, origin: SecurityPoolOriginConfig, maximumQuestionHorizonSeconds: bigint, questionAdmissionPolicy: Address, economics: SecurityPoolEconomicsConfig) {
-	return buildSecurityPoolDeploymentRequest({ owner, origin, maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics, factory: getInfraContractAddresses().securityPoolFactory, creationCode: getSecurityPoolCreationCode() })
+	return buildSecurityPoolDeploymentRequest({ owner, origin, maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics, factory: getInfraContractAddresses().securityPoolFactory })
 }
 /** The factory creates the security pool, so its address comes from the factory's deployment event, not the receipt. */
 export function securityPoolAddressFromCreationReceipt(receipt: { logs: Parameters<typeof securityPoolAddressFromDeploymentLogs>[0] }) {

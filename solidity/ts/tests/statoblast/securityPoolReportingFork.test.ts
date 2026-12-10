@@ -57,9 +57,9 @@ describe('Statoblast: native fork reporter registration', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: coordinatorArtifact.abi, address: coordinator, functionName: 'startBranch', args: [base.genesisUniverse, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: coordinatorArtifact.abi, address: coordinator, functionName: 'finalizeBranch', args: [child] }))
 		const forker = { abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker }
-		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'prepareSecurityPoolQuestion', args: [sourcePool(), child] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [sourcePool(), child, false] }))
 		const childPool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [base.questionId, child] })
-		if (materialize) await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materializeSecurityPoolQuestion', args: [sourcePool(), child] }))
+		if (materialize) await writeContractAndWait(owner, () => owner.writeContract({ ...forker, functionName: 'materialize', args: [sourcePool(), child, true] }))
 		return { child, childPool }
 	}
 	test('liquidating an underwriter cannot transfer or consume its separate wallet reporting claim', async () => {
@@ -202,17 +202,13 @@ describe('Statoblast: native fork reporter registration', () => {
 		await writeContractAndWait(fixture.other(), () => fixture.other().writeContract({ abi: poolArtifact.abi, address: sourcePool(), functionName: 'withdrawFromEscalationGame', args: [1, [0n]] }))
 	})
 
-	test('the child game replaces the live reporter source only once it carries the source game', async () => {
+	test('the child game replaces the live reporter source as it starts with the source game', async () => {
 		const sourceGame = await prepareReport()
+		// Preparing the child in its live universe starts the continuation, installs its carry and registers it.
 		const { child, childPool } = await activateUnrelatedFork(true, false)
 		const owner = fixture.owner()
-		// A prepared child has no game yet: the source game stays the reporter source.
-		expect(await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })).toBe(zeroAddress)
-		expect(await sourceGameOf(owner, fixture.securityPool, child, fixture.base.questionId)).toBe(sourceGame)
-		// One materialization starts the continuation, installs its carry and registers it.
-		await writeContractAndWait(owner, () => owner.writeContract({ abi: forkerArtifact.abi, address: getInfraContractAddresses().questionForker, functionName: 'materializeSecurityPoolQuestion', args: [sourcePool(), child] }))
 		const childGame = await owner.readContract({ abi: poolArtifact.abi, address: childPool, functionName: 'escalationGame' })
-		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'forkCarryInitialized' })).toBe(true)
+		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).not.toBe(zeroAddress)
 		expect(await owner.readContract({ abi: gameArtifact.abi, address: childGame, functionName: 'sourceGame' })).toBe(sourceGame)
 		expect(await sourceGameOf(owner, fixture.securityPool, child, fixture.base.questionId)).toBe(childGame)
 	})

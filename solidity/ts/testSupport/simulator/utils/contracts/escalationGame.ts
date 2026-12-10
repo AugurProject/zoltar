@@ -1,7 +1,11 @@
-import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
+import { boundCloneInitCode } from '../../../boundClones'
 import {
 	ReputationToken_ReputationToken,
 	statoblast_EscalationGame_EscalationGame,
+	statoblast_QuestionLedger_QuestionLedger,
+	statoblast_SecurityPool_SecurityPool,
+	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator,
 	test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as mathHarnessArtifact,
 	test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as poolArtifact,
 } from '../../../../types/contractArtifact'
@@ -11,7 +15,6 @@ import type { AnvilWindowEthereum } from '../../AnvilWindowEthereum'
 import { createWriteClient, type ReadClient, type WriteClient, writeContractAndWait } from '../clients'
 import { CONTRACT_PAGE_SIZE } from './pagination'
 import { getRepTokenAddress, getZoltarAddress } from './zoltar'
-import { getInfraContractAddresses } from './deployStatoblast'
 import { requireAddress, requireArray, requireBigInt } from '../utilities'
 
 function requireContractAddress(value: `0x${string}` | null | undefined, context: string): `0x${string}` {
@@ -69,11 +72,12 @@ export const getQuestionResolution = async (client: ReadClient, escalationGame: 
 		}),
 	)
 
-export const getTotalEscrowedRep = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
+/** The game's REP: what its reporter custody holds, the only escrow figure a game keeps. */
+export const getDisputeBacking = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
 	requireBigInt(
 		await client.readContract({
 			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'totalDisputeStakedAttoRep',
+			functionName: 'getDisputeBackingAttoRep',
 			address: escalationGame,
 			args: [],
 		}),
@@ -130,21 +134,22 @@ export const deployEscalationGameMath = async (writeClient: WriteClient) => ({
 	address: await deployContract(writeClient, encodeDeployData({ abi: mathHarnessArtifact.abi, bytecode: `0x${mathHarnessArtifact.evm.bytecode.object}` })),
 })
 
+/**
+ * A game clone bound to `questionLedger` and `repToken`, over a fresh implementation that `writeClient` deploys and
+ * therefore owns, so the test can start it directly instead of through the factory.
+ */
+export async function deployStandaloneEscalationGame(writeClient: WriteClient, questionLedger: Address, repToken: Address) {
+	const implementation = await deployContract(writeClient, `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`)
+	return await deployContract(writeClient, boundCloneInitCode(implementation, encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [questionLedger, repToken])))
+}
+
 export const deployEscalationGame = async (writeClient: WriteClient, startBondAttoRep: bigint, nonDecisionThresholdAttoRep: bigint) => {
 	const poolHash = await writeClient.sendTransaction({
 		data: encodeDeployData({ abi: poolArtifact.abi, bytecode: `0x${poolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), 0n] }),
 	})
 	const poolReceipt = await writeClient.waitForTransactionReceipt({ hash: poolHash })
 	const pool = requireContractAddress(poolReceipt.contractAddress, 'Escalation test pool deployment address')
-	const deploymentHash = await writeClient.sendTransaction({
-		data: encodeDeployData({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-			args: [pool, getRepTokenAddress(0n), getInfraContractAddresses().escalationGameDepositDelegate],
-		}),
-	})
-	const deploymentReceipt = await writeClient.waitForTransactionReceipt({ hash: deploymentHash })
-	const escalationGameAddress = requireContractAddress(deploymentReceipt.contractAddress, 'Escalation game deployment address')
+	const escalationGameAddress = await deployStandaloneEscalationGame(writeClient, pool, getRepTokenAddress(0n))
 	await writeContractAndWait(writeClient, () => writeClient.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'setEscalationGame', args: [escalationGameAddress] }))
 	await writeContractAndWait(writeClient, () =>
 		writeClient.writeContract({
@@ -181,16 +186,19 @@ export const getBalances = async (client: ReadClient, escalationGame: AccountAdd
 	return { invalid: invalidState.balanceAttoRep, yes: yesState.balanceAttoRep, no: noState.balanceAttoRep }
 }
 
-export const getActivationTime = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
-	requireBigInt(
-		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'activationTime',
-			address: escalationGame,
-			args: [],
-		}),
-		'Escalation activation time',
-	)
+/** Converts security pool time `timestamp` of `escalationGame`'s universe to native time with its fork coordinator's display conversion. */
+export const toGameNativeTime = async (client: ReadClient, escalationGame: AccountAddress, timestamp: bigint): Promise<bigint> => {
+	const questionLedger = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'questionLedger', address: escalationGame })
+	const [securityPool, universeId] = await Promise.all([client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'securityPool', address: questionLedger }), client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'universeId', address: questionLedger })])
+	const coordinator = await client.readContract({ abi: statoblast_SecurityPool_SecurityPool.abi, functionName: 'forkController', address: securityPool })
+	return BigInt(await client.readContract({ abi: statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator.abi, functionName: 'nativeTimeForSecurityPoolTime', address: coordinator, args: [universeId, Number(timestamp)] }))
+}
+
+/** The curve start of `escalationGame`, in security pool time. */
+export const getStartTime = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> => requireBigInt(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'startTime', address: escalationGame, args: [] }), 'Escalation start time')
+
+/** The native time at which `escalationGame`'s curve starts (its activation delay has elapsed). */
+export const getActivationTime = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> => await toGameNativeTime(client, escalationGame, await getStartTime(client, escalationGame))
 
 export const depositOnOutcome = async (writeClient: WriteClient, escalationGame: AccountAddress, depositor: AccountAddress, outcome: QuestionOutcome, amount: bigint) => {
 	const preview = requireArray(
@@ -304,16 +312,11 @@ export const readFinalQuestionResolution = async (client: ReadClient, escalation
 		'Final question resolution',
 	)
 
-export const readNonDecisionTimestamp = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> =>
-	requireBigInt(
-		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
-			functionName: 'nonDecisionTimestamp',
-			address: escalationGame,
-			args: [],
-		}),
-		'Non-decision timestamp',
-	)
+/** The native time at which `escalationGame` reached its non-decision threshold, or zero when it has not. */
+export const readNonDecisionTimestamp = async (client: ReadClient, escalationGame: AccountAddress): Promise<bigint> => {
+	const nonDecisionTime = requireBigInt(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'nonDecisionTime', address: escalationGame, args: [] }), 'Non-decision time')
+	return nonDecisionTime === 0n ? 0n : await toGameNativeTime(client, escalationGame, nonDecisionTime)
+}
 
 /** Per-outcome principal a fork continuation of this game would inherit: carried plus local, unconsumed. */
 export const readCarryTotal = async (client: ReadClient, escalationGame: AccountAddress, outcome: QuestionOutcome) => {
@@ -327,22 +330,6 @@ export const readCarryTotal = async (client: ReadClient, escalationGame: Account
 	if (total === undefined) throw new Error(`No carry total for outcome ${outcome.toString()}`)
 	return total
 }
-
-export const readIsForkCarryFundingComplete = async (client: ReadClient, escalationGame: AccountAddress) =>
-	await client.readContract({
-		abi: statoblast_EscalationGame_EscalationGame.abi,
-		functionName: 'isForkCarryFundingComplete',
-		address: escalationGame,
-		args: [],
-	})
-
-export const readForkCarryInitialized = async (client: ReadClient, escalationGame: AccountAddress) =>
-	await client.readContract({
-		abi: statoblast_EscalationGame_EscalationGame.abi,
-		functionName: 'forkCarryInitialized',
-		address: escalationGame,
-		args: [],
-	})
 
 /** Test-only: empties a game's reporter custody on the proof test question ledger by withdrawing as the game. */
 export const drainEscalationGameRepForTest = async (ethereum: AnvilWindowEthereum, escalationGame: AccountAddress, receiver: AccountAddress) => {

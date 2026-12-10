@@ -8,11 +8,11 @@ import assert from '../testSupport/simulator/utils/assert'
 import { addressString } from '../testSupport/simulator/utils/bigint'
 import { createWriteClient, type WriteClient, writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES, MAX_UINT256 } from '../testSupport/simulator/utils/constants'
-import { ensureInfraDeployed, getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
+import { ensureInfraDeployed } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { ensureZoltarDeployed, getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getERC20Balance, setupTestAccounts } from '../testSupport/simulator/utils/utilities'
 import { ReputationToken_ReputationToken, statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofTestPoolArtifact } from '../types/contractArtifact'
-import { readCarryTotal } from '../testSupport/simulator/utils/contracts/escalationGame'
+import { deployStandaloneEscalationGame, readCarryTotal } from '../testSupport/simulator/utils/contracts/escalationGame'
 
 const REPORT_BOND = 10n ** 18n
 const NON_DECISION_THRESHOLD = 1000n * REPORT_BOND
@@ -39,14 +39,7 @@ describe('Audit regression: carried claims name a deposit by its own game and in
 	const deployGame = async (): Promise<Game> => {
 		const questionLedger = await deployContract(client, encodeDeployData({ abi: proofTestPoolArtifact.abi, bytecode: `0x${proofTestPoolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), 0n] }))
 		await writeContractAndWait(client, () => client.writeContract({ abi: ReputationToken_ReputationToken.abi, address: repToken, functionName: 'approve', args: [questionLedger, MAX_UINT256] }))
-		const escalationGame = await deployContract(
-			client,
-			encodeDeployData({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
-				bytecode: `0x${statoblast_EscalationGame_EscalationGame.evm.bytecode.object}`,
-				args: [questionLedger, repToken, getInfraContractAddresses().escalationGameDepositDelegate],
-			}),
-		)
+		const escalationGame = await deployStandaloneEscalationGame(client, questionLedger, repToken)
 		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'setEscalationGame', args: [escalationGame] }))
 		return { escalationGame, questionLedger }
 	}
@@ -55,17 +48,16 @@ describe('Audit regression: carried claims name a deposit by its own game and in
 
 	const deployContinuation = async (source: Address) => {
 		const continuation = await deployGame()
-		// The inherited backing is the source's reporter escrow, here exactly its Yes carry.
-		const inheritedBacking = await readYesCarry(source)
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: continuation.escalationGame, functionName: 'startFromFork', args: [REPORT_BOND, NON_DECISION_THRESHOLD, -FRESH_FORK_RESPONSE_PERIOD, QuestionOutcome.None, false, inheritedBacking] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: continuation.questionLedger, functionName: 'initializeForkCarryFromSource', args: [source] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: continuation.questionLedger, functionName: 'stageCarryFromSource', args: [source] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: continuation.questionLedger, functionName: 'setContinuationElapsed', args: [-FRESH_FORK_RESPONSE_PERIOD] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: continuation.escalationGame, functionName: 'startFromFork', args: [REPORT_BOND, NON_DECISION_THRESHOLD, QuestionOutcome.None, false, source] }))
 		// Preserve the inherited activation delay, then open local reporting through the real resume gate.
 		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: continuation.questionLedger, functionName: 'resumeEscalationGameFromFork', args: [] }))
 		return continuation
 	}
 
-	const finalizeContinuation = async ({ escalationGame }: Game) => {
-		const forkResumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'forkResumedAt' })
+	const finalizeContinuation = async ({ escalationGame, questionLedger }: Game) => {
+		const forkResumedAt = BigInt(await client.readContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumedAt' }))
 		const endDate = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getEscalationGameEndDate' })
 		await mockWindow.setTime((endDate > forkResumedAt + FRESH_FORK_RESPONSE_PERIOD ? endDate : forkResumedAt + FRESH_FORK_RESPONSE_PERIOD) + 1n)
 		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getFinalQuestionResolution' }), BigInt(QuestionOutcome.Yes))

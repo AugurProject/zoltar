@@ -365,12 +365,12 @@ export const coreContractReferences: ContractReference[] = [
 		],
 	},
 	{
-		compiledAbiFingerprint: '0a19f8d9089e168dbf543aed43e217c46638573106c668151c7bb135540c624a',
+		compiledAbiFingerprint: '30703fda79f8dae9f7c4208417680806493d5817c4cf09019656c52b2f467e78',
 		name: 'SecurityPoolFactory',
-		purpose: 'Deploys every security pool from pinned creation code and shared module implementations, and deploys and registers their question ledgers and shared price feeds. No standalone deployment entry point exists.',
-		readAbiFingerprint: 'b8177d27cf2505bad1e7db86eec64f97cb0c6d320579e62a49a2dac41ddc9a46',
+		purpose: 'Deploys every security pool as a clone of one implementation with pinned shared module implementations, and deploys and registers their question ledgers and shared price feeds. No standalone deployment entry point exists.',
+		readAbiFingerprint: '64e5d4a950590b681eca0eb17711ee70f861fefbea7279c8961a3dd724f662a0',
 		readSurface:
-			'Each question derives its start bond as max(1 REP, universe theoretical REP supply / 10,000,000). `questionLedgerDeploymentCount` and strict `questionLedgerDeploymentsRange` enumerate canonical question ledgers. `isSecurityPool` is true only for a security pool this factory deployed, and `securityPoolCreationCodeHash` is the hash of the only creation code it deploys. `securityPoolCount` and strict `securityPoolsRange` enumerate the factory-deployed security pools in deployment order; a security pool is listed in the transaction that deploys it. The factory holds the only registry of question ledgers: `getQuestionLedger(securityPool, questionId, universeId)` returns a security pool\u2019s canonical ledger of a question in a universe, or zero, and `securityPoolOf` returns the security pool of a canonical ledger and zero for any other address. `sharedPriceFeeds` is indexed by security pool and universe; each feed is a clone of `sharedPriceFeedImplementation`. Every question ledger is a CREATE2 clone of `questionLedgerImplementation`, which this factory\u2019s constructor deploys, salted with `keccak256(abi.encode(securityPool, questionId, universeId))`; a question\u2019s share token is salted with `keccak256(abi.encode(securityPool, questionId))`. `maximumReportCollateral` exposes the largest collateral report floor whose escalation halt fits the oracle amount domain. `maximumReportPriorityFeeAttoEthPerGas` returns the shared price feed implementation\u2019s `maximumReportPriorityFeeAttoEthPerGas`, the ceiling a security pool\u2019s constructor uses to reject an over-cap priority fee before setup. `zoltar` identifies the protocol root.',
+			'Each question derives its start bond as max(1 REP, universe theoretical REP supply / 10,000,000). `questionLedgerDeploymentCount` and strict `questionLedgerDeploymentsRange` enumerate canonical question ledgers. `isSecurityPool` is true only for a security pool this factory deployed, and every such pool is an EIP-1167 clone of `securityPoolImplementation`, which this factory\u2019s constructor deploys with the eleven pinned module implementations. `securityPoolCount` and strict `securityPoolsRange` enumerate, in deployment order, the security pools this factory deployed; `deploySecurityPool` records each one. The factory holds the only registry of question ledgers: `getQuestionLedger(securityPool, questionId, universeId)` returns a security pool\u2019s canonical ledger of a question in a universe, or zero, and `securityPoolOf` returns the security pool of a canonical ledger and zero for any other address. `sharedPriceFeeds` is indexed by security pool and universe; each feed is a clone of `sharedPriceFeedImplementation`. Every question ledger is a CREATE2 clone of `questionLedgerImplementation`, which this factory\u2019s constructor deploys, salted with `keccak256(abi.encode(securityPool, questionId, universeId))`; a question\u2019s share token is salted with `keccak256(abi.encode(securityPool, questionId))`. `maximumReportCollateral` exposes the largest collateral report floor whose escalation halt fits the oracle amount domain. `maximumReportPriorityFeeAttoEthPerGas` returns the shared price feed implementation\u2019s `maximumReportPriorityFeeAttoEthPerGas`, the ceiling a security pool\u2019s `initialize` uses to reject an over-cap priority fee before setup. `zoltar` identifies the protocol root.',
 		readDeclarations: [
 			{ name: 'maximumReportCollateral' },
 			{ name: 'maximumReportPriorityFeeAttoEthPerGas' },
@@ -398,7 +398,7 @@ export const coreContractReferences: ContractReference[] = [
 				name: 'isSecurityPool',
 			},
 			{
-				name: 'securityPoolCreationCodeHash',
+				name: 'securityPoolImplementation',
 			},
 			{
 				name: 'sharedPriceFeeds',
@@ -416,41 +416,29 @@ export const coreContractReferences: ContractReference[] = [
 		sourcePath: 'solidity/contracts/statoblast/factories/SecurityPoolFactory.sol',
 		interactions: [
 			{
-				call: '`deploySecurityPool(creationCode, configuration)`',
+				call: '`deploySecurityPool(configuration)`',
 				caller: 'Anyone',
 				effect:
-					'Deploys a `SecurityPool` whose leading constructor arguments are this factory and its eleven pinned module implementations, records it in `isSecurityPool` and the security pool registry, creates its origin universe\u2019s shared feed, and returns its address. The security pool constructor creates its modules as EIP-1167 clones of those implementations and activates its origin universe, so the pool is fully set up when this call returns. The deployment uses CREATE2 with a salt derived from the caller and the number of security pools that caller has deployed, so the address depends on its creator and no other deployment can occupy it. `configuration` is the ABI encoding of the origin configuration, question horizon, admission policy and economics, in that order: the only values the creator chooses.',
+					'Deploys a `SecurityPool` as an EIP-1167 clone of `securityPoolImplementation` that binds `configuration`, records it in `isSecurityPool` and the security pool registry, calls the security pool\u2019s `initialize`, and returns its address. `initialize` validates the configuration and creates the pool\u2019s modules as EIP-1167 clones of the pinned implementations, so the pool is fully set up when this call returns. The deployment uses CREATE2 with a salt derived from the caller and the number of security pools that caller has deployed, so the address depends on its creator and no other deployment can occupy it. `configuration` is the ABI encoding of the origin configuration, question horizon, admission policy and economics, in that order: the only values the creator chooses.',
 				declarations: [
 					{
 						name: 'deploySecurityPool',
 					},
 				],
-				preconditions:
-					'`keccak256(creationCode)` equals `securityPoolCreationCodeHash` (`Security pool creation code is not canonical`); `configuration` is exactly 13 words (`Security pool configuration length invalid`). The security pool constructor\u2019s own checks apply and revert the deployment, among them that the origin universe has a REP token and is unforked and that the priority fee is nonzero and at most the shared price feed implementation\u2019s `maximumReportPriorityFeeAttoEthPerGas`.',
-				signals: '`SecurityPoolDeployed` with the security pool and the caller, followed in the same transaction by `SharedPriceFeedRegistered` for the origin universe.',
+				preconditions: '`configuration` is exactly 13 words (`Security pool configuration length invalid`). The security pool\u2019s `initialize` checks apply and revert the deployment.',
+				signals: '`SecurityPoolDeployed` with the security pool and the caller, then `SharedPriceFeedRegistered` for the origin universe’s feed, which the pool’s `initialize` creates through `ensurePriceFeed`.',
 			},
 			{
-				call: '`initializeSecurityPoolPriceFeedForUniverse(universeId)`',
-				caller: 'A security pool this factory deployed, within its own caller-address namespace',
-				effect: 'Creates or retrieves the caller namespace\u2019s feed for an already registered child universe. The feed reads its oracle configuration from the security pool. No question needs to be deployed first.',
+				call: '`ensurePriceFeed(securityPool, universeId)`',
+				caller: 'The security pool itself for any universe; anyone else for a universe the pool\u2019s fork coordinator knows',
+				effect:
+					'Creates the security pool\u2019s shared feed for the universe as an EIP-1167 clone of `sharedPriceFeedImplementation` bound to the pool, the universe and its REP token, or returns the existing one. The pool calls this for its origin universe during `initialize` and for each fork child when the branch activates; anyone may create a preparing branch\u2019s feed early. The feed address and bindings depend only on the pool and the universe, so the caller changes nothing.',
 				declarations: [
 					{
-						name: 'initializeSecurityPoolPriceFeedForUniverse',
+						name: 'ensurePriceFeed',
 					},
 				],
-				preconditions: 'The caller satisfies `isSecurityPool` (`Security pool is not canonical`). The factory does not check the target universe: a canonical security pool calls this only to activate a fork child it has already prepared, so the child has a security pool clock and a REP token.',
-				signals: 'Returns the canonical feed address. A newly deployed feed emits `SharedPriceFeedRegistered`.',
-			},
-			{
-				call: '`prepareSecurityPoolPriceFeed(source, universeId)`',
-				caller: 'Anyone',
-				effect: 'Creates or retrieves a target universe feed in the canonical source question ledger\u2019s security pool namespace without moving provider capital.',
-				declarations: [
-					{
-						name: 'prepareSecurityPoolPriceFeed',
-					},
-				],
-				preconditions: 'Canonical source question ledger registered to a security pool; the security pool clock recognizes the target; the target REP token exists.',
+				preconditions: 'The security pool satisfies `isSecurityPool` (`Security pool is not canonical`). A caller other than the pool needs the pool\u2019s fork coordinator to know the universe (`Unknown security pool universe`). The universe\u2019s REP token exists (`REP token missing`).',
 				signals: 'Returns the canonical feed address. A newly deployed feed emits `SharedPriceFeedRegistered`.',
 			},
 			{
@@ -464,14 +452,14 @@ export const coreContractReferences: ContractReference[] = [
 					},
 				],
 				preconditions:
-					'The caller satisfies `isSecurityPool` (`Security pool is not canonical`). The question exists (`Question does not exist`), has not ended, has exactly the outcomes `Yes` and `No`, and the universe escalation threshold exceeds the initial escalation deposit; the caller has no ledger of this question in the universe yet (`Question ledger already deployed`). The ledger binds the calling security pool\u2019s validated multiplier; the pool\u2019s priority fee is read by the feed and reported in `DeployQuestionLedger`. The canonical security pool guarantees an unforked origin universe and that universe\u2019s REP token, so the factory does not recheck them. The namespace is derived from msg.sender and cannot be supplied on behalf of another security pool.',
+					'The caller satisfies `isSecurityPool` (`Security pool is not canonical`). The question exists (`Question does not exist`), has not ended, has exactly the outcomes `Yes` and `No`, and the universe escalation threshold exceeds the initial escalation deposit; the caller has no ledger of this question in the universe yet (`Question ledger already deployed`). The factory reads the security multiplier and priority fee from the calling pool, their only home; the canonical pool guarantees an unforked origin universe and that universe\u2019s REP token, so the factory does not recheck them. The namespace is derived from msg.sender and cannot be supplied on behalf of another security pool.',
 				signals: '`DeployQuestionLedger`',
 			},
 			{
 				call: '`deployChildQuestionLedger(parent, universeId)`',
 				caller: '`QuestionForker` only (`Only question forker`)',
 				effect:
-					'Creates and initializes a canonical child question ledger clone with the parent\u2019s security pool, question, share token and security multiplier and its security pool\u2019s branch feed, creating that feed if no one has prepared it, records it in the registry and `securityPoolOf`, and makes it the share token\u2019s canonical ledger for the universe.',
+					'Creates and initializes a canonical child question ledger clone with the parent\u2019s security pool, question and share token, the pool\u2019s security multiplier and its branch feed, creating that feed if no one has yet, records it in the registry and `securityPoolOf`, and makes it the share token\u2019s canonical ledger for the universe.',
 				declarations: [
 					{
 						name: 'deployChildQuestionLedger',

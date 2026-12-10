@@ -30,7 +30,7 @@ describe('security pool absolute configuration bounds', () => {
 			e.purchaseFeePeriod,
 			e.resolutionFeePeriod,
 		])
-		return client.simulateContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'deploySecurityPool', args: [`0x${poolArtifact.evm.bytecode.object}`, configuration] })
+		return client.simulateContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'deploySecurityPool', args: [configuration] })
 	}
 	test('#1725 rejects an immutable fee exceeding an empty stream capacity', async () => {
 		await expect(deploy({ fee: max128 + 1n })).rejects.toThrow('Minimum purchase fee exceeds fee stream capacity')

@@ -13,7 +13,7 @@ import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 export async function assertEveryDepositPathRejects(depositor: WriteClient, ledger: Address, game: Address, ledgerReason: string) {
 	const readDepositState = async () => ({
 		balances: await depositor.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getOutcomeBalancesAttoRep' }),
-		staked: await depositor.readContract({ abi: gameArtifact.abi, address: game, functionName: 'totalDisputeStakedAttoRep' }),
+		staked: await depositor.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getDisputeBackingAttoRep' }),
 	})
 	const before = await readDepositState()
 	const amount = 10n * 10n ** 18n

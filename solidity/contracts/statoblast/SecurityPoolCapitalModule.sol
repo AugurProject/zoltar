@@ -3,11 +3,14 @@ pragma solidity 0.8.39;
 
 import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 
-/// @dev Storage-free authorization shared by clone-bound capital accounting modules.
+/// @dev Storage-free authorization shared by clone-bound capital accounting modules. Each module's first
+/// bound word is its capital ledger; `_bindingWords` is the module's total number of bound words.
 abstract contract SecurityPoolCapitalModule {
+	function _bindingWords() internal pure virtual returns (uint256);
+
 	/// @dev The capital ledger authorizes mutations and holds tokens; the module only accounts for them.
 	function capitalLedger() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(0, 1);
+		return SecurityPoolBoundClones.boundAddress(0, _bindingWords());
 	}
 
 	modifier onlyCapitalLedger() {

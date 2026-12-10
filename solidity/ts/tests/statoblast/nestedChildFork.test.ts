@@ -131,7 +131,7 @@ describe('nested child fork during the parent fork phases', () => {
 		await e2e.activateBranch(U0, YES)
 		const owner = e2e.owner()
 		const source = fixture.poolFor(fixture.base.questionId).questionLedger
-		const hash = await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'prepareSecurityPoolQuestion', args: [source, A], gas: BRANCH_GAS }))
+		const hash = await writeContractAndWait(owner, () => owner.writeContract({ ...e2e.forker(), functionName: 'materialize', args: [source, A, false], gas: BRANCH_GAS }))
 		const factory = getAddress(getInfraContractAddresses().securityPoolFactory)
 		const child = getAddress(await owner.readContract({ abi: factoryArtifact.abi, address: factory, functionName: 'getQuestionLedger', args: [fixture.securityPool, fixture.base.questionId, A] }))
 		// Indexers that start from the factory's deployment log must still see the child enter fork mode.

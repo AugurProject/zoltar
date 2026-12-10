@@ -46,10 +46,9 @@ describe('Statoblast: child security pool price preparation', () => {
 		if (useSdk) {
 			const missing = await loadSecurityPoolPriceSnapshot({ client: owner, securityPool: fixture.securityPool, owner: owner.account.address, universeId: child })
 			expect(missing.observation).toBeUndefined()
-			expect(missing.sourcePool).toBe(fixture.poolFor(fixture.base.questionId).questionLedger)
 			await writeContractAndWait(owner, () => owner.sendTransaction(buildSecurityPoolPricePreparationRequest(missing)))
 		} else {
-			await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'prepareSecurityPoolPriceFeed', args: [fixture.poolFor(fixture.base.questionId).questionLedger, child] }))
+			await writeContractAndWait(owner, () => owner.writeContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'ensurePriceFeed', args: [fixture.securityPool, child] }))
 		}
 		const feed = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'priceFeed', args: [child] })
 		const capital = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'capitalLedger', args: [child] })
@@ -112,7 +111,7 @@ describe('Statoblast: child security pool price preparation', () => {
 		expect(await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
 		expect(await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'acceptedPrice' })).toBe(unit)
 		expect(await feesEnabled(context.child)).toBe(false)
-		expect((await context.owner.readContract({ ...(await forkCoordinatorOf(context.owner, fixture.securityPool)), functionName: 'clocks', args: [context.child] }))[3]).toBe(false)
+		expect((await context.owner.readContract({ ...(await forkCoordinatorOf(context.owner, fixture.securityPool)), functionName: 'clocks', args: [context.child] }))[2]).toBe(false)
 		await expect(context.owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'getQuestionLedger', args: [fixture.base.questionId, context.child] })).rejects.toThrow('Question pool unavailable')
 		await withdrawSettledReportFunding(context.owner, report)
 		expect(await context.balance(context.weth)).toBe(wethBefore)
@@ -193,7 +192,7 @@ describe('Statoblast: child security pool price preparation', () => {
 		expect(activation).toBeGreaterThan(0n)
 		if ((await fixture.base.mockWindow.getTime()) < activation) await fixture.base.mockWindow.setTime(activation)
 		await writeContractAndWait(context.owner, () => context.owner.writeContract({ abi: forkArtifact.abi, address: context.forks, functionName: 'finalizeBranch', args: [context.child] }))
-		expect((await context.owner.readContract({ ...(await forkCoordinatorOf(context.owner, fixture.securityPool)), functionName: 'clocks', args: [context.child] }))[3]).toBe(true)
+		expect((await context.owner.readContract({ ...(await forkCoordinatorOf(context.owner, fixture.securityPool)), functionName: 'clocks', args: [context.child] }))[2]).toBe(true)
 		expect(await feesEnabled(context.child)).toBe(false)
 		await expect(context.request()).rejects.toThrow('Security pool reporting window closed')
 	})

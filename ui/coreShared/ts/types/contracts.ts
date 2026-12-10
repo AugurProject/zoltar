@@ -9,7 +9,6 @@ type ZoltarDeploymentStepId = 'proxyDeployer' | 'deploymentStatusOracle' | 'repu
 export type DeploymentStepId =
 	| ZoltarDeploymentStepId
 	| 'questionForker'
-	| 'escalationGameDepositDelegate'
 	| 'escalationGameFactory'
 	| 'securityPoolFactory'
 	| 'securityPoolCapitalLedgerImplementation'

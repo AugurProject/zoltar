@@ -13,11 +13,11 @@ installDomTestLifecycle()
 const game: Address = '0x0000000000000000000000000000000000000011'
 const wallet: Address = '0x0000000000000000000000000000000000000022'
 const other: Address = '0x0000000000000000000000000000000000000033'
-const abi = parseAbi(['event DepositOnOutcome(address indexed depositor, uint8 indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep, uint256 resultingTotalDisputeStakedAttoRep)'])
+const abi = parseAbi(['event DepositOnOutcome(address indexed depositor, uint8 indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep)'])
 
 function deposit(address: Address, depositor: Address, index: bigint) {
 	const topics = encodeEventTopics({ abi, eventName: 'DepositOnOutcome', args: { depositor, outcome: 1 } }).filter(topic => topic !== null)
-	const data = encodeAbiParameters(parseAbiParameters('uint256,uint256,uint256,uint256,uint256'), [20n, index, 20n, 20n, 20n])
+	const data = encodeAbiParameters(parseAbiParameters('uint256,uint256,uint256,uint256'), [20n, index, 20n, 20n])
 	return { address, topics, data }
 }
 

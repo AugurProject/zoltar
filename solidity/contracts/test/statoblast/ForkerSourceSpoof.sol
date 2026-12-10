@@ -53,6 +53,9 @@ contract ForkerSourceSpoof {
 	}
 	function ensureReady(uint248) external {}
 	function registerChildQuestionLedger(address) external {}
+	function originUniverseId() external view returns (uint248) {
+		return universeId;
+	}
 	function reporters() external view returns (address) {
 		return address(this);
 	}

@@ -56,9 +56,9 @@ describe('audit: the forker rejects a child pool resolved through a spoofed sour
 		expect(await systemState()).toBe(0n)
 
 		const spoof = await deployContract(owner, encodeDeployData({ abi: spoofArtifact.abi, bytecode: `0x${spoofArtifact.evm.bytecode.object}`, args: [child, pool().address] }))
-		// Genesis is an ancestor of the spoof's claimed universe, never a descendant, so the forker refuses before deploying.
-		await expect(owner.writeContract({ ...forker(), functionName: 'prepareSecurityPoolQuestion', args: [spoof, genesis] })).rejects.toThrow('Target universe does not descend from source')
-		await expect(owner.writeContract({ ...forker(), functionName: 'materializeSecurityPoolQuestion', args: [spoof, genesis] })).rejects.toThrow('Target universe does not descend from source')
+		// Genesis lies above the spoof's claimed origin, so no ancestor ledger can parent it and the forker refuses before deploying.
+		await expect(owner.writeContract({ ...forker(), functionName: 'materialize', args: [spoof, genesis, false] })).rejects.toThrow('Question has no source ledger')
+		await expect(owner.writeContract({ ...forker(), functionName: 'materialize', args: [spoof, genesis, true] })).rejects.toThrow('Question has no source ledger')
 		expect(await systemState()).toBe(0n)
 		await redeemShares(trader, pool().address)
 	})

@@ -15,9 +15,8 @@ describe('Audit regression: escalation fork clock', () => {
 
 	test.each([{ inheritedElapsed: 0n }, { inheritedElapsed: DAY }])('resuming after the universe fork preserves inherited elapsed time $inheritedElapsed', async ({ inheritedElapsed }) => {
 		const { client, mockWindow, reportBond, nonDecisionThresholdAttoRep } = fixture
-		const { escalationGameAddress, testQuestionLedgerAddress } = await fixture.deployEscalationGameWithProofPool()
+		const { escalationGameAddress } = await fixture.deployEscalationGameWithProofPool()
 		await fixture.startEscalationFromFork(escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, inheritedElapsed)
-		await fixture.initializeCarryViaTestQuestionLedger(testQuestionLedgerAddress, [0n, 0n, 0n])
 		const expectedCost = inheritedElapsed === 0n ? 0n : await readIterativeAttritionCost(client, escalationGameAddress, inheritedElapsed)
 		const readCost = () => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' })
 
@@ -31,8 +30,8 @@ describe('Audit regression: escalation fork clock', () => {
 
 		await mockWindow.setTime(forkTime + DAY)
 		await fixture.resumeEscalationFromFork(escalationGameAddress)
-		const resumedAt = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumedAt' })
-		assert.ok(resumedAt > forkTime, 'the continuation must resume after its universe already forked')
+		assert.ok(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed' }), 'the continuation must resume after its universe already forked')
+		const resumedAt = forkTime + DAY
 		assert.strictEqual(await readCost(), expectedCost, 'a fork before resume must add no elapsed time and must not underflow')
 
 		await mockWindow.setTime(resumedAt + DAY)

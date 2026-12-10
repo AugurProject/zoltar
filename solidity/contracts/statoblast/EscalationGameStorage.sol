@@ -5,23 +5,21 @@ import { NonDecisionState, OutcomeState } from './EscalationGameTypes.sol';
 import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { Constants } from '../Constants.sol';
 
-/// @dev EscalationGame owns this storage and routes mutations through delegatecall.
-/// DepositDelegate writes deposits, carry installation and escrow using this exact layout.
-/// Pool/custody bindings and authorization live in the host context: delegates
-/// execute with the original caller and the host's storage, not their own accounts.
+/// @dev The Escalation Game's storage. Pool and custody bindings live in the clone's code (`EscalationGameState`).
 abstract contract EscalationGameStorage {
 	uint256 internal constant ACTIVATION_DELAY = Constants.FORK_RESPONSE_DELAY;
-	uint256 public activationTime;
+	// Every time below is security pool time (`ISecurityPoolForkCoordinator.securityPoolTime`), which pauses at
+	// forks; a continuation shares its source game's timeline. The curve starts at `startTime`.
+	uint256 public startTime;
 	uint256 public nonDecisionThresholdAttoRep;
 	uint256 public startBondAttoRep;
 	uint256 internal lnRatioScaled;
-	uint256 public nonDecisionTimestamp;
+	uint256 public nonDecisionTime;
 	bool public forkContinuation;
-	// Negative elapsed time preserves activation delay still pending at the fork.
-	int256 public forkElapsedAtStart;
-	uint256 public forkResumedAt;
-	// The game this fork continuation continues; zero until the continuation's carry is installed
-	// and always zero in an ordinary game. Carried deposits are read from games along this chain.
+	// A continuation takes deposits and has a deadline only once its ledger resumes it.
+	bool public forkResumed;
+	// The game this fork continuation continues, fixed when it starts; always zero in an ordinary game.
+	// Carried deposits are read from games along this chain.
 	address public sourceGame;
 	OutcomeState[3] internal outcomeState;
 	// Deposit id -> consumed by a claim or settlement in this game. Holds this game's own deposits
@@ -30,22 +28,14 @@ abstract contract EscalationGameStorage {
 	// Depositor -> original unconsumed local principal indexed by BinaryOutcome (Invalid, Yes, No).
 	mapping(address => uint256[3]) internal localUnresolvedPrincipalByDepositor;
 
-	// Logical escrow: unsettled local/bundle principal plus remaining inherited
-	// backing. This is not the token balance or a budget for winner rewards.
-	uint256 public totalDisputeStakedAttoRep;
-	bool internal forkCarryRequiresBacking;
+	// The game's REP is held by the reporter ledger (`getDisputeBackingAttoRep`); the game keeps no second escrow total.
 	bool public winnerHaircutPaidByFork;
-	uint256 internal forkCarryInitialBackingAttoRep;
-	// The inherited component of totalDisputeStakedAttoRep. Inherited expenditure
-	// retires at most this component; local principal is released on settlement.
-	uint256 internal forkCarryDisputeStakedAttoRep;
 	BinaryOutcomes.BinaryOutcome public fixedQuestionOutcome;
 	NonDecisionState public nonDecisionState;
 	bool public ordinarySettlementInitialized;
 	BinaryOutcomes.BinaryOutcome internal ordinarySettlementOutcome;
 	uint256 public ordinaryWinningReserveAttoRep;
-	// Cache elapsed curve time, never the wall-clock deadline: fork pauses and
-	// activation/resume anchors remain authoritative when the deadline is read.
+	// The curve second at which the current binding capital is crossed; the deadline is `startTime` plus it.
 	uint256 internal cachedBindingCapitalAttoRep;
 	uint256 internal cachedFinalityElapsed;
 

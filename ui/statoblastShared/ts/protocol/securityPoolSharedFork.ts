@@ -16,7 +16,7 @@ const abi = parseAbi([
 	'function shareToken() view returns (address)',
 	'function balanceOfSecurityPoolRecoveryRights(uint248 universeId,address owner) view returns (uint256[3])',
 	'function isSecurityPoolRecoveryEligible(uint248 universeId) view returns (bool)',
-	'function prepareSecurityPoolQuestion(address source,uint248 targetUniverse) returns (address)',
+	'function prepare(address questionLedger,uint248 targetUniverse) returns (address)',
 ])
 export async function loadSharedForkOutcome(client: ReadClient, snapshot: SecurityPoolForkSnapshot, outcomeIndex: bigint) {
 	const result = await loadSecurityPoolForkOutcome(client, { zoltar: snapshot.zoltar, universeId: snapshot.universeId, outcomeIndex, blockNumber: snapshot.blockNumber })
@@ -56,6 +56,6 @@ export async function loadSecurityPoolSourceRecovery(client: ReadClient, snapsho
 	if ((await client.getBlock({ blockNumber })).hash !== snapshot.blockHash) throw new Error(forkErrors.forkChanged)
 	return { pool, source, shareToken, eligible, rights, availableShares }
 }
-export function buildSecurityPoolRecoveryPreparation(snapshot: SecurityPoolForkSnapshot, source: Awaited<ReturnType<typeof loadSecurityPoolSourceRecovery>>) {
-	return { account: snapshot.owner, to: getInfraContractAddresses().questionForker, value: 0n, data: encodeFunctionData({ abi, functionName: 'prepareSecurityPoolQuestion', args: [source.source, snapshot.universeId] }) }
+export function buildSecurityPoolRecoveryPreparation(snapshot: Pick<SecurityPoolForkSnapshot, 'owner' | 'universeId'>, source: Pick<Awaited<ReturnType<typeof loadSecurityPoolSourceRecovery>>, 'source'>) {
+	return { account: snapshot.owner, to: getInfraContractAddresses().questionForker, value: 0n, data: encodeFunctionData({ abi, functionName: 'prepare', args: [source.source, snapshot.universeId] }) }
 }

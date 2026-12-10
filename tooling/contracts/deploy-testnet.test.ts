@@ -519,7 +519,6 @@ describe('testnet deployment plan', () => {
 		const bootstrapDescendants = getBootstrapDescendantAddresses(SEPOLIA_NETWORK_PROFILE)
 		const trading = getTradingDeploymentPlan({ chainId: 11_155_111, chainName: 'Sepolia', defaultRpcUrl: '', genesisOutcome: 'yes', id: 'sepolia', proxyDeployer: PROXY_DEPLOYER_ADDRESS, securityPoolFactory: infrastructure.securityPoolFactory, zoltar: infrastructure.zoltar }, 30)
 		const directInfrastructure = [
-			infrastructure.escalationGameDepositDelegate,
 			infrastructure.escalationGameFactory,
 			infrastructure.multicall3,
 			infrastructure.openOracle,
@@ -549,15 +548,17 @@ describe('testnet deployment plan', () => {
 		expect(new Set(Object.values(bootstrapDescendants)).size).toBe(5)
 		for (const address of Object.values(bootstrapDescendants)) expect(addressSet.has(address)).toBe(false)
 		expect(bootstrapDescendants.securityPoolSettlementWriter).toBe(getCreateAddress({ from: infrastructure.securityPoolSettlementBookImplementation, nonce: 1n }))
+		expect(bootstrapDescendants.escalationGameImplementation).toBe(getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }))
 		expect(bootstrapDescendants.questionLedgerImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }))
+		expect(bootstrapDescendants.securityPoolImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 2n }))
 		expect(bootstrapDescendants.sharedPoolReportCallback).toBe(getCreateAddress({ from: infrastructure.sharedPoolPriceFeedImplementation, nonce: 1n }))
 		expect(plan.some(step => step.id === 'escalationGameFactory')).toBe(true)
-		expect(plan).toHaveLength(30)
+		expect(plan).toHaveLength(29)
 		expect(new Set(plan.map(step => step.id)).size).toBe(plan.length)
 		expect(new Set(plan.map(step => step.address)).size).toBe(plan.length)
 		for (const step of plan) expect(CONSERVATIVE_DEPLOYMENT_GAS[step.id]).toBeGreaterThan(0n)
 		const deterministicPlan = createCompleteDeploymentPlan(SEPOLIA_NETWORK_PROFILE, await getUniswapDeployment(31_337))
-		expect(deterministicPlan).toHaveLength(35)
+		expect(deterministicPlan).toHaveLength(34)
 		expect(Object.keys(CONSERVATIVE_DEPLOYMENT_GAS).sort()).toEqual(deterministicPlan.map(step => step.id).sort())
 		const indexById = new Map(plan.map((step, index) => [step.id, index]))
 		for (const [index, step] of plan.entries()) {
@@ -731,12 +732,12 @@ describe('testnet deployment plan', () => {
 	test('rejects incorrect code at direct deployment and descendant addresses', async () => {
 		await expect(runDeploymentPlan([firstStep()], { getCode: async () => '0x02' }, () => undefined)).rejects.toThrow('Unexpected runtime code for first')
 
-		await expect(assertBootstrapDescendantCode({ getCode: async () => undefined }, SEPOLIA_NETWORK_PROFILE, async () => undefined)).rejects.toThrow('Bootstrap descendant escalationGameCreationCodePartOne is missing')
-		await expect(assertBootstrapDescendantCode({ getCode: async () => '0x1234' }, SEPOLIA_NETWORK_PROFILE)).rejects.toThrow('Unexpected runtime code for escalationGameCreationCodePartOne')
+		await expect(assertBootstrapDescendantCode({ getCode: async () => undefined }, SEPOLIA_NETWORK_PROFILE, async () => undefined)).rejects.toThrow('Bootstrap descendant escalationGameImplementation is missing')
+		await expect(assertBootstrapDescendantCode({ getCode: async () => '0x1234' }, SEPOLIA_NETWORK_PROFILE)).rejects.toThrow('Unexpected runtime code for escalationGameImplementation')
 
 		const descendants = getBootstrapDescendantAddresses(SEPOLIA_NETWORK_PROFILE)
 		const expectedRuntimeCodeHashes = Object.fromEntries(Object.keys(descendants).map(id => [id, keccak256('0x01')]))
-		for (const id of ['questionLedgerImplementation', 'securityPoolSettlementWriter']) {
+		for (const id of ['questionLedgerImplementation', 'securityPoolImplementation', 'securityPoolSettlementWriter']) {
 			const descendantAddress = descendants[id]
 			if (descendantAddress === undefined) throw new Error(`Missing test descendant ${id}`)
 			await expect(assertBootstrapDescendantCode({ getCode: async ({ address }) => (address === descendantAddress ? undefined : '0x01') }, SEPOLIA_NETWORK_PROFILE, async () => undefined, expectedRuntimeCodeHashes)).rejects.toThrow(`Bootstrap descendant ${id} is missing`)

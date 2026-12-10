@@ -52,9 +52,3 @@ test('decodes another delegation manager method from the upstream ABI', () => {
 	const input = encodeFunctionData({ abi: parseAbi(['function transferOwnership(address newOwner)']), functionName: 'transferOwnership', args: [address] })
 	expect(decodeAction({ address, kind: 'delegationManager', label: 'Delegation Manager', provenance: 'test' }, input, new Map())).toMatchObject({ status: 'decoded', name: 'transferOwnership', arguments: { newOwner: address } })
 })
-
-test('escalation game deposit delegate uses the deployed status step identity', () => {
-	const mappings = systemContractMappings(['EscalationGameDepositDelegate'], ['escalationGameDepositDelegate'])
-	expect(mappings.deploymentKinds['escalationGameDepositDelegate']).toBe('escalationGameDepositDelegate')
-	expect(mappings.interfaces['escalationGameDepositDelegate']).toEqual({ type: 'artifact', name: 'EscalationGameDepositDelegate' })
-})

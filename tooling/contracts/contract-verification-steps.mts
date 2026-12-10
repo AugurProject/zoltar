@@ -121,11 +121,6 @@ export const STEP_DEFINITIONS: Readonly<Record<string, StepDefinition>> = {
 		compilerProfile: 'main',
 		contractName: 'QuestionForker',
 	},
-	escalationGameDepositDelegate: {
-		artifactPath: 'contracts/statoblast/EscalationGameDepositDelegate.sol',
-		compilerProfile: 'main',
-		contractName: 'EscalationGameDepositDelegate',
-	},
 	escalationGameFactory: {
 		artifactPath: 'contracts/statoblast/factories/EscalationGameFactory.sol',
 		compilerProfile: 'main',

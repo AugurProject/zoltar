@@ -40,10 +40,6 @@ export function getProtocolPageOffset(pageIndex: number, pageSize: number) {
 	return BigInt(pageIndex) * BigInt(pageSize)
 }
 
-export function hasTimestamp(value: unknown): value is { timestamp: bigint } {
-	return isObjectRecord(value) && typeof value['timestamp'] === 'bigint'
-}
-
 export function hasTimestampAndNumber(value: unknown): value is { timestamp: bigint; number: bigint } {
 	return isObjectRecord(value) && typeof value['timestamp'] === 'bigint' && typeof value['number'] === 'bigint'
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { encodeAbiParameters, encodeDeployData, getAddress, keccak256, parseAbiParameters, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
-import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { encodeAbiParameters, encodeDeployData, getAddress, getCreateAddress, parseAbiParameters, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { addressCloneBindings, boundCloneInitCode, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
@@ -15,7 +15,6 @@ import {
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact,
-	statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openAdmissionArtifact,
 } from '../types/contractArtifact'
 import { deployContract } from '../testSupport/deployContract'
 import { createWriteClient } from '../testSupport/simulator/utils/clients'
@@ -26,8 +25,8 @@ import { maximumQuestionHorizonSeconds, securityPoolEconomics, unit, useSecurity
 
 // Audit regression: registering with the factory used to prove nothing. Any contract could open a pool namespace and
 // obtain canonical pools, and a security pool creator chose the modules that hold provider REP and trader collateral.
-// The factory now deploys every security pool itself from pinned creation code and pinned module implementations,
-// and initializes it in the same transaction.
+// The factory now deploys every security pool itself as a clone of the implementation its constructor created with
+// pinned module implementations, and initializes it in the same transaction.
 const securityPoolConfigurationInputs = parseAbiParameters(
 	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
@@ -48,19 +47,23 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 	const fixture = useSecurityPoolFixture()
 	const infrastructure = () => getInfraContractAddresses()
 	const factory = () => ({ abi: factoryArtifact.abi, address: infrastructure().securityPoolFactory })
-	const creationCode = (): Hex => `0x${securityPoolArtifact.evm.bytecode.object}`
 	const origin = () => ({ collateralToken: weth, minimumReportCollateral: 10n ** 16n, universeId: fixture.base.genesisUniverse, securityMultiplierBps: fixture.base.statoblastSecurityMultiplierBps, reportPriorityFeeAttoEthPerGas: 10_000_000_000n })
 	const configuration = () => encodeAbiParameters(securityPoolConfigurationInputs, [origin(), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, securityPoolEconomics])
-	/** The pre-fix route: the creator deploys the security pool contract and so chooses its module implementations. */
-	const deployOutsideFactory = (modules = getTestSecurityPoolModules()) =>
-		deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: creationCode(), args: [infrastructure().securityPoolFactory, modules, origin(), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, securityPoolEconomics] }))
+	/** The pre-fix route: the creator deploys the security pool implementation and a clone of it, and so chooses its module implementations. */
+	const deployOutsideFactory = async (modules = getTestSecurityPoolModules()) => {
+		const implementation = await deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: `0x${securityPoolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), modules] }))
+		return deployContract(fixture.owner(), boundCloneInitCode(implementation, configuration()))
+	}
 	const isSecurityPool = (address: Address) => fixture.owner().readContract({ ...factory(), functionName: 'isSecurityPool', args: [address] })
 	const securityPoolCount = () => fixture.owner().readContract({ ...factory(), functionName: 'securityPoolCount' })
 	const poolCount = () => fixture.owner().readContract({ ...factory(), functionName: 'questionLedgerDeploymentCount' })
 	const isOriginReady = async (address: Address) => {
 		const forks = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address, functionName: 'forkController' })
+		// An uninitialized pool has created no modules, so it has no fork coordinator.
+		if (forks === zeroAddress) return false
 		return fixture.owner().readContract({ abi: forkArtifact.abi, address: forks, functionName: 'isReady', args: [fixture.base.genesisUniverse] })
 	}
+	const initializeFrom = (address: Address, sender = fixture.other()) => sender.writeContract({ abi: securityPoolArtifact.abi, address, functionName: 'initialize', gas: 16_777_216n })
 	const impersonate = async (address: Address) => {
 		await fixture.base.mockWindow.impersonateAccount(address)
 		await fixture.base.mockWindow.setBalance(address, unit)
@@ -72,42 +75,52 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		const securityPoolsBefore = await securityPoolCount()
 		const poolsBefore = await poolCount()
 		const stranger = fixture.other()
-		await expect(stranger.writeContract({ ...factory(), functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [base.genesisUniverse] })).rejects.toThrow('Security pool is not canonical')
+		await expect(stranger.writeContract({ ...factory(), functionName: 'ensurePriceFeed', args: [stranger.account.address, base.genesisUniverse] })).rejects.toThrow('Security pool is not canonical')
 		await expect(stranger.writeContract({ ...factory(), functionName: 'deploySecurityPoolQuestionLedger', args: [base.genesisUniverse, base.questionId] })).rejects.toThrow('Security pool is not canonical')
 
 		// Genuine security pool code with the pinned implementations is still not canonical when the factory did not create it.
 		const outsider = await deployOutsideFactory()
 		expect(await isSecurityPool(outsider)).toBe(false)
-		// Its constructor activates its own origin, but the factory gives it no price feed and no question namespace.
-		await expect(fixture.register(base.questionId, outsider)).rejects.toThrow('Security pool is not canonical')
+		// Only the factory may initialize it, so its origin never activates and it cannot accept questions.
+		await expect(initializeFrom(outsider)).rejects.toThrow('Only security pool factory')
+		expect(await isOriginReady(outsider)).toBe(false)
+		// Its implementation trusts the account that deployed it as its factory, never the canonical factory, so it cannot register a question.
+		expect(getAddress(await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: outsider, functionName: 'factory' }))).toBe(getAddress(fixture.owner().account.address))
+		await expect(fixture.register(base.questionId, outsider)).rejects.toThrow()
 		const asOutsider = await impersonate(outsider)
-		await expect(asOutsider.writeContract({ ...factory(), functionName: 'initializeSecurityPoolPriceFeedForUniverse', args: [base.genesisUniverse] })).rejects.toThrow('Security pool is not canonical')
+		await expect(asOutsider.writeContract({ ...factory(), functionName: 'ensurePriceFeed', args: [outsider, base.genesisUniverse] })).rejects.toThrow('Security pool is not canonical')
 		await expect(asOutsider.writeContract({ ...factory(), functionName: 'deploySecurityPoolQuestionLedger', args: [base.genesisUniverse, fixture.secondQuestionId] })).rejects.toThrow('Security pool is not canonical')
 
-		// The constructor accepts any implementation that holds code, so a creator-chosen capital implementation still constructs. It stays outside the factory's record.
+		// A creator-chosen capital implementation still constructs and clones. It stays outside the factory's record.
 		const chosenCapital = await deployContract(fixture.owner(), `0x${capitalArtifact.evm.bytecode.object}`)
 		const withChosenModule = await deployOutsideFactory({ ...getTestSecurityPoolModules(), capital: chosenCapital })
 		expect(await isSecurityPool(withChosenModule)).toBe(false)
-		await expect(fixture.register(base.questionId, withChosenModule)).rejects.toThrow('Security pool is not canonical')
+		await expect(initializeFrom(withChosenModule)).rejects.toThrow('Only security pool factory')
+		await expect(fixture.register(base.questionId, withChosenModule)).rejects.toThrow()
 
 		expect(await securityPoolCount()).toBe(securityPoolsBefore)
 		expect(await poolCount()).toBe(poolsBefore)
 		for (const address of [outsider, withChosenModule, stranger.account.address]) expect(await fixture.owner().readContract({ ...factory(), functionName: 'sharedPriceFeeds', args: [address, base.genesisUniverse] })).toBe(zeroAddress)
 	})
 
-	test('the factory deploys only its pinned creation code with a configuration of exactly the constructor tail', async () => {
+	test('the factory clones only its own implementation with a configuration of exactly the 13 bound words', async () => {
 		const owner = fixture.owner()
-		const deploy = (code: Hex, encodedConfiguration: Hex) => owner.writeContract({ ...factory(), functionName: 'deploySecurityPool', args: [code, encodedConfiguration], gas: 16_777_216n })
-		expect(await owner.readContract({ ...factory(), functionName: 'securityPoolCreationCodeHash' })).toBe(keccak256(creationCode()))
+		const deploy = (encodedConfiguration: Hex) => owner.writeContract({ ...factory(), functionName: 'deploySecurityPool', args: [encodedConfiguration], gas: 16_777_216n })
+		// The factory's constructor creates the question ledger implementation and then the security pool implementation.
+		expect(getAddress(await owner.readContract({ ...factory(), functionName: 'securityPoolImplementation' }))).toBe(getCreateAddress({ from: infrastructure().securityPoolFactory, nonce: 2n }))
 		const before = await securityPoolCount()
-		// One appended byte, and another contract's code, both hash differently.
-		await expect(deploy(`${creationCode()}00`, configuration())).rejects.toThrow('Security pool creation code is not canonical')
-		await expect(deploy(`0x${openAdmissionArtifact.evm.bytecode.object}`, configuration())).rejects.toThrow('Security pool creation code is not canonical')
-		// A longer configuration would otherwise be read as extra constructor arguments, a shorter one would shift them.
-		await expect(deploy(creationCode(), `${configuration()}${'00'.repeat(32)}`)).rejects.toThrow('Security pool configuration length invalid')
-		await expect(deploy(creationCode(), `0x${configuration().slice(2 + 64)}`)).rejects.toThrow('Security pool configuration length invalid')
-		await expect(deploy(creationCode(), '0x')).rejects.toThrow('Security pool configuration length invalid')
+		// A longer configuration would bind a word the pool never reads, a shorter one would shift them.
+		await expect(deploy(`${configuration()}${'00'.repeat(32)}`)).rejects.toThrow('Security pool configuration length invalid')
+		await expect(deploy(`0x${configuration().slice(2 + 64)}`)).rejects.toThrow('Security pool configuration length invalid')
+		await expect(deploy('0x')).rejects.toThrow('Security pool configuration length invalid')
+		// A word outside its type fails decoding in `initialize`, so no getter ever truncates it.
+		const dirtyUniverse: Hex = `0x${configuration().slice(2, 2 + 64 * 2)}${'ff'.repeat(32)}${configuration().slice(2 + 64 * 3)}`
+		await expect(deploy(dirtyUniverse)).rejects.toThrow()
 		expect(await securityPoolCount()).toBe(before)
+		// The shared implementation binds nothing, so it can never be initialized or used.
+		const implementation = await owner.readContract({ ...factory(), functionName: 'securityPoolImplementation' })
+		await expect(owner.readContract({ abi: securityPoolArtifact.abi, address: implementation, functionName: 'originUniverseId' })).rejects.toThrow('Module requires a clone')
+		await expect(initializeFrom(implementation, await impersonate(infrastructure().securityPoolFactory))).rejects.toThrow('Module requires a clone')
 	})
 
 	test('a factory-deployed security pool is canonical, set up in its creation transaction and registers a question', async () => {
@@ -120,6 +133,9 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		expect(await fixture.owner().readContract({ ...factory(), functionName: 'sharedPriceFeeds', args: [created, base.genesisUniverse] })).not.toBe(zeroAddress)
 		expect(await securityPoolCount()).toBe(before + 1n)
 		expect(getAddress(await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: created, functionName: 'factory' }))).toBe(getAddress(infrastructure().securityPoolFactory))
+		// Only the factory may initialize, and only once.
+		await expect(initializeFrom(created)).rejects.toThrow('Only security pool factory')
+		await expect(initializeFrom(created, await impersonate(infrastructure().securityPoolFactory))).rejects.toThrow('Security pool initialized')
 		await fixture.register(base.questionId, created)
 		const pool = fixture.poolFor(base.questionId, base.genesisUniverse, zeroAddress, created).questionLedger
 		expect(getAddress(await fixture.owner().readContract({ ...factory(), functionName: 'securityPoolOf', args: [pool] }))).toBe(getAddress(created))
@@ -131,8 +147,9 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		const owner = fixture.owner()
 		const infra = infrastructure()
 		const created = await fixture.deploySecurityPool()
-		const read = <const functionName extends 'settlement' | 'reporters' | 'forkController' | 'services' | 'collateralToken' | 'repairAuctionImplementation' | 'statoblastSecurityMultiplierBps' | 'minimumCommitmentAttoEth' | 'minimumOutcomeRate'>(functionName: functionName) =>
-			owner.readContract({ abi: securityPoolArtifact.abi, address: created, functionName })
+		const read = <const functionName extends 'settlement' | 'reporters' | 'forkController' | 'services' | 'collateralToken' | 'repairAuctionImplementation' | 'statoblastSecurityMultiplierBps' | 'minimumCommitmentAttoEth' | 'minimumOutcomeRate' | 'purchaseFeePeriod' | 'resolutionFeePeriod'>(
+			functionName: functionName,
+		) => owner.readContract({ abi: securityPoolArtifact.abi, address: created, functionName })
 		expect(getAddress(await read('repairAuctionImplementation'))).toBe(getAddress(infra.securityPoolRepairAuctionImplementation))
 		const settlement = await read('settlement')
 		const capital = await fixture.capitalFor(created)
@@ -158,13 +175,18 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 					minimumCommitmentAttoEth: await read('minimumCommitmentAttoEth'),
 					lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
 					repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
+					services: await read('services'),
+					forkAuthority: await read('forkController'),
 				}),
 				capitalArtifact,
 			],
 			['commitment index', await owner.readContract({ ...ledger, functionName: 'commitmentIndex' }), infra.securityPoolCommitmentIndexImplementation, addressCloneBindings(capital), indexArtifact],
-			['fee streams', await owner.readContract({ ...ledger, functionName: 'feeStreams' }), infra.securityPoolCapitalFeeStreamsImplementation, addressCloneBindings(capital), streamsArtifact],
+			['fee streams', await owner.readContract({ ...ledger, functionName: 'feeStreams' }), infra.securityPoolCapitalFeeStreamsImplementation, feeStreamsCloneBindings({ capitalLedger: capital, purchaseFeePeriod: await read('purchaseFeePeriod'), resolutionFeePeriod: await read('resolutionFeePeriod') }), streamsArtifact],
 		]
+		const securityPoolImplementation = await owner.readContract({ ...factory(), functionName: 'securityPoolImplementation' })
+		expect((await owner.getCode({ address: created }))?.toLowerCase()).toBe(boundCloneRuntimeCode(securityPoolImplementation, configuration()).toLowerCase())
 		const implementations: readonly [string, Address, RuntimeArtifact][] = [
+			['security pool', securityPoolImplementation, securityPoolArtifact],
 			...clones.map(([label, , implementation, , artifact]): [string, Address, RuntimeArtifact] => [label, implementation, artifact]),
 			['capital lifecycle delegate', infra.securityPoolCapitalLifecycleDelegate, lifecycleArtifact],
 			['capital repair-auction delegate', infra.securityPoolCapitalRepairAuctionDelegate, capitalRepairAuctionArtifact],

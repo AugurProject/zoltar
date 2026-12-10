@@ -380,8 +380,8 @@ function fakeClient(anchorBlockNumber: bigint, blockHash = hash(99), graph: Grap
 					return graph.childPreparation?.shared ? address(90) : zeroAddress
 				case 'getChildQuestionLedgerCoordinator':
 					return graph.childPreparation?.ready ? address(91) : zeroAddress
-				case 'clocks':
-					return [0n, 0n, true, graph.childPreparation?.ready ?? false]
+				case 'isReady':
+					return graph.childPreparation?.ready ?? false
 				case 'forkController':
 				case 'reporters':
 					return address(89)

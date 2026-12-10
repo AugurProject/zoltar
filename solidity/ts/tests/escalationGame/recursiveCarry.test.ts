@@ -26,8 +26,6 @@ describe('Escalation Game: chained fork continuations', () => {
 		claimCarriedDepositViaTestQuestionLedger,
 		claimLocalDepositViaTestQuestionLedger,
 		assertOutcomeCarryTotalsMatchComponents,
-		initializeCarryViaTestQuestionLedger,
-		initializeCarryFromSourceViaTestQuestionLedger,
 		deployEscalationGameTestQuestionLedger,
 		deployForkContinuationEscalationGame,
 	} = fixture
@@ -42,15 +40,13 @@ describe('Escalation Game: chained fork continuations', () => {
 
 	// A live continuation of `source`: its carry is installed and it is resumed, but not final.
 	const continueFrom = async (source: Address) => {
-		const game = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD)
-		await initializeCarryFromSourceViaTestQuestionLedger(game.testQuestionLedgerAddress, source)
+		const game = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD, { source: source })
 		await resumeEscalationFromFork(game.escalationGameAddress)
 		return game
 	}
 
 	const finalContinuationOf = async (source: Address) => {
-		const game = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD)
-		await initializeCarryFromSourceViaTestQuestionLedger(game.testQuestionLedgerAddress, source)
+		const game = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD, { source: source })
 		await advanceForkContinuationPastStart(game.escalationGameAddress, recursiveResolutionTargetCost)
 		return game
 	}
@@ -125,8 +121,7 @@ describe('Escalation Game: chained fork continuations', () => {
 		await depositOnOutcomeViaProofTestQuestionLedger(foreign.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, 3n * reportBond)
 
 		// `restarted` carries matching totals from a stand-in source that is not a continuation of `original`.
-		const restarted = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD)
-		await initializeCarryViaTestQuestionLedger(restarted.testQuestionLedgerAddress, [0n, 3n * reportBond, 0n])
+		const restarted = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD, { carryTotals: [0n, 3n * reportBond, 0n] })
 		await resumeEscalationFromFork(restarted.escalationGameAddress)
 		const descendant = await finalContinuationOf(restarted.escalationGameAddress)
 		assert.strictEqual(await readCarryTotal(client, descendant.escalationGameAddress, QuestionOutcome.Yes), 3n * reportBond)
@@ -172,8 +167,7 @@ describe('Escalation Game: chained fork continuations', () => {
 		const inheritedPrincipal = 100n * reportBond
 		const parent = await deployEscalationGameTestQuestionLedger()
 		await depositOnOutcomeViaProofTestQuestionLedger(parent.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, inheritedPrincipal)
-		const child = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD)
-		await initializeCarryFromSourceViaTestQuestionLedger(child.testQuestionLedgerAddress, parent.escalationGameAddress)
+		const child = await deployForkContinuationEscalationGame(-FRESH_FORK_RESPONSE_PERIOD, { source: parent.escalationGameAddress })
 		await advanceForkContinuationPastStart(child.escalationGameAddress)
 
 		const before = await readRep(client.account.address)

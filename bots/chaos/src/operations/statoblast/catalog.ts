@@ -1,5 +1,4 @@
 import { capitalAction, capitalPolicy, depositCapital } from './capital.ts'
-import { initializeChildHistory } from './child-preparation.ts'
 import type { OperationDefinition } from '../types.ts'
 
 import { checkpointDefinition, deployPool } from './vaults.ts'
@@ -20,7 +19,6 @@ import { bidInCollateralRepairAuction, claimAuctionBids, finalizeCollateralRepai
 import { sweepResidualEscalation, withdrawForkedCarry } from './carry.ts'
 
 export const STATOBLAST_OPERATIONS: readonly OperationDefinition[] = [
-	initializeChildHistory,
 	deployPool,
 	checkpointDefinition('collateral'),
 	checkpointDefinition('fees'),

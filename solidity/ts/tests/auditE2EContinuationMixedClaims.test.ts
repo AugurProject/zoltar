@@ -47,9 +47,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		const A = await e2e.activateBranch(U0, YES)
 		const childA = await e2e.materialize(source, A)
 		const gA = e2e.game(childA.game)
-		// Activation counts as the branch's first second of security pool time, so the game resumes one second before it.
-		const resumedAt = (await e2e.activationTime(A)) - 1n
-		expect(await owner.readContract({ ...gA, functionName: 'forkResumedAt' })).toBe(resumedAt)
+		expect(await owner.readContract({ ...gA, functionName: 'forkResumed' })).toBe(true)
 		expect(await owner.readContract({ ...gA, functionName: 'nonDecisionState' })).toBe(0n)
 		expect(await owner.readContract({ ...gA, functionName: 'winnerHaircutPaidByFork' })).toBe(false)
 		expect(await e2e.gameBalance(childA.game)).toBe(inheritedBacking)
@@ -160,7 +158,7 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		expect(await e2e.gameBalance(childA.game)).toBe(0n)
 		expect(await e2e.rep(A, ledger)).toBe(0n)
 		expect(await e2e.rep(A, childA.pool)).toBe(0n)
-		expect(await owner.readContract({ ...gA, functionName: 'totalDisputeStakedAttoRep' })).toBe(0n)
+		expect(await owner.readContract({ ...gA, functionName: 'getDisputeBackingAttoRep' })).toBe(0n)
 	})
 
 	test('the child forks again before finality: grandchildren pay claims from the origin, the child and themselves', async () => {
@@ -232,10 +230,10 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 			if (outcome !== YES && loser !== undefined) await expect(e2e.simulateInheritedClaim(owner, childAA.pool, outcome, loser)).rejects.toThrow('Not winning outcome')
 		}
 		const residualAA = await e2e.gameBalance(childAA.game)
-		const escrowAA = await owner.readContract({ ...e2e.game(childAA.game), functionName: 'totalDisputeStakedAttoRep' })
+		const escrowAA = await owner.readContract({ ...e2e.game(childAA.game), functionName: 'getDisputeBackingAttoRep' })
 		if (residualAA === 0n && escrowAA === 0n) await expect(owner.simulateContract({ ...e2e.game(childAA.game), functionName: 'sweepResidualRepToQuestionLedger' })).rejects.toThrow('No sweepable REP')
 		else await e2e.sweep(r6, childAA.game)
-		expect(await owner.readContract({ ...e2e.game(childAA.game), functionName: 'totalDisputeStakedAttoRep' })).toBe(0n)
+		expect(await owner.readContract({ ...e2e.game(childAA.game), functionName: 'getDisputeBackingAttoRep' })).toBe(0n)
 		expect(await e2e.rep(AA, ledger)).toBe(0n)
 		expect(supplyAA - (await e2e.supply(AA))).toBe(settledAA.burn + residualAA)
 
@@ -258,10 +256,10 @@ describe('auditE2E: continuation games mix inherited and local claims across gen
 		expect(supplyAB - (await e2e.supply(AB))).toBe(burnAB)
 		const residualAB = await e2e.gameBalance(childAB.game)
 		expect(residualAB).toBe(backingAB - settledAB.paid - localPaid - burnAB)
-		const escrowAB = await owner.readContract({ ...e2e.game(childAB.game), functionName: 'totalDisputeStakedAttoRep' })
+		const escrowAB = await owner.readContract({ ...e2e.game(childAB.game), functionName: 'getDisputeBackingAttoRep' })
 		if (residualAB === 0n && escrowAB === 0n) await expect(owner.simulateContract({ ...e2e.game(childAB.game), functionName: 'sweepResidualRepToQuestionLedger' })).rejects.toThrow('No sweepable REP')
 		else await e2e.sweep(r6, childAB.game)
-		expect(await owner.readContract({ ...e2e.game(childAB.game), functionName: 'totalDisputeStakedAttoRep' })).toBe(0n)
+		expect(await owner.readContract({ ...e2e.game(childAB.game), functionName: 'getDisputeBackingAttoRep' })).toBe(0n)
 		expect(await e2e.rep(AB, ledger)).toBe(0n)
 		expect(supplyAB - (await e2e.supply(AB))).toBe(burnAB + residualAB)
 		// Nothing is left behind in the intermediate universes' reporter custody.

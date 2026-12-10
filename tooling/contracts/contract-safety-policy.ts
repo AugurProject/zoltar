@@ -28,11 +28,6 @@ export const contractSafetyPolicy = {
 			reason: 'Owner registration and fork choices mutate the original capital custody ledger through a fixed delegate.',
 		},
 		{
-			host: { sourcePath: 'contracts/statoblast/EscalationGame.sol', contractName: 'EscalationGame' },
-			delegate: { sourcePath: 'contracts/statoblast/EscalationGameDepositDelegate.sol', contractName: 'EscalationGameDepositDelegate' },
-			reason: 'Deposits mutate EscalationGame storage through delegatecall.',
-		},
-		{
 			host: { sourcePath: 'contracts/statoblast/SecurityPoolSettlementBook.sol', contractName: 'SecurityPoolSettlementBook' },
 			delegate: { sourcePath: 'contracts/statoblast/SecurityPoolSettlementState.sol', contractName: 'SecurityPoolSettlementWriter' },
 			reason: 'Question snapshots and maturity corrections are written to the settlement book through its fixed delegate.',

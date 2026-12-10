@@ -1,10 +1,10 @@
-import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings, SECURITY_POOL_BINDING_WORDS } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { createPublicClient, encodeAbiParameters, http, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { createMockReadClient, createBlockWithTimestamp, createMulticallStub, getContractFunctionName } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { getRuntimeNetworkProfile, type NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
-import { getInfraContractAddresses, getSecurityPoolRuntimeCode } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
+import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { capitalSnapshot, owner, securityPool, capital, token, index } from './capitalFixture.js'
 /** Per-pool module clones. Their shared implementations are the canonical infrastructure addresses. */
@@ -18,8 +18,13 @@ export const modules = {
 }
 const infrastructures = new WeakMap<NetworkProfile, ReturnType<typeof getInfraContractAddresses>>()
 /** The runtime of a repair auction clone that the fixture's fork coordinator created for `terms`. */
-export function auctionCloneCode(terms: { universeId: bigint; closesAt: bigint; inventoryAttoRep: bigint; shortfallAttoEth: bigint }) {
-	return boundCloneRuntimeCode(fixtureInfrastructure().securityPoolRepairAuctionImplementation, repairAuctionCloneBindings({ forkAuthority: modules.fork, securityPool, ...terms }))
+/** The pool's minimum commitment defaults to the fixture snapshot's. */
+export function auctionCloneCode(terms: { universeId: bigint; closesAt: bigint; inventoryAttoRep: bigint; shortfallAttoEth: bigint; minimumCommitmentAttoEth?: bigint }) {
+	const defaults = capitalSnapshot()
+	return boundCloneRuntimeCode(
+		fixtureInfrastructure().securityPoolRepairAuctionImplementation,
+		repairAuctionCloneBindings({ forkAuthority: modules.fork, securityPool, capitalLedger: capital, collateralToken: defaults.collateralToken, minimumCommitmentAttoEth: defaults.economics.minimumCommitmentAttoEth, securityMultiplierBps: defaults.securityMultiplierBps, ...terms }),
+	)
 }
 /** Deriving deployment addresses hashes large init codes, so the fixture derives them once per network profile. */
 export function fixtureInfrastructure() {
@@ -43,10 +48,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 	// Calls to these addresses fail in a multicall that allows failures, as calls to a non-security-pool would.
 	const failingMulticallAddresses = new Set<Address>()
 	// Explicit code overrides; every pool module otherwise gets the canonical clone runtime for the current snapshot.
-	const codes = new Map<Address, Hex>([
-		[securityPool, getSecurityPoolRuntimeCode()],
-		[token, `0x${openArtifact.evm.deployedBytecode.object}`],
-	])
+	const codes = new Map<Address, Hex>([[token, `0x${openArtifact.evm.deployedBytecode.object}`]])
 	const capitalCode = (universeId: bigint, economics: { minimumCommitmentAttoEth?: bigint } = {}) => {
 		const infra = fixtureInfrastructure()
 		return boundCloneRuntimeCode(
@@ -60,6 +62,8 @@ export function capitalClient(initial = capitalSnapshot()) {
 				minimumCommitmentAttoEth: economics.minimumCommitmentAttoEth ?? snapshot.economics.minimumCommitmentAttoEth,
 				lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
 				repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
+				services: modules.services,
+				forkAuthority: modules.fork,
 			}),
 		)
 	}
@@ -67,12 +71,15 @@ export function capitalClient(initial = capitalSnapshot()) {
 		const infra = fixtureInfrastructure()
 		const words = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values)
 		switch (address) {
+			// The pool is a clone of the canonical implementation; its bound configuration words are not checked here.
+			case securityPool:
+				return boundCloneRuntimeCode(getSecurityPoolImplementationAddress(), `0x${'00'.repeat(32 * SECURITY_POOL_BINDING_WORDS)}`)
 			case capital:
 				return capitalCode(snapshot.universeId)
 			case index:
 				return boundCloneRuntimeCode(infra.securityPoolCommitmentIndexImplementation, addressCloneBindings(capital))
 			case modules.fees:
-				return boundCloneRuntimeCode(infra.securityPoolCapitalFeeStreamsImplementation, addressCloneBindings(capital))
+				return boundCloneRuntimeCode(infra.securityPoolCapitalFeeStreamsImplementation, feeStreamsCloneBindings({ capitalLedger: capital, purchaseFeePeriod: snapshot.economics.purchaseFeePeriod, resolutionFeePeriod: snapshot.economics.resolutionFeePeriod }))
 			case modules.engine:
 				return boundCloneRuntimeCode(infra.securityPoolSettlementImplementation, words('address, address', [securityPool, snapshot.collateralToken]))
 			case modules.book:

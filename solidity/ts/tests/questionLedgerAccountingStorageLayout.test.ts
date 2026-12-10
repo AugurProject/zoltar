@@ -15,6 +15,7 @@ test('QuestionLedger clone storage holds only per-ledger state, packing the stat
 		{ label: 'systemState', slot: '4', offset: 0, type: 'enum SystemState' },
 		{ label: 'hasInheritedForkOutcome', slot: '4', offset: 1, type: 'bool' },
 		{ label: 'initialized', slot: '4', offset: 2, type: 'bool' },
+		{ label: 'activated', slot: '4', offset: 3, type: 'bool' },
 		{ label: 'initialEscalationGameDepositAttoRep', slot: '5', offset: 0, type: 'uint256' },
 	])
 })
