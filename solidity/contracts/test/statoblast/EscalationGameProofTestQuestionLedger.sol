@@ -17,6 +17,7 @@ contract EscalationGameProofTestQuestionLedger {
 	EscalationGame public escalationGame;
 	// Reporter custody for the one bound game; REP is held by this contract.
 	uint256 private reporterBalanceAttoRep;
+	uint256 public reporterGameRegistrations;
 	// When this ledger's game is a fork continuation, the clock models a child branch: it stays at the
 	// continuation's resume value (start time plus `continuationElapsed`) until resume, then runs.
 	uint48 public resumedAt;
@@ -128,6 +129,7 @@ contract EscalationGameProofTestQuestionLedger {
 
 	function registerReporterGame(address game) external virtual {
 		require(game == address(escalationGame), 'Wrong test game');
+		reporterGameRegistrations++;
 	}
 
 	function onQuestionFinalityChanged(uint48) external view virtual {

@@ -39,17 +39,6 @@ abstract contract EscalationGameStorage {
 	uint256 internal cachedBindingCapitalAttoRep;
 	uint256 internal cachedFinalityElapsed;
 
-	function _strictStakeLeader() internal view returns (BinaryOutcomes.BinaryOutcome leader) {
-		uint256 highest;
-		for (uint8 index = 0; index < 3; index++) {
-			uint256 balance = outcomeState[index].balanceAttoRep;
-			if (balance > highest) {
-				highest = balance;
-				leader = BinaryOutcomes.BinaryOutcome(index);
-			} else if (balance == highest) leader = BinaryOutcomes.BinaryOutcome.None;
-		}
-	}
-
 	function _escrowedRepOfDepositor(address depositor) internal view returns (uint256 amountAttoRep) {
 		uint256[3] storage principal = localUnresolvedPrincipalByDepositor[depositor];
 		if (ordinarySettlementInitialized) return principal[uint8(ordinarySettlementOutcome)];
