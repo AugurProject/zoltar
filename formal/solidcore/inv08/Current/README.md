@@ -79,7 +79,7 @@ python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-sea
 ```
 
 This is a helper refinement, not the complete INV-08 claim. Generated
-correspondence for funding and the public two-schedule preview, release and
+correspondence for funding and the public two-schedule release and
 checkpoint remains open. `--with-streams` still requests its original
 full endpoint and scenarios; combining it with `--with-stream-search` does not
 suppress that obligation. The earlier bindings retain their original source
@@ -110,7 +110,7 @@ axioms. The generic member-read extraction preserves the search theorem's
 statement and physical read premises.
 
 This is a helper refinement, not the full INV-08 checkpoint-frequency claim.
-Funding and the public two-schedule preview, release and checkpoint, together
+Funding and the public two-schedule release and checkpoint, together
 with their reachable storage correspondence, remain open. `--with-streams` still requests the full
 original endpoint and scenarios, including when either helper flag is supplied.
 
@@ -144,6 +144,24 @@ and their recursive axiom audits. The full INV-08 public checkpoint claim remain
 open, and `--with-streams` still requests its original endpoint and scenarios
 when combined with any helper flags.
 
+## Current generated public preview
+
+`Inv08.MainPublicPreview.selectorCall` executes selector `3274989370` through
+`model.callTree`, including its uint48 ABI cleanup and nonpayable entry check.
+It calls both verified private previews using the actual fixed-array storage
+aliases at slots 1 and 5, divides independently for each period and adds their
+quotes. The body uses `fuel+67`; the internal call uses `fuel+68`. The public
+entry preserves storage and follows the generated entry balance handling.
+
+`--with-stream-preview` requires this public selector proof and retains all
+26 private query fixtures. Its premises require preview readiness for both
+schedules and a fitting sum. Deriving these premises from physically stored
+reachable funding history remains open. Twelve actual selector fixtures cover
+empty schedules, unequal periods, partial and final vesting, future quotes,
+either schedule alone, prior cursors, backwards time, zero duration, sum
+overflow and nonpayable rejection. Recursive axiom audits retain the existing
+standard-axiom and native Boolean-equality policy.
+
 ## Current generated release helper
 
 `Inv08.MainRelease.correct` executes the complete current `_release` through its
@@ -176,7 +194,7 @@ last IDs, duration, shared time and header padding. They cover empty history,
 partial and final vesting, rounding, prior releases, both schedule bases,
 nonzero padding, backwards time, zero duration, insufficient outstanding and
 integral overflow. This entrypoint retains all 26 earlier helper fixtures and
-all recursive axiom audits. Funding and the public two-schedule preview,
+all recursive axiom audits. Funding and the public two-schedule
 release and checkpoint refinements remain open. Catalogue coverage stays 50/74.
 
 ## Replay

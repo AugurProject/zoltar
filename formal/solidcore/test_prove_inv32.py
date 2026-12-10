@@ -95,7 +95,9 @@ class OptionalModels(unittest.TestCase):
         compiled = self.compile_group([
             'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
         ], with_stream_preview=True)
-        self.assertLessEqual({'Inv08MainPreviewProved', 'Inv08MainPreviewCall', 'Inv08MainPreviewExecution',
+        self.assertLessEqual({'Inv08MainPublicPreviewProved', 'Inv08MainPublicPreviewSelector',
+                              'Inv08MainPublicPreviewExecution', 'Inv08MainPublicPreviewBindings',
+                              'Inv08MainPreviewProved', 'Inv08MainPreviewCall', 'Inv08MainPreviewExecution',
                               'Inv08MainPreviewShape', 'Inv08MainPreviewStorage', 'Inv08MainPreviewOutput',
                               'Inv08MainSearchProved', 'Inv08MainIntegralProved'}, compiled)
         for unrelated in ('Inv08Proved', 'Inv08Scenario', 'Inv08SearchBinding', 'Inv08SearchBody',
@@ -151,7 +153,7 @@ class OptionalModels(unittest.TestCase):
                     'Inv40MainProved'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
         endpoints = {'with_stream_search': 'Inv08MainSearchProved',
                      'with_stream_integral': 'Inv08MainIntegralProved',
-                     'with_stream_preview': 'Inv08MainPreviewProved',
+                     'with_stream_preview': 'Inv08MainPublicPreviewProved',
                      'with_stream_release': 'Inv08MainReleaseProved'}
         for helpers in ((), ('with_stream_search',), ('with_stream_integral',), ('with_stream_preview',),
                         ('with_stream_release',), tuple(endpoints)):
