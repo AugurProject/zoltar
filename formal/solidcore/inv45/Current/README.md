@@ -55,6 +55,32 @@ relevant source computations to the Lean definitions and proofs.
 
 ## Replay
 
+### Current generated numeric loop
+
+`Inv45MainTrimBindings.generated_run` refines the numeric zero-trimming loop
+selected from the current generated `intToDecimalString` body. The replay
+checks the exact loop shape, then proves execution of its compound division
+and checked width decrement for every positive fraction below `10^width`.
+It preserves the complete runtime outside the two updated local words.
+`normalized` proves the resulting fraction is positive, fits the remaining
+width, ends in a nonzero digit, and restores the original fraction by the
+removed power of ten. Kernel-checked examples cover leading-zero padding,
+an unchanged fraction and repeated trailing zeros.
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-scalar-trim
+```
+
+This is a partial generated refinement. It does not execute the surrounding
+decimal calls, concatenation, scalar interpolation or public getter, and does
+not add INV-45 to verified catalogue coverage. `--with-labels` still requests
+the full historical endpoint and rejects the changed scalar/formatter shapes;
+combining it with `--with-scalar-trim` does not suppress that obligation.
+The recursive axiom audit permits only the standard axioms and native
+Boolean-equality facts used by the current generated-model binding.
+
+### Source projection and compiled fixtures
+
 Use Python 3, Lean 4.36.0, a Mathlib checkout with built Lean 4.36.0 modules
 and dependencies, and native solc 0.8.39 (`SOLC_039`). The optional executable fixtures
 also need Anvil on PATH or the absolute binary path in `ANVIL`.

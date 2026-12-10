@@ -3298,7 +3298,7 @@
 		},
 		"formal/solidcore/inv45/Current/README.md": {
 			"historical": "763d83462367f6f2de8615568b0d71ca1c004234af63dd9270b02c5a0eed471f",
-			"migrated": "ef39074e1406ecc50efb78b3623b33d8258ee41e83d49857c06b80d2640c2a34"
+			"migrated": "14bf058144095930ca9396199aa6935343ee72608b4401e935f9a914e1ec7126"
 		},
 		"formal/solidcore/inv45/Current/check.py": {
 			"historical": "de16794ff0fdd2839860abe431a510e1a93186dccc90287e28c136bd60247fca",
@@ -5614,7 +5614,7 @@
 		},
 		"formal/solidcore/prove_inv32.py": {
 			"historical": "977904393f64381396ccd3c621b535ed878756c32a6e1f7833b290d64dc36c80",
-			"migrated": "93197876023ef3ccc03f1eb36270fd8cfafd3fa9a8a43b27c6055a501843898f"
+			"migrated": "d592b4eff41d96c0f642fca41c341f9038c06840611d9bef730f9b44bb1bab44"
 		},
 		"formal/solidcore/replay.sh": {
 			"historical": "ca8d4c2486cebfff67178e9e64843d954862098edffacf9527e8ae4c8ab33bf8",

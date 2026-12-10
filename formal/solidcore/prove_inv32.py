@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from replay_inv39 import stage as stage_reputation
 
 
-def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False):
+def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False, with_scalar_trim=False):
     harness = 'TwoWayConstantProductMathHarness'
     model = models / 'contracts/trading/test' / (harness + '.sol') / (harness + '.lean')
     here = Path(__file__).parent
@@ -52,10 +52,13 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
             oracle = models / 'contracts/DeploymentStatusOracle.sol/DeploymentStatusOracle.lean'
             shutil.copyfile(oracle, work / 'Inv44Generated.lean')
             entries.append((44, 'Inv44Proved.lean'))
-        if with_labels:
+        if with_labels or with_scalar_trim:
             questions = models / 'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean'
             shutil.copyfile(questions, work / 'Inv45Generated.lean')
+        if with_labels:
             entries.append((45, 'Inv45Proved.lean'))
+        if with_scalar_trim:
+            entries.append((45, 'Inv45MainTrimBindings.lean'))
         for number, name in entries:
             source = here / f'inv{number}' / name
             if not source.is_file():
@@ -65,6 +68,9 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         # Stage their sources as optional dependencies; requesting a mask or label proof
         # must not request the fee-stream, index or threshold generated contracts too.
         selected = {str(number) for number, _ in entries}
+        # A partial scalar-loop replay must not silently request or claim the
+        # obsolete complete scalar/formatter bindings. --with-labels still does.
+        eager = selected - ({'45'} if with_scalar_trim and not with_labels else set())
         directories = selected | {'03', '08', '40'}
         for number in directories:
             for source in (here / f'inv{number}').glob('*.lean'):
@@ -72,7 +78,7 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
                 # These old getter shapes are historical. The required main entrypoints
                 # refine the current free/private/library helper chains instead.
                 historical_binding = source.stem in {'Inv02Bindings', 'Inv40Bindings', 'Inv40GeneratedThresholds'}
-                if number in selected and number not in {'32', '33', '37'} and not historical_binding:
+                if number in eager and number not in {'32', '33', '37'} and not historical_binding:
                     roots.add(source.stem)
                 elif source.stem not in roots:
                     optional.add(source.stem)
@@ -139,5 +145,6 @@ if __name__ == '__main__':
     cli.add_argument('--with-mask', action='store_true', help='also check the deployment status oracle mask')
     cli.add_argument('--with-labels', action='store_true', help='also prove the scalar answer labels from the public getter')
     cli.add_argument('--with-reputation', action='store_true', help='also prove INV-39 child mint supply, public mint correspondence and constructor coverage with a recursive axiom audit')
+    cli.add_argument('--with-scalar-trim', action='store_true', help='check only the current scalar numeric trimming loop; not the full INV-45 label claim')
     args = cli.parse_args()
-    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation)
+    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_trim)
