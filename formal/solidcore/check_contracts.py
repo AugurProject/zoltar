@@ -96,6 +96,27 @@ def root_path(key, oracle):
     raise ValueError(f'unknown oracle source {key}')
 
 
+_MODEL_ALIASES = {
+    ('contracts/trading/test/TwoWayConstantProductMathHarness.sol', 'TwoWayConstantProductMathHarness'): 'Inv32Generated',
+    ('contracts/test/statoblast/InvariantMathHarness.sol', 'InvariantMathHarness'): 'Inv27Generated',
+    ('contracts/trading/TwoWayConstantProductPair.sol', 'TwoWayConstantProductPair'): 'Inv37PairGenerated',
+    ('contracts/Zoltar.sol', 'Zoltar'): 'Inv40Generated',
+    ('contracts/statoblast/SecurityPoolCommitmentIndex.sol', 'SecurityPoolCommitmentIndex'): 'Inv01Generated',
+    ('contracts/ReputationToken.sol', 'ReputationToken'): 'Inv39Generated',
+    ('contracts/ZoltarQuestionData.sol', 'ZoltarQuestionData'): 'Inv45Generated',
+    ('contracts/statoblast/SecurityPoolCapitalFeeStreams.sol', 'SecurityPoolCapitalFeeStreams'): 'Inv08Generated',
+    ('contracts/test/statoblast/CommitmentIndexHarness.sol', 'InspectableCommitmentIndex'): 'Inv01HarnessGenerated',
+    ('contracts/DeploymentStatusOracle.sol', 'DeploymentStatusOracle'): 'Inv44Generated',
+    ('contracts/statoblast/SecurityPoolUtils.sol', 'SecurityPoolUtils'): 'Inv40UtilsGenerated',
+}
+
+
+def model_namespace(path, name, index, contract_index):
+    """Keep proof imports stable when unrelated declarations reorder the inventory."""
+    alias = _MODEL_ALIASES.get((path, name), f'Target{index}_{contract_index}')
+    return f'SolidCore.Solidity.{alias}'
+
+
 def name_synthetic_declarations(ast):
     """Give assembly-lowering temporaries the fresh node ids PR3's importer indexes.
 
@@ -218,41 +239,7 @@ def check(args, work):
             ]
         result = []
         for i, name in enumerate(names):
-            ns = f'SolidCore.Solidity.Target{index}_{i}'
-            # Proofs import these models independently of inventory order.
-            if (path, name) == (
-                'contracts/trading/test/TwoWayConstantProductMathHarness.sol',
-                'TwoWayConstantProductMathHarness',
-            ):
-                ns = 'SolidCore.Solidity.Inv32Generated'
-            elif (path, name) == (
-                'contracts/test/statoblast/InvariantMathHarness.sol', 'InvariantMathHarness',
-            ):
-                ns = 'SolidCore.Solidity.Inv27Generated'
-            elif (path, name) == (
-                'contracts/trading/TwoWayConstantProductPair.sol', 'TwoWayConstantProductPair',
-            ):
-                ns = 'SolidCore.Solidity.Inv37PairGenerated'
-            elif (path, name) == ('contracts/Zoltar.sol', 'Zoltar'):
-                ns = 'SolidCore.Solidity.Inv40Generated'
-            elif (path, name) == (
-                'contracts/statoblast/SecurityPoolCommitmentIndex.sol', 'SecurityPoolCommitmentIndex',
-            ):
-                ns = 'SolidCore.Solidity.Inv01Generated'
-            elif (path, name) == ('contracts/ReputationToken.sol', 'ReputationToken'):
-                ns = 'SolidCore.Solidity.Inv39Generated'
-            elif (path, name) == ('contracts/ZoltarQuestionData.sol', 'ZoltarQuestionData'):
-                ns = 'SolidCore.Solidity.Inv45Generated'
-            elif (path, name) == (
-                'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol', 'SecurityPoolCapitalFeeStreams',
-            ):
-                ns = 'SolidCore.Solidity.Inv08Generated'
-            elif (path, name) == (
-                'contracts/test/statoblast/CommitmentIndexHarness.sol', 'InspectableCommitmentIndex',
-            ):
-                ns = 'SolidCore.Solidity.Inv01HarnessGenerated'
-            elif (path, name) == ('contracts/DeploymentStatusOracle.sol', 'DeploymentStatusOracle'):
-                ns = 'SolidCore.Solidity.Inv44Generated'
+            ns = model_namespace(path, name, index, i)
             try:
                 selected = project(ast, name)
                 root = next(

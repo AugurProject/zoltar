@@ -42,7 +42,7 @@ class OptionalModels(unittest.TestCase):
         compiled = self.compile_group([model_path], **{flag: True})
         self.assertIn(endpoint, compiled)
         for unrelated in ('Inv08Proved', 'Inv08Generated', 'Inv08Model', 'Inv27Generated',
-                          'Inv02Proved', 'Inv40GeneratedThresholds'):
+                          'Inv02Proved', 'Inv40MainProved'):
             self.assertNotIn(unrelated, compiled)
 
     def test_mask_requires_no_fee_stream_settlement_threshold_or_index_model(self):
@@ -61,16 +61,26 @@ class OptionalModels(unittest.TestCase):
         self.assertLessEqual({'Inv01PriceBoundary', 'Inv02Proved', 'Inv02MainBindings'}, compiled)
         self.assertNotIn('Inv02Bindings', compiled)
 
+    def test_thresholds_use_current_private_and_library_helpers(self):
+        compiled = self.compile_group([
+            'contracts/Zoltar.sol/Zoltar.lean',
+            'contracts/statoblast/SecurityPoolUtils.sol/SecurityPoolUtils.lean',
+        ], with_thresholds=True)
+        self.assertLessEqual({'Inv40MainProved', 'Inv40UtilsGenerated'}, compiled)
+        self.assertNotIn('Inv40Bindings', compiled)
+        self.assertNotIn('Inv40GeneratedThresholds', compiled)
+
     def test_explicit_streams_retains_all_requested_endpoints(self):
         compiled = self.compile_group([
             'contracts/Zoltar.sol/Zoltar.lean',
+            'contracts/statoblast/SecurityPoolUtils.sol/SecurityPoolUtils.lean',
             'contracts/statoblast/SecurityPoolCommitmentIndex.sol/SecurityPoolCommitmentIndex.lean',
             'contracts/test/statoblast/CommitmentIndexHarness.sol/InspectableCommitmentIndex.lean',
             'contracts/test/statoblast/InvariantMathHarness.sol/InvariantMathHarness.lean',
             'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
         ], with_streams=True)
         expected = {'Inv01PriceBoundary', 'Inv02Proved', 'Inv08Proved', 'Inv08Scenario', 'Inv27Proved',
-                    'Inv40GeneratedThresholds'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
+                    'Inv40MainProved'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
         self.assertLessEqual(expected, compiled)
 
 

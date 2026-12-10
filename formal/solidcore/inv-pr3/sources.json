@@ -6,7 +6,7 @@
 	"entries": {
 		"formal/solidcore/check_contracts.py": {
 			"historical": "4fef55fd81bca70da12d97f4ecef267f0750733406f3fa92bfaec303ddf65616",
-			"migrated": "60d7a5a45d7e1c962e230d2b9eedc0b6cefe667eae09a96651ee6dfc7b036d27"
+			"migrated": "72a986416f2182a546554413db9106171e8845092b3445802636ccb7a07f2ddf"
 		},
 		"formal/solidcore/inv01/Current/Proof.lean": {
 			"historical": "f026a7cec38a39d78314914fa95d5162625f2fc291d83d6db4d5f2bb054bb12b",
@@ -2918,7 +2918,7 @@
 		},
 		"formal/solidcore/inv40/Current/README.md": {
 			"historical": "3858818bea8863736946fe853cd0cf8d6d2435122ebfe8653fe414867287d739",
-			"migrated": "6128e28a6bc6f2c4936b008f7a26834504d24e46992bfd4b774769e4a5f4ddc3"
+			"migrated": "e320b87dea99fe75b3c952c20dc9614a92152f43806e14fc0e386c4544ac2701"
 		},
 		"formal/solidcore/inv40/Current/bind_source.py": {
 			"historical": "9f0ecdeb8f8b5151637c03a6355248af76f311f73e84d59008c26bef803e28f0",
@@ -5614,7 +5614,7 @@
 		},
 		"formal/solidcore/prove_inv32.py": {
 			"historical": "977904393f64381396ccd3c621b535ed878756c32a6e1f7833b290d64dc36c80",
-			"migrated": "fd19772c0a3072df348a66bfefc577875d3f44f1ad6681156d13f2df4f765893"
+			"migrated": "93197876023ef3ccc03f1eb36270fd8cfafd3fa9a8a43b27c6055a501843898f"
 		},
 		"formal/solidcore/replay.sh": {
 			"historical": "ca8d4c2486cebfff67178e9e64843d954862098edffacf9527e8ae4c8ab33bf8",

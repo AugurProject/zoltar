@@ -16,7 +16,11 @@ The source check pins the Solidity import closures of [Zoltar.sol](../../../../s
 | `getForkThresholdAttoRep` → `_forkThresholdAttoRep` | `privateHelper` proves that the positive divisor makes division and remainder succeed and that the quotient plus remainder indicator fits a uint256. |
 | `SecurityPoolUtils.nonDecisionThresholdAttoRep(zoltar.getForkThresholdAttoRep(id))`, as computed by [QuestionLedger](../../../../solidity/contracts/statoblast/QuestionLedger.sol#L333) and [SecurityPoolFactory](../../../../solidity/contracts/statoblast/factories/SecurityPoolFactory.sol#L164) | `nonDecisionOfFork` composes the fork result with `nonDecisionThresholdAttoRep`. `getters` shows that the division and remainder by two succeed and their sum fits a uint256, and reuses the ceiling identity. |
 
-The manual proof boundary is the correspondence between the pinned Solidity bodies and the Lean logical storage and word-operation projection. The replay checks source identity and compiler metadata, and Lean proves the projected behavior. Whole-contract SolidCore lowering encountered an unsupported assembly binding in the imported question-data contract, outside the threshold paths.
+The current replay checks source identity and compiler metadata, and Lean proves the
+logical storage and word-operation projection. The generated refinement below now
+checks the actual public getter, private fork helper and non-decision library body.
+The supply read's storage and external-call observations remain explicit premises;
+its logical branches are the source correspondence described in the table.
 
 Assumptions are an ABI-valid uint248 universe ID, uint256 words for the selected reads, correct logical storage observations, and an initialized immutable divisor `D > 1` as required by the constructor. A live external read must return a uint256 word. For fresh genesis that word must be at most `Constants.MAX_ATTO_REP` and at least the burned counter. For a registered child, the read assumes the selected token is the canonical `ReputationToken` with its theoretical-supply getter. Frozen genesis and the missing-child branch require no external response. The step theorem compares successful snapshots for the same ID and divisor, with returned supplies `S−loss`; each snapshot may select a different read branch. The proof claims the comparison of thresholds conditional on those observations. Reachability of specific burns or snapshots, transition ordering, token deployment and authenticity, storage encoding and ABI decoding at runtime, gas, and exact revert data are outside the projection.
 
@@ -40,3 +44,31 @@ bun ./tooling/testing/bun-test.mts --preload ./bun-test-setup.ts \
   --test-name-pattern 'exact supply steps|rounds every nonzero|genesis tracks external|genesis fork thresholds|invalid fork threshold divisor' \
   ./solidity/ts/tests/zoltar.test.ts
 ```
+
+## Generated helper refinement
+
+`Inv40MainProved.forkGetter` executes the generated `getForkThresholdAttoRep` body,
+including its supply read, nested scope, saved supply temporary and private helper
+call. Its read observation includes the complete interaction transcript and the
+post-call runtime; the proof preserves both. `nonDecisionHelper` executes
+`SecurityPoolUtils.nonDecisionThresholdAttoRep` on the fork result and proves
+`ceil(S / (2*D))`, using a mathematical `2*D` rather than a word multiplication.
+Both helpers' complete bodies, parameter and return bindings, and the public
+getter body are checked against the generated models.
+
+The existing `fork_le`, `nonDecision_eq` and `bothSteps` proofs supply the two
+ceiling characterizations and the exact least reductions. The recursive axiom
+audit keeps the original standard-axiom and native-evaluator rules. The four
+frozen-genesis fixtures retain supplies 11, 10, 1 and 0 at divisor 5. They execute
+the actual public fork call and the current library body with a fail-closed empty
+responder; they do not call the removed non-decision getter. The historical
+bindings for the former getter bodies remain separate from this entrypoint.
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-thresholds
+```
+
+The checked model directory must include both `Zoltar` and `SecurityPoolUtils`.
+The current producer assigns the utility model a stable `Inv40UtilsGenerated`
+namespace, independent of inventory order. The current-source replay above
+continues to check the supply projections and both threshold-step clauses.

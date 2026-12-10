@@ -27,9 +27,11 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         roots = set()
         optional = set()
         if with_thresholds or with_streams:
-            entries.append((40, 'Inv40GeneratedThresholds.lean'))
+            entries.append((40, 'Inv40MainProved.lean'))
             zoltar = models / 'contracts/Zoltar.sol/Zoltar.lean'
             shutil.copyfile(zoltar, work / 'Inv40Generated.lean')
+            utils = models / 'contracts/statoblast/SecurityPoolUtils.sol/SecurityPoolUtils.lean'
+            shutil.copyfile(utils, work / 'Inv40UtilsGenerated.lean')
         if with_index or with_streams:
             index = models / 'contracts/statoblast/SecurityPoolCommitmentIndex.sol/SecurityPoolCommitmentIndex.lean'
             shutil.copyfile(index, work / 'Inv01Generated.lean')
@@ -67,10 +69,10 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         for number in directories:
             for source in (here / f'inv{number}').glob('*.lean'):
                 shutil.copyfile(source, work / source.name)
-                # This old production-getter shape is historical. Main's free helper is
-                # refined through the inspection harness by Inv02MainBindings instead.
-                historical_index_binding = source.stem == 'Inv02Bindings'
-                if number in selected and number not in {'32', '33', '37'} and not historical_index_binding:
+                # These old getter shapes are historical. The required main entrypoints
+                # refine the current free/private/library helper chains instead.
+                historical_binding = source.stem in {'Inv02Bindings', 'Inv40Bindings', 'Inv40GeneratedThresholds'}
+                if number in selected and number not in {'32', '33', '37'} and not historical_binding:
                     roots.add(source.stem)
                 elif source.stem not in roots:
                     optional.add(source.stem)
