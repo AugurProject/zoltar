@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from '../../statoblast/securityPool/commitments/SecurityPoolCommitmentIndex.sol';
+import {
+	SecurityPoolCommitmentIndex,
+	maximumHealthyPriceOf
+} from '../../statoblast/securityPool/commitments/SecurityPoolCommitmentIndex.sol';
 import { SecurityPoolBoundClones } from '../../statoblast/libraries/SecurityPoolBoundClones.sol';
 
 contract InspectableCommitmentIndex is SecurityPoolCommitmentIndex {

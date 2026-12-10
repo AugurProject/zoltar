@@ -5,7 +5,12 @@ import { approveToken, getERC20Balance } from '../../testSupport/simulator/utils
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { redeemShares } from '../../testSupport/simulator/utils/contracts/questionLedger'
-import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_escalation_EscalationGame_EscalationGame as gameArtifact, statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
+import {
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame as gameArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+} from '../../types/contractArtifact'
 import { statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 

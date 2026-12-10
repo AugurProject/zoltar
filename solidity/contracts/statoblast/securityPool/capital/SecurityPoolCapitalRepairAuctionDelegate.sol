@@ -5,7 +5,11 @@ import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
 import { SecurityPoolCapitalDelegate, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../interfaces/ISecurityPoolRepairAuctionCapital.sol';
-import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } from '../commitments/SecurityPoolCommitmentIndex.sol';
+import {
+	SecurityPoolCommitmentIndex,
+	maximumHealthyPriceOf,
+	requiredRepOf
+} from '../commitments/SecurityPoolCommitmentIndex.sol';
 
 /// @notice A funded auction cohort represents individually owned, equal-ratio
 /// lots. Each bid is claimed on its own: its winning lots join the bidder's

@@ -1,6 +1,12 @@
 import { encodeAbiParameters, getAddress, keccak256, zeroAddress, type Address, type PublicClient } from '@zoltar/core-shared/evm/ethereum'
 import { formatScalarOutcomeIndexLabel, type ScalarQuestionDetails } from '@zoltar/zoltar-shared/questions/scalarOutcome'
-import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_securityPool_SecurityPool_SecurityPool, statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator, statoblast_questions_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import {
+	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory,
+	statoblast_securityPool_SecurityPool_SecurityPool,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator,
+	statoblast_questions_QuestionLedger_QuestionLedger,
+	statoblast_tokens_ShareToken_ShareToken,
+} from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { ZoltarQuestionData_ZoltarQuestionData, Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import type { ForkQuestionDetails } from '@zoltar/ui-core-shared/types/contracts.js'
 import { formatQuestionIdHex } from '@zoltar/ui-core-shared/lib/questionId.js'

@@ -11,7 +11,13 @@ import { getInfraContractAddresses } from '../../testSupport/simulator/utils/con
 import { getQuestionLedgersEscalationGame, getSettlementCollateralAttoEth } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { approveToken, getERC20Balance, getETHBalance } from '../../testSupport/simulator/utils/utilities'
 import { shareTokenSupply } from '../../testSupport/simulator/utils/contracts/statoblast'
-import { ReputationToken_ReputationToken, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_escalation_EscalationGame_EscalationGame, statoblast_questions_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '../../types/contractArtifact'
+import {
+	ReputationToken_ReputationToken,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame,
+	statoblast_questions_QuestionLedger_QuestionLedger,
+	statoblast_tokens_ShareToken_ShareToken,
+} from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 const assertRejectsWithoutStateChange = async <Snapshot>(readSnapshot: () => Promise<Snapshot>, execute: () => Promise<unknown>, expected: RegExp) => {

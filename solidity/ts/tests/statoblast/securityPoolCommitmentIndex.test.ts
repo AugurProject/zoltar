@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as artifact, test_statoblast_CommitmentIndexHarness_CommitmentIndexHarness as harnessArtifact, test_statoblast_CommitmentIndexHarness_InspectableCommitmentIndex as inspectableArtifact } from '../../types/contractArtifact'
+import {
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as artifact,
+	test_statoblast_CommitmentIndexHarness_CommitmentIndexHarness as harnessArtifact,
+	test_statoblast_CommitmentIndexHarness_InspectableCommitmentIndex as inspectableArtifact,
+} from '../../types/contractArtifact'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'

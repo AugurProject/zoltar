@@ -1011,7 +1011,9 @@ describe('event-only replay', () => {
 			getContractReplayLogs(questionLedgerAddresses.escalationGame, statoblast_escalation_EscalationGame_EscalationGame.abi, fromBlock, initializedAtBlock),
 			getContractReplayLogs(forker, statoblast_questions_QuestionForker_QuestionForker.abi, fromBlock, initializedAtBlock),
 		])
-		const receiptLogs = (await Promise.all([getContractReplayLogs(child.questionLedger, statoblast_questions_QuestionLedger_QuestionLedger.abi, receipt.blockNumber, initializedAtBlock), getContractReplayLogs(child.escalationGame, statoblast_escalation_EscalationGame_EscalationGame.abi, receipt.blockNumber, initializedAtBlock)])).flat()
+		const receiptLogs = (
+			await Promise.all([getContractReplayLogs(child.questionLedger, statoblast_questions_QuestionLedger_QuestionLedger.abi, receipt.blockNumber, initializedAtBlock), getContractReplayLogs(child.escalationGame, statoblast_escalation_EscalationGame_EscalationGame.abi, receipt.blockNumber, initializedAtBlock)])
+		).flat()
 		const continued = receiptLogs.find(log => log.eventName === 'GameContinuedFromFork')
 		const gameSet = receiptLogs.find(log => log.eventName === 'EscalationGameSet')
 		if (deploymentLogs.length !== 2 || continued === undefined || gameSet === undefined) {

@@ -189,7 +189,10 @@ export const getBalances = async (client: ReadClient, escalationGame: AccountAdd
 /** Converts security pool time `timestamp` of `escalationGame`'s universe to native time with its fork coordinator's display conversion. */
 export const toGameNativeTime = async (client: ReadClient, escalationGame: AccountAddress, timestamp: bigint): Promise<bigint> => {
 	const questionLedger = await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'questionLedger', address: escalationGame })
-	const [securityPool, universeId] = await Promise.all([client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'securityPool', address: questionLedger }), client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'universeId', address: questionLedger })])
+	const [securityPool, universeId] = await Promise.all([
+		client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'securityPool', address: questionLedger }),
+		client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'universeId', address: questionLedger }),
+	])
 	const coordinator = await client.readContract({ abi: statoblast_securityPool_SecurityPool_SecurityPool.abi, functionName: 'forkController', address: securityPool })
 	return BigInt(await client.readContract({ abi: statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator.abi, functionName: 'nativeTimeForSecurityPoolTime', address: coordinator, args: [universeId, Number(timestamp)] }))
 }

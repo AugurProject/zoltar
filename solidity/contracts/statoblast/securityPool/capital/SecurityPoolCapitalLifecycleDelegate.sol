@@ -5,7 +5,11 @@ import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
 import { OraclePriceMath } from '../../oracle/OraclePriceMath.sol';
 
 import { SecurityPoolCapitalDelegate } from './SecurityPoolCapitalState.sol';
-import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf, requiredRepOf } from '../commitments/SecurityPoolCommitmentIndex.sol';
+import {
+	SecurityPoolCommitmentIndex,
+	maximumHealthyPriceOf,
+	requiredRepOf
+} from '../commitments/SecurityPoolCommitmentIndex.sol';
 import { ICapitalPriceExposure } from '../../interfaces/ICapitalAccounting.sol';
 import { ISecurityPool } from '../../interfaces/ISecurityPool.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';

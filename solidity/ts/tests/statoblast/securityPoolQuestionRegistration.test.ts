@@ -7,7 +7,12 @@ import { DAY } from '../../testSupport/simulator/utils/constants'
 import { ensureChild, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { approveToken, getChildUniverseId, sortStringArrayByKeccak } from '../../testSupport/simulator/utils/utilities'
-import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact, statoblast_questions_QuestionForker_QuestionForker as forkerArtifact, statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact, statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
+import {
+	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+} from '../../types/contractArtifact'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 
 describe('Statoblast: security pool canonical question registration', () => {
