@@ -35,12 +35,12 @@ export async function seedSecurityPoolScenario({ accounts, createReadClient, cre
 		pools.push({ questionId: market.questionId })
 	}
 	if (pools.length === 0) throw new Error(poolSetup.questionMissing)
-	const admission = await sendSecurityPoolTransaction(client, securityPoolAdmissionCreationRequest(owner, 'open', 0n, []), poolSetup.prepareRules)
+	const admission = await sendSecurityPoolTransaction(client, securityPoolAdmissionCreationRequest(owner, 'horizon', 0n, [], 366n * 86400n), poolSetup.prepareRules)
 	const policy = admission.receipt.contractAddress
 	if (policy === null || policy === undefined) throw new Error(poolSetup.rulesMissing)
 	const deployment = await sendSecurityPoolTransaction(
 		client,
-		securityPoolCreationRequest(owner, { collateralToken: collateral.address, minimumReportCollateral: collateralUnit / 100n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10_000_000_000n }, 366n * 86400n, policy, {
+		securityPoolCreationRequest(owner, { collateralToken: collateral.address, minimumReportCollateral: collateralUnit / 100n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10_000_000_000n }, policy, {
 			annualFeeBps: 1000n,
 			minimumPurchaseFeeAttoEth: collateralUnit / 1000n,
 			minimumCommitmentAttoEth: collateralUnit,

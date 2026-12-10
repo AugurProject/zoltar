@@ -43,7 +43,7 @@ export type WatchlistRow = {
 	annualFee?: bigint
 	purchaseFeePeriod?: bigint
 	minimumFee?: bigint
-	admission?: 'open' | 'fixed' | 'custom'
+	admission?: 'horizon' | 'fixed' | 'custom'
 	observedAt?: bigint
 	nonDecision?: boolean
 	priceValid?: boolean
@@ -94,7 +94,7 @@ function decodeWatchlistRow(value: unknown): WatchlistRow | undefined {
 		optional('forkChoiceRecorded', read.boolean)
 		optional('forkBranchStarted', read.boolean)
 		optional('forkBranchReady', read.boolean)
-		optional('admission', key => read.oneOf(key, ['open', 'fixed', 'custom'] as const))
+		optional('admission', key => read.oneOf(key, ['horizon', 'fixed', 'custom'] as const))
 		optional('shares', key => {
 			const shares = read.record(key)
 			return { yesAttoShares: shares.bigint('yesAttoShares'), noAttoShares: shares.bigint('noAttoShares'), invalidAttoShares: shares.bigint('invalidAttoShares') }

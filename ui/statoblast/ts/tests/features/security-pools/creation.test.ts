@@ -45,12 +45,12 @@ const deployment = { origin: { universeId: 42n, collateralToken: '0x000000000000
 
 test('the deployment review states the purchase fee floor and minimum commitment in collateral units', () => {
 	const config = parseSecurityPoolCreationEconomics({ ...initialDeploymentDraft('0').economicsDraft, minimumCommitment: '100', minimumPurchaseFee: '1.5' }, 6)
-	const review = securityPoolDeploymentReviewDescription('open', config, { decimals: 6, symbol: 'USDC' }, { ...deployment, horizon: 30n * 86_400n })
+	const review = securityPoolDeploymentReviewDescription('horizon', config, { decimals: 6, symbol: 'USDC' }, { ...deployment, horizon: 30n * 86_400n })
 	expect(review).toContain('minimum 1.5 USDC.')
 	expect(review).toContain('Each purchase pays 7 days of holding fee, minimum 1.5 USDC.')
 	expect(review).toContain('When reporting starts, each question pays 7 days of holding fee once')
 	expect(review).toContain('Minimum collateral commitment 100 USDC.')
-	expect(review).toContain('30 days.')
+	expect(review).toContain('within 30 days')
 })
 
 test('deployment review states every immutable from the captured request (#1731)', () => {
@@ -64,5 +64,5 @@ test('deployment review states every immutable from the captured request (#1731)
 			policy: '0x0000000000000000000000000000000000000002',
 		},
 	)
-	for (const value of ['42', '1 day', '250%', '2 USDC', '10 nanoETH/gas', '0.01', '0x0000000000000000000000000000000000000001', '0x0000000000000000000000000000000000000002']) expect(review).toContain(value)
+	for (const value of ['42', '250%', '2 USDC', '10 nanoETH/gas', '0.01', '0x0000000000000000000000000000000000000001', '0x0000000000000000000000000000000000000002']) expect(review).toContain(value)
 })

@@ -102,13 +102,13 @@ export async function readPendingDeploymentRecovery(client: ReadClient, wallet: 
 	if (draft.origin === undefined) return waiting(copy.receiptCheckFailed)
 	try {
 		if (pending.step === 'rules') {
-			const result = await recoverQuestionRules(client, wallet, nonce, progress.draft.admissionMode, draft.origin.universeId, draft.approvedQuestions, estimatedNonce)
+			const result = await recoverQuestionRules(client, wallet, nonce, progress.draft.admissionMode, draft.origin.universeId, draft.approvedQuestions, draft.horizon ?? 0n, estimatedNonce)
 			if (result?.rules !== undefined) return { kind: 'recovered', rules: result.rules }
 			if (result === undefined) return { ...waiting(state.idle ? copy.receiptCheckFailed : copy.walletFinalityPending), transactionNonce }
 			if (result.scanLimitReached && state.idle) return { ...(pending.hash === undefined ? restart(copy.rulesNonceScanLimit) : restartPendingTransaction()), transactionNonce }
 		} else {
 			if (progress.rules === undefined || draft.horizon === undefined || draft.economics === undefined) return waiting(copy.receiptCheckFailed)
-			const request = securityPoolCreationRequest(wallet, draft.origin, draft.horizon, progress.rules, draft.economics)
+			const request = securityPoolCreationRequest(wallet, draft.origin, progress.rules, draft.economics)
 			const initialFactoryCount = pending.initialFactoryCount === undefined ? undefined : BigInt(pending.initialFactoryCount)
 			const result = await recoverSecurityPoolDeployment(client, wallet, nonce, request, initialFactoryCount)
 			if (result?.pool !== undefined) return { kind: 'recovered', pool: result.pool }

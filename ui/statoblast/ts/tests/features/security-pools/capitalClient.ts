@@ -5,7 +5,7 @@ import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBa
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { getRuntimeNetworkProfile, type NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { capitalSnapshot, owner, securityPool, capital, token, index } from './capitalFixture.js'
 /** Per-pool module clones. Their shared implementations are the canonical infrastructure addresses. */
 export const modules = {
@@ -48,7 +48,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 	// Calls to these addresses fail in a multicall that allows failures, as calls to a non-security-pool would.
 	const failingMulticallAddresses = new Set<Address>()
 	// Explicit code overrides; every pool module otherwise gets the canonical clone runtime for the current snapshot.
-	const codes = new Map<Address, Hex>([[token, `0x${openArtifact.evm.deployedBytecode.object}`]])
+	const codes = new Map<Address, Hex>([[token, `0x${horizonArtifact.evm.deployedBytecode.object}`]])
 	const capitalCode = (universeId: bigint, economics: { minimumCommitmentAttoEth?: bigint } = {}) => {
 		const infra = fixtureInfrastructure()
 		return boundCloneRuntimeCode(
@@ -166,6 +166,8 @@ export function capitalClient(initial = capitalSnapshot()) {
 				getForkChoiceDeadline: snapshot.forkChoiceDeadline,
 				getForkRecapitalizationDeadline: snapshot.forkRecapitalizationDeadline,
 				questionAdmissionPolicy: token,
+				questionData: getInfraContractAddresses().zoltarQuestionData,
+				maximumQuestionHorizonSeconds: 30n * 86400n,
 				reporters: modules.reporters,
 				forkController: modules.fork,
 				feeStreams: modules.fees,

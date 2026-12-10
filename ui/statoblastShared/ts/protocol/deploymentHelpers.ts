@@ -70,12 +70,21 @@ export function getSecurityPoolImplementationAddress(profile: NetworkProfile = g
 	return getCreateAddress({ from: getInfraContractAddresses(profile).securityPoolFactory, nonce: 2n })
 }
 
+type InfrastructureAddresses = ReturnType<ReturnType<typeof statoblastInitCodes.createInfraContractAddresses>>
+const infrastructureAddresses = new Map<string, InfrastructureAddresses>()
+
 export function getInfraContractAddresses(profile: NetworkProfile = getRuntimeNetworkProfile()) {
+	// These are the only profile inputs embedded in the fixed artifacts' init code.
+	const key = `${profile.genesisRepTokenAddress.toLowerCase()}:${profile.wethAddress.toLowerCase()}`
+	const cached = infrastructureAddresses.get(key)
+	if (cached !== undefined) return { ...cached }
 	const zoltarAddresses = getZoltarContractAddresses(profile)
-	return statoblastInitCodes.createInfraContractAddresses(profile.wethAddress, {
+	const addresses = statoblastInitCodes.createInfraContractAddresses(profile.wethAddress, {
 		getZoltarAddress: () => zoltarAddresses.zoltar,
 		getZoltarQuestionDataAddress: () => zoltarAddresses.zoltarQuestionData,
 	})()
+	infrastructureAddresses.set(key, addresses)
+	return { ...addresses }
 }
 
 // Constructor arguments for the statoblast infrastructure steps, keyed by step

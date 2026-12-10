@@ -1,13 +1,20 @@
 import { describe, expect, test } from 'bun:test'
-import { decodeEventLog, getAddress, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
+import { decodeEventLog, encodeDeployData, getAddress, zeroAddress, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
+import { deployContract } from '../../testSupport/deployContract'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { ensureChild, forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { approveToken, getChildUniverseId, sortStringArrayByKeccak } from '../../testSupport/simulator/utils/utilities'
-import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact, statoblast_QuestionLedger_QuestionLedger as ledgerArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
+import {
+	statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact,
+	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
+	statoblast_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_QuestionLedger_QuestionLedger as ledgerArtifact,
+	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
+} from '../../types/contractArtifact'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 
 describe('Statoblast: security pool canonical question registration', () => {
@@ -66,7 +73,10 @@ describe('Statoblast: security pool canonical question registration', () => {
 		const scalar = { ...fixture.base.questionData, title: 'Scalar registration', numTicks: 100n, displayValueMax: 100n, answerUnit: 'dollars' }
 		await createQuestion(fixture.owner(), scalar, [])
 		await expect(fixture.register(getQuestionId(scalar, []))).rejects.toThrow('Question must have two outcomes')
-		await expect(fixture.register(999999999999n)).rejects.toThrow('Question does not exist')
+		await expect(fixture.register(999999999999n)).rejects.toThrow('Question rejected by admission policy')
+		const fixed = await deployContract(fixture.owner(), encodeDeployData({ abi: fixedArtifact.abi, bytecode: `0x${fixedArtifact.evm.bytecode.object}`, args: [fixture.base.genesisUniverse, [999999999999n]] }))
+		const pool = await fixture.deploySecurityPool(fixed)
+		await expect(fixture.register(999999999999n, pool)).rejects.toThrow('Question does not exist')
 	})
 
 	test('lists registered ledgers by range and creates the feed of a fork child with its ledger', async () => {

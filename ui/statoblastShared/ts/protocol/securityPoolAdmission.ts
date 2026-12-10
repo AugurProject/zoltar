@@ -1,7 +1,7 @@
 import { poolErrors, contractCodeUnverified, contractSettingsMismatch } from '../copy/protocolErrors.js'
 import { encodeDeployData, parseAbi, type Address } from '@zoltar/core-shared/evm/ethereum'
 import type { ReadClient } from '@zoltar/ui-core-shared/wallet/clients.js'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact, statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../contractArtifact.js'
+import { statoblast_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact, statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact } from '../contractArtifact.js'
 import { ZoltarQuestionData_ZoltarQuestionData, Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { verifyRuntimeCode, type SecurityPoolTransaction } from './securityPool.js'
 import { getZoltarContractAddresses } from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'
@@ -10,8 +10,15 @@ import { nonDecisionThresholdAttoRep } from '@zoltar/statoblast-shared/escalatio
 import { createUserFacingError } from '@zoltar/ui-core-shared/lib/errors.js'
 import * as copy from '../copy/securityPool.js'
 
-const admissionAbi = parseAbi(['function universeId() view returns (uint248)', 'function isQuestionAllowed(address securityPool,uint248 universeId,uint256 questionId) view returns (bool)', 'function questionCount() view returns (uint256)', 'function getQuestions(uint256 start,uint256 count) view returns (uint256[])'])
-export type SecurityPoolAdmission = { address: Address; mode: 'open' | 'custom' } | { address: Address; mode: 'fixed'; questions: readonly bigint[]; questionCount: bigint; questionStart: bigint }
+const admissionAbi = parseAbi([
+	'function questionData() view returns (address)',
+	'function maximumQuestionHorizonSeconds() view returns (uint256)',
+	'function universeId() view returns (uint248)',
+	'function isQuestionAllowed(address securityPool,uint248 universeId,uint256 questionId) view returns (bool)',
+	'function questionCount() view returns (uint256)',
+	'function getQuestions(uint256 start,uint256 count) view returns (uint256[])',
+])
+export type SecurityPoolAdmission = { address: Address; mode: 'horizon' | 'custom' } | { address: Address; mode: 'fixed'; questions: readonly bigint[]; questionCount: bigint; questionStart: bigint }
 
 // Leave headroom under the per-transaction gas cap even when all IDs use 32 bytes.
 const maxFixedAdmissionQuestions = 700
@@ -20,9 +27,14 @@ export function requireFixedAdmissionQuestionLimit(count: number) {
 	if (count > maxFixedAdmissionQuestions) throw new Error(copy.fixedQuestionLimit(maxFixedAdmissionQuestions))
 }
 
-/** Classify known open and fixed-list policies from runtime code. */
+/** Classify known horizon and fixed-list policies from runtime code. */
 export function identifySecurityPoolAdmission(code: Awaited<ReturnType<ReadClient['getCode']>>) {
-	if (code === `0x${openArtifact.evm.deployedBytecode.object}`) return 'open'
+	try {
+		verifyRuntimeCode(code, `0x${horizonArtifact.evm.deployedBytecode.object}`, horizonArtifact.evm.deployedBytecode.immutableReferences, 'horizon question rules')
+		return 'horizon'
+	} catch (failure) {
+		if (!(failure instanceof Error) || (failure.message !== contractCodeUnverified('horizon question rules') && failure.message !== contractSettingsMismatch('horizon question rules'))) throw failure
+	}
 	try {
 		verifyRuntimeCode(code, `0x${fixedArtifact.evm.deployedBytecode.object}`, fixedArtifact.evm.deployedBytecode.immutableReferences, 'fixed question rules')
 		return 'fixed'
@@ -35,6 +47,10 @@ export function identifySecurityPoolAdmission(code: Awaited<ReturnType<ReadClien
 /** Curation is based on deployed bytecode, never an untrusted policy's self-description. */
 export async function loadSecurityPoolAdmission(client: Pick<ReadClient, 'getCode' | 'readContract'>, address: Address, universeId: bigint, blockNumber?: bigint, questionStart = 0n): Promise<SecurityPoolAdmission> {
 	const mode = identifySecurityPoolAdmission(await client.getCode({ address, blockNumber }))
+	if (mode === 'horizon') {
+		const registry = await client.readContract({ address, abi: admissionAbi, functionName: 'questionData', blockNumber })
+		if (typeof registry !== 'string' || registry.toLowerCase() !== getZoltarContractAddresses().zoltarQuestionData.toLowerCase()) return { address, mode: 'custom' }
+	}
 	if (mode !== 'fixed') return { address, mode }
 	const policyUniverse = await client.readContract({ address, abi: admissionAbi, functionName: 'universeId', blockNumber })
 	if (policyUniverse !== universeId) return { address, mode: 'custom' }
@@ -51,8 +67,11 @@ export async function loadSecurityPoolAdmission(client: Pick<ReadClient, 'getCod
 	return { address, mode: 'fixed', questions: approved, questionCount, questionStart: start }
 }
 
-export function securityPoolAdmissionCreationRequest(owner: Address, mode: 'open' | 'fixed', universeId: bigint, questionIds: readonly bigint[]): SecurityPoolTransaction {
-	if (mode === 'open') return { account: owner, value: 0n, data: encodeDeployData({ abi: openArtifact.abi, bytecode: `0x${openArtifact.evm.bytecode.object}` }), reviewDescription: copy.openQuestionRulesReview }
+export function securityPoolAdmissionCreationRequest(owner: Address, mode: 'horizon' | 'fixed', universeId: bigint, questionIds: readonly bigint[], horizon: bigint): SecurityPoolTransaction {
+	if (mode === 'horizon') {
+		if (horizon <= 0n || horizon > (1n << 48n) - 1n) throw new Error(copy.horizonInvalid)
+		return { account: owner, value: 0n, data: encodeDeployData({ abi: horizonArtifact.abi, bytecode: `0x${horizonArtifact.evm.bytecode.object}`, args: [getZoltarContractAddresses().zoltarQuestionData, horizon] }), reviewDescription: copy.horizonQuestionRulesReview(horizon) }
+	}
 	requireFixedAdmissionQuestionLimit(questionIds.length)
 	if (questionIds.length === 0) throw new Error(poolErrors.selectApprovedQuestion)
 	if (questionIds.some((id, index) => id < 0n || id >= 1n << 256n || (index > 0 && id <= (questionIds[index - 1] ?? id)))) throw new Error(poolErrors.approvedQuestionOrder)
@@ -64,20 +83,12 @@ export function securityPoolAdmissionCreationRequest(owner: Address, mode: 'open
 	}
 }
 
-/**
- * Mirrors the security pool's registration window: the question must still be open and end within the security pool horizon at `inclusionTimestamp`, reading state at `blockNumber`.
- * The contract reads end dates from the factory's immutable ZoltarQuestionData, which is the deterministic Zoltar deployment's.
- */
-export async function requireSecurityPoolQuestionHorizon(client: Pick<ReadClient, 'readContract'>, securityPool: Address, questionId: bigint, blockNumber: bigint | undefined, inclusionTimestamp: bigint) {
-	const [horizonValue, endValue] = await Promise.all([
-		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'maximumQuestionHorizonSeconds', blockNumber }),
-		client.readContract({ address: getZoltarContractAddresses().zoltarQuestionData, abi: ZoltarQuestionData_ZoltarQuestionData.abi, functionName: 'getQuestionEndDate', args: [questionId], blockNumber }),
-	])
-	const horizon = requireBigintValue(horizonValue, 'security pool question horizon')
+/** New registrations require an existing question that has not closed. */
+export async function requireSecurityPoolQuestionOpen(client: Pick<ReadClient, 'readContract'>, questionId: bigint, blockNumber: bigint | undefined, inclusionTimestamp: bigint) {
+	const endValue = await client.readContract({ address: getZoltarContractAddresses().zoltarQuestionData, abi: ZoltarQuestionData_ZoltarQuestionData.abi, functionName: 'getQuestionEndDate', args: [questionId], blockNumber })
 	const end = requireBigintValue(endValue, 'question end time')
 	if (end === 0n) throw createUserFacingError(copy.questionMissingForRegistration)
 	if (end <= inclusionTimestamp) throw createUserFacingError(copy.questionEndedForRegistration)
-	if (end - inclusionTimestamp > horizon) throw createUserFacingError(copy.formatQuestionHorizonReason(horizon))
 }
 
 export async function requireSecurityPoolQuestionAdmission(client: Pick<ReadClient, 'readContract'>, policy: Address, securityPool: Address, universeId: bigint, questionId: bigint, blockNumber?: bigint) {

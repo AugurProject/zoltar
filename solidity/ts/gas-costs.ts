@@ -3,7 +3,7 @@ import { bigintToSafeNumber, encodeDeployData, type Hash } from '@zoltar/core-sh
 import { buildSecurityPoolDeploymentRequest, securityPoolAddressFromDeploymentLogs } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as policyArtifact,
+	statoblast_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as policyArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
@@ -56,14 +56,14 @@ try {
 	await ensureZoltarDeployed(owner)
 	await ensureInfraDeployed(owner)
 	const infra = getInfraContractAddresses()
-	const policyReceipt = await measure('1. Security pool deployment', 'Open question admission policy', owner, () => owner.sendTransaction({ data: encodeDeployData({ abi: policyArtifact.abi, bytecode: `0x${policyArtifact.evm.bytecode.object}` }) }))
+	const policyReceipt = await measure('1. Security pool deployment', 'Horizon question admission policy', owner, () => owner.sendTransaction({ data: encodeDeployData({ abi: policyArtifact.abi, bytecode: `0x${policyArtifact.evm.bytecode.object}`, args: [infra.zoltarQuestionData, 20n * 365n * DAY] }) }))
 	const policy = policyReceipt.contractAddress
 	if (policy === undefined) throw new Error('Missing admission policy')
 	const deployment = buildSecurityPoolDeploymentRequest({
 		owner: owner.account.address,
 		factory: infra.securityPoolFactory,
 		origin: { collateralToken: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', minimumReportCollateral: 10n ** 16n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10n * 10n ** 9n },
-		maximumQuestionHorizonSeconds: 20n * 365n * DAY,
+
 		questionAdmissionPolicy: policy,
 		economics: { annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 10n ** 15n, purchaseFeePeriod: 7n * DAY, resolutionFeePeriod: 7n * DAY },
 	})
