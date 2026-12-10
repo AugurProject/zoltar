@@ -1,4 +1,3 @@
-import Inv08Model
 import Inv03Bodies
 import Inv40Evaluation
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies Inv32Division

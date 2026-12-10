@@ -12,7 +12,6 @@ from replay_inv39 import stage as stage_reputation
 
 
 def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False):
-    with_streams = with_streams or with_mask or with_labels
     harness = 'TwoWayConstantProductMathHarness'
     model = models / 'contracts/trading/test' / (harness + '.sol') / (harness + '.lean')
     here = Path(__file__).parent
@@ -25,7 +24,6 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         # are built only when a required trading module imports them.
         entries = [(32, 'Inv32MainProved.lean'), (33, 'Inv33Main.lean'), (35, 'Inv35Proved.lean'),
                    (36, 'Inv36Proved.lean'), (37, 'Inv37MainGenerated.lean')]
-        trading = {32, 33, 37}
         roots = set()
         optional = set()
         if with_thresholds or with_streams:
@@ -57,13 +55,22 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
             shutil.copyfile(questions, work / 'Inv45Generated.lean')
             entries.append((45, 'Inv45Proved.lean'))
         for number, name in entries:
-            proof_sources = here / f'inv{number}'
-            if not (proof_sources / name).is_file():
-                raise FileNotFoundError(proof_sources / name)
-            roots.add(Path(name).stem)
-            for source in proof_sources.glob('*.lean'):
+            source = here / f'inv{number}' / name
+            if not source.is_file():
+                raise FileNotFoundError(source)
+            roots.add(source.stem)
+        # Other groups reuse generic expression/storage lemmas from these directories.
+        # Stage their sources as optional dependencies; requesting a mask or label proof
+        # must not request the fee-stream, index or threshold generated contracts too.
+        selected = {str(number) for number, _ in entries}
+        directories = selected | {'03', '08', '40'}
+        for number in directories:
+            for source in (here / f'inv{number}').glob('*.lean'):
                 shutil.copyfile(source, work / source.name)
-                (optional if number in trading else roots).add(source.stem)
+                if number in selected and number not in {'32', '33', '37'}:
+                    roots.add(source.stem)
+                elif source.stem not in roots:
+                    optional.add(source.stem)
         if with_pair:
             pair = 'TwoWayConstantProductPair'
             pair_model = models / 'contracts/trading' / (pair + '.sol') / (pair + '.lean')

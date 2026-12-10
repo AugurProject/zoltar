@@ -1,3 +1,4 @@
+import Inv08Model
 import Inv08ReleaseQuote
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies Inv32Division
 namespace Inv08.ReleaseQuote

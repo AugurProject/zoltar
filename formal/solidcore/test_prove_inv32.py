@@ -1,0 +1,70 @@
+"""Optional proof groups must require only the generated contracts they use."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from prove_inv32 import prove
+
+
+class OptionalModels(unittest.TestCase):
+    def compile_group(self, model_paths, **flags):
+        with TemporaryDirectory(prefix='proof-models-test-') as tmp:
+            models = Path(tmp)
+            for relative in (
+                'contracts/trading/test/TwoWayConstantProductMathHarness.sol/TwoWayConstantProductMathHarness.lean',
+                *model_paths,
+            ):
+                source = models / relative
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_text('-- generated model stand-in\n')
+            compiled = set()
+            known = {source.stem for source in Path(__file__).parent.glob('inv*/*.lean')}
+
+            def compile_module(args, **kwargs):
+                source = Path(args[-1])
+                compiled.add(source.stem)
+                for line in source.read_text().splitlines():
+                    if line.startswith('import '):
+                        for module in line.split()[1:]:
+                            if module in known or module.startswith('Inv'):
+                                self.assertTrue((source.parent / f'{module}.lean').is_file(),
+                                                f'Missing shared proof dependency {module}')
+                self.assertTrue(kwargs['check'])
+
+            with patch('prove_inv32.subprocess.check_output', return_value=''), \
+                    patch('prove_inv32.subprocess.run', side_effect=compile_module), patch('builtins.print'):
+                prove(models, models, **flags)
+            return compiled
+
+    def check_isolated_group(self, model_path, flag, endpoint):
+        compiled = self.compile_group([model_path], **{flag: True})
+        self.assertIn(endpoint, compiled)
+        for unrelated in ('Inv08Proved', 'Inv08Generated', 'Inv08Model', 'Inv27Generated',
+                          'Inv02Proved', 'Inv40GeneratedThresholds'):
+            self.assertNotIn(unrelated, compiled)
+
+    def test_mask_requires_no_fee_stream_settlement_threshold_or_index_model(self):
+        self.check_isolated_group('contracts/DeploymentStatusOracle.sol/DeploymentStatusOracle.lean',
+                                  'with_mask', 'Inv44Proved')
+
+    def test_labels_require_no_fee_stream_settlement_threshold_or_index_model(self):
+        self.check_isolated_group('contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
+                                  'with_labels', 'Inv45Proved')
+
+    def test_explicit_streams_retains_all_requested_endpoints(self):
+        compiled = self.compile_group([
+            'contracts/Zoltar.sol/Zoltar.lean',
+            'contracts/statoblast/SecurityPoolCommitmentIndex.sol/SecurityPoolCommitmentIndex.lean',
+            'contracts/test/statoblast/CommitmentIndexHarness.sol/InspectableCommitmentIndex.lean',
+            'contracts/test/statoblast/InvariantMathHarness.sol/InvariantMathHarness.lean',
+            'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
+        ], with_streams=True)
+        expected = {'Inv01PriceBoundary', 'Inv02Proved', 'Inv08Proved', 'Inv08Scenario', 'Inv27Proved',
+                    'Inv40GeneratedThresholds'} | {f'Inv{number:02d}Proved' for number in range(3, 8)}
+        self.assertLessEqual(expected, compiled)
+
+
+if __name__ == '__main__':
+    unittest.main()

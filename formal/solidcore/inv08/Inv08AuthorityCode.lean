@@ -1,3 +1,4 @@
+import Inv08Model
 import Inv08AuthorityShapes
 open SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv08.Authority

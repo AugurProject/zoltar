@@ -37,7 +37,15 @@ class ClosureTests(unittest.TestCase):
                             for name in sorted(self.manifest['modules']))
         self.manifest['closure_sha256'] = replay_inv48.digest(checksums.encode())
         self.path = self.root / 'manifest.json'
-        for name, value in [('HERE', self.root), ('REPO', self.root), ('MANIFEST', self.path)]:
+        # The production reader uses pinned Git objects; these fixtures provide the
+        # same byte-reader boundary without requiring the repository's history.
+        def evidence_bytes(relative):
+            if relative == 'formal/solidcore/inv39-sources.json':
+                return self.registry.read_bytes()
+            return (self.root / relative).read_bytes()
+
+        for name, value in [('HERE', self.root), ('REPO', self.root), ('MANIFEST', self.path),
+                            ('evidence_bytes', evidence_bytes)]:
             patcher = patch.object(replay_inv48, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -45,6 +53,19 @@ class ClosureTests(unittest.TestCase):
     def stage(self, suffix='stage'):
         self.path.write_text(json.dumps(self.manifest))
         return replay_inv48.stage(self.root, self.root, self.root, self.root / suffix)
+
+    def test_worktree_edits_do_not_replace_frozen_proof_evidence(self):
+        frozen = {
+            'formal/solidcore/inv39-sources.json': self.registry.read_bytes(),
+            'Existing.lean': (self.root / 'Existing.lean').read_bytes(),
+            'Entry.lean': (self.root / 'Entry.lean').read_bytes(),
+        }
+        (self.root / 'Existing.lean').write_text('-- later main refactor\n')
+        (self.root / 'Entry.lean').unlink()
+        self.registry.write_text('{}')
+        with patch.object(replay_inv48, 'evidence_bytes', side_effect=frozen.__getitem__):
+            self.assertEqual(self.stage()[1], ['Existing', 'Model', 'Entry'])
+        self.assertEqual((self.root / 'stage/Entry.lean').read_bytes(), frozen['Entry.lean'])
 
     def test_staging_is_dependency_first_and_reproducible(self):
         self.assertEqual(self.stage()[1], ['Existing', 'Model', 'Entry'])

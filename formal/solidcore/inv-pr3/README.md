@@ -86,3 +86,28 @@ An imported module counts only if its olean comes from the toolchain, an authent
 The front end stores each compile on its own, in a fresh directory renamed into place, as soon as it exits 0 with every declared output. A later failure in the same replay does not remove it. It never stores a failed compile, and it skips storing when the compiler's messages name a scratch path other than the source path in a diagnostic location. On a hit, it re-hashes every stored file, writes the outputs, and replays the recorded messages with the current source path. Any damaged or unusable entry is a miss. With `LEAN_CACHE_VERIFY=1` the front end compiles anyway and reports `verify-ok` or `verify-mismatch`. Every decision is logged on standard error as `CACHE <hit|miss|store|nostore|bypass|verify-ok|verify-mismatch> MODULE REASON`.
 
 The cache never replaces a replay's checks: replays still check outputs, axioms and evidence. `lean_cache.py promote SOURCE TARGET` merges verified entries between stores, and `lean_cache.py verify STORE` re-hashes every entry. [`test_lean_cache.py`](test_lean_cache.py) runs these rules against a fake compiler.
+
+## Pinned main 0.8.39 checkpoint
+
+The main source baseline is `4e35331bcc`, with native solc `0.8.39+commit.ce47f2c8`, SolidCore `e35dfa436c3855f16a9ed15d251ec5c640dd4399` and Lean 4.36.0. Resuming the `70c4772b0e` checkpoint raises verified catalogue coverage from **39/74 to 45/74**: INV-03 through INV-07 and INV-44 now pass the generated-model replay and its existing axiom audits. The denominator excludes removed INV-26. Compilation of a helper module alone is not counted as verification of a catalogue claim.
+
+```sh
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-settlement --with-mask
+```
+
+Mask and label selection now stages shared generic lemmas without requesting the fee-stream, index or threshold proof groups. Explicitly selected groups retain their auxiliary checks, including the fee-stream scenarios. `rawSignature` moved to its own model-binding module with its declaration and proof unchanged. Concrete binding modules import their models explicitly.
+
+The INV-02 current source/Lean/Anvil checker and INV-48 current funding projection also pass on main. Their source pins follow the merged auction and clone-bound feed respectively. They do not replace the open generated refinements below. INV-48 still rejects raw price 1 at positive uncertainty; its funding theorem concerns successful quotes and assumes the canonical feed implementation.
+
+| Remaining coverage | Claims | Concrete obligation |
+| --- | --- | --- |
+| Generated refinement or domain gap (5) | INV-02, 08, 40, 45, 48 | INV-02's production getter moved to a free helper exposed by the inspection harness. INV-08 has two schedules and new storage/call shapes. INV-40 uses a private threshold helper and `SecurityPoolUtils` for the non-decision threshold. INV-45 replaced the former scalar `mulDiv` path. INV-48's generated endpoints remain historical, and unrestricted positive-price wording includes the raw-price-1 rejection. |
+| Clause-level proof gap (6) | INV-09, 15, 20, 21, 51, 61 | Whole-transaction live-demand lift; the normative clock clause; bidding/cohort liveness; the pre-finalization claim premise; the claimed-lots bridge to INV-54; and index preview/claim agreement respectively. |
+| Ambiguous wording (3) | INV-22, 50, 59 | The never-exceeds reading, per-fee versus aggregate release, and payout timing versus withdrawal amount. Existing witnesses and partial proofs remain applicable; no reading is silently chosen. |
+| No dedicated current-source replay mapping (15) | UNI-01 through UNI-09, QST-01, INV-53, trading INV-38/55/56/62 | Related proofs and executable tests do not by themselves establish every clause of these catalogue entries. A current-source correspondence and claim-level coverage argument are still required. |
+
+The former INV-02 generated binding exits the compiler with SIGSEGV when it selects the absent production getter. The INV-08 search binding, INV-40 body binding and INV-45 scalar-library binding reject their old shapes. These are recorded migration failures, not evidence that the revised arithmetic claims are false.
+
+Historical INV-54 OpeningWrites and PrefixExecution pass with the original typed-model digests and exact axiom checks. Their per-module compilation deadline is 600 seconds. Keep `LEAN_CACHE_LOG` outside captured Lean output: cache diagnostics on standard error otherwise contaminate the byte-exact typed-body digest when a replay merges standard error into standard output.
+
+Historical INV-64 LiveRescue and PublicOpening also pass their original source, external-token-record and exact axiom checks. Replay the proof tree at `f453dccd9396942b6e8483b02995d9b3d966c32f` with solc 0.8.35, using the original contract/no-deployment-manifest revisions `007d38df2d340043442fd757e9dc2a3a08d80bff` and `a85ae3acd42f6a9ca40bd4bd1c3f5f0cee7e96ea` respectively. The catalogue and primary deployment manifest are the `04ba74ac8c` evidence snapshot. Supply the digest-checked cached records through `--records`. These archives avoid substituting main's 0.8.39 source binders into a historical 0.8.35 dependency build. The four repaired Lean proof files used by these closures are byte-identical at that migration checkpoint and the current checkout. These historical passes do not add current-main catalogue claims to the tally.

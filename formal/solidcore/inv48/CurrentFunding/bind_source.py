@@ -8,7 +8,6 @@ import subprocess
 import sys
 
 FEED = 'contracts/statoblast/SharedPoolPriceFeed.sol'
-FACTORY = 'contracts/statoblast/factories/SharedPoolPriceFeedFactory.sol'
 POOL_FACTORY = 'contracts/statoblast/factories/SecurityPoolFactory.sol'
 UTILS = 'contracts/statoblast/SecurityPoolUtils.sol'
 TYPES = 'contracts/statoblast/OraclePriceTypes.sol'
@@ -41,7 +40,7 @@ def declaration(node, kind, name):
 
 def main(solidity, solc, generated):
     version = subprocess.check_output([solc, '--version'], text=True, timeout=30)
-    require('Version: 0.8.35+commit.47b9dedd.' in version, f'Unexpected solc: {version}')
+    require('Version: 0.8.39+commit.ce47f2c8.' in version, f'Unexpected solc: {version}')
     manifest = json.loads(Path(__file__).with_name('sources.json').read_text())
     content = {}
     for path, digest in manifest.items():
@@ -52,7 +51,7 @@ def main(solidity, solc, generated):
     # Match the production main compiler pass for OpenOracle imports.
     for path, data in list(content.items()):
         if path.startswith(ORACLE_PREFIX):
-            content[path] = data.replace(b'pragma solidity 0.8.28;', b'pragma solidity 0.8.35;', 1)
+            content[path] = data.replace(b'pragma solidity 0.8.28;', b'pragma solidity 0.8.39;', 1)
         if path.startswith(VENDOR_PREFIX):
             content[IMPORT_PREFIX + path[len(VENDOR_PREFIX):]] = content[path]
 
@@ -130,21 +129,23 @@ def main(solidity, solc, generated):
                ['sponsor', 'address(escrow)', 'repAmount'])
 
     pool_factory = declaration(ast[POOL_FACTORY], 'ContractDefinition', 'SecurityPoolFactory')
-    feed_factory = declaration(ast[FACTORY], 'ContractDefinition', 'SharedPoolPriceFeedFactory')
-    production_call = declaration(feed_factory, 'FunctionDefinition', 'deploySharedPoolPriceFeed')
     factory_entry = declaration(pool_factory, 'FunctionDefinition', '_getOrCreateSharedPriceFeed')
-    check_call(factory_entry, production_call, [
-        'openOracle', 'securityPoolPriorityFees[securityPool]', 'securityPool', 'universeId',
-        'zoltar.getRepToken(universeId)', 'keccak256(abi.encode(securityPool, universeId))',
+    clones = declaration(ast['contracts/statoblast/SecurityPoolBoundClones.sol'],
+                         'ContractDefinition', 'SecurityPoolBoundClones')
+    check_call(factory_entry, declaration(clones, 'FunctionDefinition', 'create2'), [
+        'address(sharedPriceFeedImplementation)', 'abi.encode(securityPool, universeId, rep)',
+        'keccak256(abi.encode(securityPool, universeId))',
     ], POOL_FACTORY)
-    worker = declaration(ast[FACTORY], 'ContractDefinition', 'SharedPoolPriceFeedDeploymentWorker')
-    check_call(production_call, declaration(worker, 'FunctionDefinition', 'deployImplementation'), [
-        'ISharedPoolPriceFeedConfig(address(this))', 'oracle', 'priorityFee', 'msg.sender',
-        'securityPool',
-    ], FACTORY)
-    check_call(production_call, declaration(worker, 'FunctionDefinition', 'deployClone'), [
-        'implementation', 'universeId', 'reputationToken', 'keccak256(abi.encode(msg.sender, salt))',
-    ], FACTORY)
+    factory_body = ' '.join(source_text(factory_entry['body'], POOL_FACTORY).split())
+    require('address rep = address(zoltar.getRepToken(universeId));' in factory_body
+            and "require(rep != address(0), 'REP token missing');" in factory_body,
+            'Unexpected canonical REP selection')
+    rep_body = ' '.join(source_text(fn('reputationToken')['body'], FEED).split())
+    require(rep_body == '{ return ReputationToken(SecurityPoolBoundClones.boundAddress(2, BINDING_WORDS)); }',
+            'Unexpected feed REP binding')
+    require(declaration(feed, 'VariableDeclaration', 'BINDING_WORDS')['value']['value'] == '3',
+            'Unexpected feed binding length')
+    check_call(fn('_createReportEscrow'), fn('reputationToken'), [])
 
     utils = declaration(ast[UTILS], 'ContractDefinition', 'SecurityPoolUtils')
     scale = declaration(utils, 'VariableDeclaration', 'PRICE_PRECISION')['value']['value']

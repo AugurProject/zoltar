@@ -115,7 +115,7 @@ def main():
             if compile_module:
                 args.extend(['-o', f'{name}.olean'])
             result = subprocess.run([*args, staged.name], cwd=build, env=env, text=True,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)
             require(result.returncode == 0, f'{name}:\n{result.stdout}')
             roots = [line.split()[2] for line in source_text.splitlines() if line.startswith('#print axioms ')]
             reports = public['AUDIT'].findall(result.stdout)

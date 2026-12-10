@@ -5,7 +5,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 lean=$(command -v "${LEAN:-lean}")
 lean=$("$lean" --print-prefix)/bin/lean
-solc=$(realpath "$(command -v "${SOLC_035:-solc}")")
+solc=$(realpath "$(command -v "${SOLC_039:-solc}")")
 anvil=$(command -v "${ANVIL:-anvil}" || realpath "$repo/node_modules/.bin/anvil")
 [[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
 

@@ -1,3 +1,4 @@
+import Inv03RawSignature
 import Inv03Rounded
 import Inv03Expressions
 import Inv03Hoist

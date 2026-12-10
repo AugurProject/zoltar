@@ -1,6 +1,6 @@
 # INV-02 REP grid per lot
 
-Current-source baseline `ce0b64bbd0`. The following is the [catalogue](../../../../docs/reference/invariants.html#inv-02) statement.
+Current-source baseline `4e35331bcc`. The following is the [catalogue](../../../../docs/reference/invariants.html#inv-02) statement.
 
 > Let the auction REP grid be `M / gcd(M, 10,000)`. For positive commitment per lot and grid-aligned REP per lot, the protocol-floor maximum healthy price is identical for one lot and any representable multiple. An owner’s voluntary health target can introduce a separate rounding step.
 
@@ -8,12 +8,12 @@ Current-source baseline `ce0b64bbd0`. The following is the [catalogue](../../../
 
 The checker verifies the SHA-256 pins for the current Solidity import closure and resolves declarations in the native compiler AST. It checks the arithmetic bodies, both `mulDiv` overloads, the `10,000` and `10^18` constants, and the inventory cap and funding paths below.
 
-- `SecurityPoolRepairAuction` computes `repGrid = multiplier / _gcd(multiplier, BPS_DENOMINATOR)` at construction. Its Euclidean loop replaces `(a,b)` with `(b,a % b)` until `b = 0`. `open` supplies this grid to the uniform-price engine. `_lotFloor` quotes `requiredRepOf` with protocol-floor health and rounds the quote up to a multiple of the grid.
-- `SecurityPoolUniformPriceRepairAuction.submitBid` requires a positive grid-aligned bid minimum. `previewFinalization` requires a grid-aligned floor and sets the clearing REP per lot to the greater of the marginal bid minimum and that floor. Either operand is grid-aligned.
-- The fork coordinator transfers the inventory to the repair auction. At opening, the engine receives that inventory and checks it against `Constants.MAX_ATTO_REP = 11,000,000 × 10^18`. Submission pulls collateral for whole lots before the engine records the bid and checks deposits. At finalization the engine sends the raised collateral to the auction. The auction sends sold REP to capital and computes the remainder with checked subtraction. A successful close therefore gives `filledLots × attoRepPerLot ≤ inventoryAttoRep ≤ MAX_ATTO_REP`.
+- `SecurityPoolRepairAuction.initialize` computes `repGrid = multiplier / _gcd(multiplier, BPS_DENOMINATOR)`. Its Euclidean loop replaces `(a,b)` with `(b,a % b)` until `b = 0`. `_lotFloor` quotes `requiredRepOf` with protocol-floor health and rounds the quote up to a multiple of the grid.
+- `SecurityPoolRepairAuction.submitBid` requires a positive grid-aligned bid minimum. `_clear` requires a grid-aligned floor and sets the clearing REP per lot to the greater of the marginal bid minimum and that floor. Either operand is grid-aligned.
+- The auction reads its inventory from clone-binding word 4, set by the fork coordinator. `open` checks it against `Constants.MAX_ATTO_REP = 11,000,000 × 10^18` and caps the ETH target. Submission records whole-lot collateral and pulls it in the same reverting transaction. At finalization the auction sends raised collateral to the coordinator. The coordinator computes unsold REP with checked subtraction and transfers sold REP to capital before installing the cohort. A successful close therefore gives `filledLots × attoRepPerLot ≤ inventoryAttoRep ≤ MAX_ATTO_REP`.
 - `SecurityPoolForkCoordinator._settleBranchRepairAuction` supplies `filledLots`, `attoRepPerLot` and the auction's `lotAttoEth()` to `SecurityPoolCapitalLedger.installRepairAuctionCohort`. The ledger dispatches to `SecurityPoolCapitalRepairAuctionDelegate.install`. Installation independently checks `mulmod(repPerLot, 10000, multiplier) == 0`, multiplies REP and commitment by the lot count with checked arithmetic, and checks that capital's REP balance covers the new principal plus existing obligations before importing the cohort at the one-lot threshold.
 - `maximumHealthyPriceOf` and `repBackedAmount` are file-scope functions in `SecurityPoolCommitmentIndex.sol`. For positive commitment, they apply two floor divisions in order. With REP `r`, commitment `k` and multiplier `m`, the result is `floor(floor(r × 10000 / m) × 10^18 / k)`. The current harness exposes the same inverse via `InspectableCommitmentIndex.maximumHealthyPrice`.
-- `previewBid` obtains a bid's fill by subtracting two prefix counts, each clipped at the clearing lot count. `bidPosition` forwards that fill to capital. `materializeBid` multiplies each stored per-lot amount by that count and transfers the share via `moveRepairAuctionShare`. A new position inherits the cohort's stored price. For an existing position, the delegate computes a fresh threshold using the combined amounts. The identical-lot theorem applies to an aggregate that has the same REP and commitment per lot.
+- `previewBid` obtains a bid's fill by subtracting two prefix counts, each clipped at the clearing lot count. `bidPosition` forwards that fill to capital. `claimBid` multiplies each stored per-lot amount by that count and transfers the share via `moveRepairAuctionShare`. A new position inherits the cohort's stored price. For an existing position, the delegate computes a fresh threshold using the combined amounts. The identical-lot theorem applies to an aggregate that has the same REP and commitment per lot.
 - The voluntary target acts through `requiredRepOf`. For example, `SecurityPoolCapitalLifecycleDelegate.setHealthTarget`, `authorize` and `withdrawPrincipal` reach it through `_requiredRep`, which uses the owner's conservative price. The collateral preview also calls it using the stored target or the protocol-floor default. `requiredRepOf` rounds commitment times price up to base REP, rounds the multiplier conversion up, then rounds the health conversion up. The last conversion is exact at 100% health and can round at a higher target.
 
 ## Theorems and premises
@@ -30,10 +30,12 @@ The proof models the pinned `Math.mulDiv` implementations by their quotient spec
 
 ## Run
 
-From the repository root, with Python 3, Lean 4.36.0, native solc 0.8.35 and Osaka-capable Anvil (checked with 1.5.1), run the checker below.
+From the repository root, with Python 3, Lean 4.36.0, native solc 0.8.39 and Osaka-capable Anvil (checked with 1.5.1), run the checker below.
 
 ```bash
 bash formal/solidcore/inv02/Current/check.sh
 ```
 
 Set `ANVIL` if it is outside PATH and the repository's `node_modules/.bin`. The checker rebuilds the two Lean files from source in a temporary directory, compiles pinned Solidity with native solc, and deploys the current unmodified `CommitmentIndexHarness` to an ephemeral local Anvil chain. For the production AST, it adjusts imported OpenOracle exact pragmas in memory as in the repository's main compiler pass and resolves the vendor import prefix by remapping. The harness deploys and initializes its index clone. The checker exercises multiple grid sizes and counts, a wide-product case, arithmetic for a partially filled bid in a clearing at the inventory cap, and the protocol-floor and voluntary quote pairs on the clone. All build output and chain logs stay in the temporary directory.
+
+The generated-model `Inv02Proved` chain remains separate: it selects the former public index getter, which is absent from the production index on main. This replay proves the stated arithmetic over the source projection and checks the existing inspection harness; it does not establish a generated-model refinement of that wrapper.

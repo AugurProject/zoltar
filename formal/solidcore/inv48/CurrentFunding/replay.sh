@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd -- "$here/../../../.." && pwd)
 lean=${LEAN:-lean}
-solc=${SOLC_035:-solc}
+solc=${SOLC_039:-solc}
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 

@@ -32,7 +32,15 @@ class ClosureTests(unittest.TestCase):
                       else self.root / row['path'])
             row['sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
         self.write_manifest()
-        for name, value in [('REPO', self.root), ('MANIFEST', self.manifest)]:
+        # The production reader uses pinned Git objects; these fixtures provide the
+        # same byte-reader boundary without requiring the repository's history.
+        def evidence_bytes(relative):
+            if relative == 'formal/solidcore/inv39-sources.json':
+                return self.manifest.read_bytes()
+            return (self.root / relative).read_bytes()
+
+        for name, value in [('REPO', self.root), ('MANIFEST', self.manifest),
+                            ('evidence_bytes', evidence_bytes)]:
             patcher = patch.object(replay_inv39, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -41,6 +49,17 @@ class ClosureTests(unittest.TestCase):
         self.manifest.write_text(json.dumps(dict(
             entries=['Entry'], modules=self.rows, topological_order=['InvFixtureGenerated', 'Entry'],
         )))
+
+    def test_worktree_edits_do_not_replace_frozen_proof_evidence(self):
+        frozen = {
+            'formal/solidcore/inv39-sources.json': self.manifest.read_bytes(),
+            'Entry.lean': (self.root / 'Entry.lean').read_bytes(),
+        }
+        (self.root / 'Entry.lean').write_text('-- later main refactor\n')
+        self.manifest.write_text('{}')
+        with patch.object(replay_inv39, 'evidence_bytes', side_effect=frozen.__getitem__):
+            self.assertEqual(replay_inv39.stage(self.models, self.work), ['InvFixtureGenerated', 'Entry'])
+        self.assertEqual((self.work / 'Entry.lean').read_bytes(), frozen['Entry.lean'])
 
     def test_exact_sources_stage_dependency_first(self):
         self.assertEqual(replay_inv39.stage(self.models, self.work), ['InvFixtureGenerated', 'Entry'])

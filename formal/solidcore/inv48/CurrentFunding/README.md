@@ -1,6 +1,6 @@
 # INV-48 current report funding
 
-At `c11e5e56f5dfa5499cbebcab6130d6d550693f99`, both successful shared-feed
+At main `4e35331bcc`, both successful shared-feed
 requests pass the supplied collateral `a` and `ceil(a * p / 10^18)` to the
 private `_createReportEscrow` helper, where `p` is the proposed REP price.
 The helper uses that REP amount as the third argument of
@@ -18,7 +18,7 @@ theorems apply on the successful quote domain. [Issue #1869](https://github.com/
 ## Source correspondence
 
 [bind_source.py](bind_source.py) verifies the SHA-256 manifest for the production
-factory's Solidity import closure and uses solc 0.8.35 to check the feed ABI,
+factory's 91-file Solidity import closure and uses solc 0.8.39 to check the feed ABI,
 resolved call targets, private visibility, quote assignments and call
 operands. It generates Lean constants from the Solidity precision literals.
 The compiler input applies the repository main pass's OpenOracle pragma
@@ -27,7 +27,7 @@ runtime is outside the proof.
 
 | Source path | Projection in [Funding.lean](Funding.lean) |
 | --- | --- |
-| `SecurityPoolFactory._getOrCreateSharedPriceFeed` through the worker's `deployImplementation` and `deployClone` | Production requests run against the feed implementation with the universe's REP binding. |
+| `SecurityPoolFactory._getOrCreateSharedPriceFeed` through `SecurityPoolBoundClones.create2` | The factory selects the universe's canonical nonzero REP and writes it into clone-binding word 2. The feed's `reputationToken()` reads that word. |
 | `requestSecurityPoolPrice` and `requestSecurityPoolPriceWithOperations` | Both call `_requestPrice` with the original price, supplied collateral and bounty. The callback gas differs by route. |
 | `_requestPrice` and `_quoteReportFunding` | The minimum is a guard. The quote stores the supplied amount and its ceiling conversion. The request passes both returned fields directly to the helper with `msg.sender` as sponsor. |
 | `_createReportEscrow` | The helper reads the bound REP address, creates the escrow, pulls collateral and calls REP with the original REP parameter. These are projected call events, including the private helper entry. |
@@ -36,6 +36,8 @@ The full source hashes pin control flow as well as data flow. The correspondence
 between Solidity and the normal-completion projection is reviewed at source
 level. Lean checks the projected relation and arithmetic. There is no compiler
 correctness or bytecode refinement claim.
+
+The deployment premise is that the factory's immutable implementation is the canonical `SharedPoolPriceFeed` compiled from these pinned sources. The factory constructor checks code presence and the OpenOracle address, which alone do not prove implementation identity. The clone-binding check establishes the REP argument and its readback under that premise.
 
 ## Domain and boundaries
 
@@ -78,7 +80,7 @@ correctness or bytecode refinement claim.
 
 ## Replay
 
-From the repository root, use Python 3, Lean 4.36.0 and native solc 0.8.35.
+From the repository root, use Python 3, Lean 4.36.0 and native solc 0.8.39.
 The replay uses a temporary directory, builds the two arithmetic imports from
 source, and checks the exported theorem axiom dependencies.
 
@@ -86,7 +88,7 @@ source, and checks the exported theorem axiom dependencies.
 bash formal/solidcore/inv48/CurrentFunding/replay.sh
 ```
 
-The command uses `lean` and `solc` on `PATH`. Set `LEAN` or `SOLC_035` to an absolute executable path to override either default.
+The command uses `lean` and `solc` on `PATH`. Set `LEAN` or `SOLC_039` to an absolute executable path to override either default.
 
 With the repository dependencies installed, run the focused deployed-contract
 tests. Each route uses supplied collateral strictly above the minimum with
@@ -98,3 +100,5 @@ bun run ensure-contract-artifacts
 bun ./tooling/testing/bun-test.mts --preload ./bun-test-setup.ts \
   ./solidity/ts/tests/statoblast/securityPoolReportFundingRounding.test.ts
 ```
+
+The generated-model INV-48 endpoint replay remains pinned to its historical evidence revision. Passing this current source-projection replay does not certify those generated endpoints against main, or remove the raw-price-1 counterexample above.

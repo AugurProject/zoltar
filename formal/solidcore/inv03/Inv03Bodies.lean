@@ -1,4 +1,4 @@
-import Inv03SettlementMath
+import Inv32FlagCalls
 import Inv32CeilHoist
 
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Shapes
@@ -65,9 +65,5 @@ def rawCheck := block [decl tmp Option_none,
   call4 rawKey rawRet (wvar "questionUnits") (wvar "net") (wvar "totalUnits") (enumWord 0),
   decl viewName (Option_some (wvar tmp)),
   Stmt_ifElse (Expr_binary BinaryOp_gt (wvar "reservedCash") (wvar viewName)) (ret (num 0)) Stmt_skip]
-
-theorem rawSignature : Inv32Library.LinkAt model.core.table rawKey
-    [.word "weight",.word "net",.word "units",.word "rounding"] [.word "_ret0"] rawBody.value :=
-  Inv32Library.linkAt _ _ _ _ _ (by native_decide) ((Option_some rawBody).sound _ (by native_decide))
 
 end Inv03.Bodies
