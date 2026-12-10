@@ -53,6 +53,14 @@ class OptionalModels(unittest.TestCase):
         self.check_isolated_group('contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
                                   'with_labels', 'Inv45Proved')
 
+    def test_current_index_uses_harness_chain_without_obsolete_production_getter(self):
+        compiled = self.compile_group([
+            'contracts/statoblast/SecurityPoolCommitmentIndex.sol/SecurityPoolCommitmentIndex.lean',
+            'contracts/test/statoblast/CommitmentIndexHarness.sol/InspectableCommitmentIndex.lean',
+        ], with_index=True)
+        self.assertLessEqual({'Inv01PriceBoundary', 'Inv02Proved', 'Inv02MainBindings'}, compiled)
+        self.assertNotIn('Inv02Bindings', compiled)
+
     def test_explicit_streams_retains_all_requested_endpoints(self):
         compiled = self.compile_group([
             'contracts/Zoltar.sol/Zoltar.lean',

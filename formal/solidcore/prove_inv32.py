@@ -67,7 +67,10 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         for number in directories:
             for source in (here / f'inv{number}').glob('*.lean'):
                 shutil.copyfile(source, work / source.name)
-                if number in selected and number not in {'32', '33', '37'}:
+                # This old production-getter shape is historical. Main's free helper is
+                # refined through the inspection harness by Inv02MainBindings instead.
+                historical_index_binding = source.stem == 'Inv02Bindings'
+                if number in selected and number not in {'32', '33', '37'} and not historical_index_binding:
                     roots.add(source.stem)
                 elif source.stem not in roots:
                     optional.add(source.stem)

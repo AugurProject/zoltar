@@ -38,4 +38,21 @@ bash formal/solidcore/inv02/Current/check.sh
 
 Set `ANVIL` if it is outside PATH and the repository's `node_modules/.bin`. The checker rebuilds the two Lean files from source in a temporary directory, compiles pinned Solidity with native solc, and deploys the current unmodified `CommitmentIndexHarness` to an ephemeral local Anvil chain. For the production AST, it adjusts imported OpenOracle exact pragmas in memory as in the repository's main compiler pass and resolves the vendor import prefix by remapping. The harness deploys and initializes its index clone. The checker exercises multiple grid sizes and counts, a wide-product case, arithmetic for a partially filled bid in a clearing at the inventory cap, and the protocol-floor and voluntary quote pairs on the clone. All build output and chain logs stay in the temporary directory.
 
-The generated-model `Inv02Proved` chain remains separate: it selects the former public index getter, which is absent from the production index on main. This replay proves the stated arithmetic over the source projection and checks the existing inspection harness; it does not establish a generated-model refinement of that wrapper.
+The generated-model refinement now follows that same inspection harness through
+`maximumHealthyPriceOf` and `repBackedAmount`. `Inv02MainPatterns` checks every
+statement and binding in both helpers and the wrapper; `Inv02MainRun` proves their
+execution, including both floor divisions and restoration of the caller's frame.
+`Inv02MainBindings.publicPrice` connects that execution to the checked public call.
+`Inv02Proved.gridPrice` and `cappedGridPrice` retain their grid, input and quotient
+bounds and their recursive axiom audits. The unrestricted overflow counterexample
+and voluntary-target quotes also remain required. The former production-getter
+binding is historical and is not selected by this current entrypoint.
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-index
+```
+
+Here `$MODELS` contains the checked main models from `check_contracts.py`, including
+`InspectableCommitmentIndex`, and `$SOLIDCORE` is the pinned e35dfa4 checkout. This
+adds the source-interpreter refinement; the source/Lean/Anvil replay above still
+checks the current production bindings and compiled arithmetic.

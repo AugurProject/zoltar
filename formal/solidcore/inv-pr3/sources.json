@@ -30,7 +30,7 @@
 		},
 		"formal/solidcore/inv02/Current/README.md": {
 			"historical": "787cd98904490ba69a07b44fa56e4cee6ff17b5025f93d4f5640965bb7210652",
-			"migrated": "5cbe6540a98bb2e2205507c1b75e40c92ecc1b5d88278d7cf62c33405be028a2"
+			"migrated": "a5b7398f486805dd91ca90a932d7c09226f39e10c6dbd6e505ce210253dbd344"
 		},
 		"formal/solidcore/inv02/Current/check.sh": {
 			"historical": "2e6cab80143636e3e759f85d34a50a1dec8f1ce9ca1a5b44a6ee6fb21384ea87",
@@ -42,7 +42,7 @@
 		},
 		"formal/solidcore/inv02/Inv02Proved.lean": {
 			"historical": "d12bb3a4e00a089e0c10bb387176b0f600e82a6b7829c796d3c843b4f62444d8",
-			"migrated": "ab05e10c7bca8b0aeff9372a6a01d799a9c8cb856b4411223ef109c7c76be271"
+			"migrated": "14dfaa8808e5a44c79784463b3c115fb9f496c167b380554bcc7e4d1ba7bf788"
 		},
 		"formal/solidcore/inv03/Current/Current.lean": {
 			"historical": "c43612c21722fc37a9442dc33a3b133fd68142735ab40389548e608b4aa58f79",
@@ -5614,7 +5614,7 @@
 		},
 		"formal/solidcore/prove_inv32.py": {
 			"historical": "977904393f64381396ccd3c621b535ed878756c32a6e1f7833b290d64dc36c80",
-			"migrated": "fdf54c37e278f514776a8e186a3c90fde7309d4879809d559d27728d5bb99a95"
+			"migrated": "fd19772c0a3072df348a66bfefc577875d3f44f1ad6681156d13f2df4f765893"
 		},
 		"formal/solidcore/replay.sh": {
 			"historical": "ca8d4c2486cebfff67178e9e64843d954862098edffacf9527e8ae4c8ab33bf8",

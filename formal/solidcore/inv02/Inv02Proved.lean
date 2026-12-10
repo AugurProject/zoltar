@@ -1,16 +1,13 @@
 import Inv01PriceBoundary
-import Inv02Bindings
+import Inv02MainBindings
 import Inv02Call
 import Inv02Target
 
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
 namespace Inv02
 
-private theorem accepts : getter.acceptsValue (Call.ctx indexModel).value = true := by native_decide
-
-abbrev maximumHealthyPrice := Call.maximumHealthyPrice indexModel
-private abbrev publicPrice := Call.publicPrice indexModel getter (Option.some_get _).symm getterParams getterReturns
-  getterBody productLinked floorLinked accepts
+abbrev maximumHealthyPrice := Call.maximumHealthyPrice Main.model
+private abbrev publicPrice := Main.publicPrice
 
 /-- Both external calls return the same price for any positive number of representable lots. -/
 theorem gridPrice (s : State) (r k m n : Nat) (kp : 0<k) (mp : 0<m) (np : 0<n)
