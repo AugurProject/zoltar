@@ -145,6 +145,6 @@ if __name__ == '__main__':
     cli.add_argument('--with-mask', action='store_true', help='also check the deployment status oracle mask')
     cli.add_argument('--with-labels', action='store_true', help='also prove the scalar answer labels from the public getter')
     cli.add_argument('--with-reputation', action='store_true', help='also prove INV-39 child mint supply, public mint correspondence and constructor coverage with a recursive axiom audit')
-    cli.add_argument('--with-scalar-core', action='store_true', help='check the current scalar arithmetic prefix and numeric trimming loop; not the full INV-45 label claim')
+    cli.add_argument('--with-scalar-core', action='store_true', help='check the current scalar arithmetic prefix and complete decimal formatter; not the full INV-45 label claim')
     args = cli.parse_args()
     prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core)

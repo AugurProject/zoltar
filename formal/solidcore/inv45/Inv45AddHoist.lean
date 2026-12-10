@@ -1,14 +1,6 @@
 import Inv45AddCross
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
-def temporary (r : Runtime) (w : Nat) := r.withFrame [(temp,.word w)]
-def magState (r : Runtime) (mag : Nat) := (temporary r mag).declareLocal "absoluteValue" (.word mag)
-def tempArgs (r : Runtime) (v : Int) (result : Nat) :=
-  r.withFrame [(magSlot,.word result),("_ic_arg_0",.int (Signed.word v))]
-macro "store_add" : tactic => `(tactic|
-  simp [temporary,tempArgs,magState,temp,magSlot,Runtime.assignNamedValuesRef?,Runtime.assignLocalRefAware?,
-    Runtime.assignLocal?,Runtime.assignLocalRaw?,Runtime.lookupLocal?,Runtime.withFrame,Runtime.declareLocal,
-    LocalEnv.declare,LocalEnv.assign?,LocalEnv.lookup?,Frame.lookup?,Frame.assign?,Value.coerceLike?])
 theorem fetchMagnitude (n : Nat) (c : Context) (r : Runtime) (v : Int) (V : Signed.inRange v)
     (found : r.lookupLocal? "value"=some (.int (Signed.word v))) :
     Stmt.eval (n+9) model.core.table c (temporary r 0) hoist.value=pure (.normal (temporary r v.natAbs)) := by

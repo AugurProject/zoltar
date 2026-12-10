@@ -1,6 +1,8 @@
-import Inv45MulShape
+import Inv45WordShapes
 import Inv45Expressions
+import Inv32Blocks
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
+open Inv08.Authority
 namespace Inv45.MulDiv
 theorem wordVar (c : Context) (r : Runtime) (name : String) (x : Nat) (fit : x<R)
     (localX : r.lookupLocal? name=some (.word x)) : Inv40.Reads c r (v name).value x :=
@@ -51,4 +53,18 @@ theorem recover (a b : Nat) (A : a<R) (B : b<R) :
   have j := Inv32High.highResult e (a*b%(R-1)) (a*b%R)
     (lt_trans (Nat.mod_lt _ (by decide)) (by decide)) (Nat.mod_lt _ (by decide)) rfl rfl
   exact Option.some.inj (j.symm.trans i)
+theorem divRead {c r l m a b} (L : Inv40.Reads c r (l : Pattern Source.Expr).value a)
+    (M : Inv40.Reads c r (m : Pattern Source.Expr).value b) (A : a<R) (B : b<R) (positive : 0<b) :
+    Inv40.Reads c r (div l m).value (a/b) := by
+  apply twiceReads _ (lt_of_le_of_lt (Nat.div_le_self _ _) A)
+  exact Inv08.ReleaseQuote.binary L M .div (by intro h;cases h) (by intro h;cases h) (Inv32Eval.divideWords _ _ _ A B positive)
+theorem eqZero {c r e a} (E : Inv40.Reads c r (e : Pattern Source.Expr).value a) (fit : a<R) :
+    Inv40.Reads c r (equalZero e).value (if a=0 then 1 else 0) := by
+  apply Inv08.ReleaseQuote.binary E (literal c r 0 (by decide)) .eq (by intro h;cases h) (by intro h;cases h)
+  exact Inv32WideGuards.eqWord _ _ _ fit (by decide)
+theorem branchFalse (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
+    (yes no : Pattern Source.Stmt) (cond : Pattern Source.Expr)
+    (h : Inv40.Reads c r cond.value 0) :
+    Stmt.eval (n+1) t c r (.ifElse cond.value yes.value no.value)=Stmt.eval n t c r no.value :=
+  Inv32Blocks.branch n t c r cond.value _ _ false (h _ (by omega))
 end Inv45.MulDiv

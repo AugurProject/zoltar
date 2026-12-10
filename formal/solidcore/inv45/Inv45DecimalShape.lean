@@ -1,5 +1,5 @@
 import Inv45Decimal
-import Inv45AddExecution
+import Inv45GenericDeclarations
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Shapes Inv03.Bodies
 namespace Inv45.Decimal
 abbrev key := "__internal___library_DecimalStrings_toString(uint256)#[SolidCore.Solidity.Ty.uint 256]"

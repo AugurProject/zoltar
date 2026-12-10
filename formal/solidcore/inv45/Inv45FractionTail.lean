@@ -1,13 +1,6 @@
 import Inv45FormatterText
+import Inv45FormatterShape
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
-namespace Inv45.Bytes
-theorem lookupDecl (r : Runtime) (name k : String) (value : Value) (ne : k≠name) :
-    (r.declareLocal name value).lookupLocal? k=r.lookupLocal? k := by
-  cases h : r.locals <;> simp [Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,h,Ne.symm ne]
-theorem lookupHere (r : Runtime) (name : String) (v : Value) :
-    (r.declareLocal name v).lookupLocal? name=some v := by
-  cases h : r.locals <;> simp [Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,h]
-end Inv45.Bytes
 namespace Inv45.Format
 open Bytes
 theorem finishFraction (fuel : Nat) (c : Context) (r : Runtime) (xs whole : List Nat) (src intId : Nat) (negative : Bool)

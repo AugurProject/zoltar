@@ -1,15 +1,6 @@
 import Inv45Magnitude
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
-theorem geWord (c : Bool) (a b : Nat) (A : a<R) (B : b<R) :
-    Source.BinaryOp.apply c .ge (.word a) (.word b)=.ok (.word (if b≤a then 1 else 0)) := by
-  have L := Inv32QuoteExpr.lt c a b A B
-  change Except.ok (Value.word (Shared.ltWord a b))=_ at L
-  injection L with L;injection L with L
-  change Except.ok (Value.word (boolWord (!(wordTruthy (Shared.ltWord a b)))))=_
-  rw [L];by_cases lt : a<b
-  · rw [ite_eq_left lt,ite_eq_right (by omega : ¬ b≤a)];rfl
-  · rw [ite_eq_right lt,ite_eq_left (by omega : b≤a)];rfl
 theorem crossExec (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (mag addend : Nat)
     (A : r.lookupLocal? "addend"=some (.word addend)) (M : r.lookupLocal? "absoluteValue"=some (.word mag))
     (Afit : addend<R) (Mfit : mag<R) (P : addend-mag<Signed.H) :

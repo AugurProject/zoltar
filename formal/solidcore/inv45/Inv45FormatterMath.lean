@@ -1,4 +1,4 @@
-import Inv45FormatterShape
+import Inv45FormatterExpressions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
 theorem fetchMagnitudeLocal (n : Nat) (c : Context) (r : Runtime) (v : Int) (V : Signed.inRange v)

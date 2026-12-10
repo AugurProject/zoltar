@@ -4,7 +4,7 @@ import Inv32Shapes
 open SolidCore.Solidity.Source Inv32Shapes
 namespace Inv45.MainTrim
 
-private def loopPattern : Pattern Stmt where
+def loopPattern : Pattern Stmt where
   value := loop
   test
     | .whileLoop

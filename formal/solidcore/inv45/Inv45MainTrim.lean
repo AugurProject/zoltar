@@ -41,7 +41,7 @@ private theorem modWord (c : Bool) (a : Nat) (fit : a<R) :
   simp [BinaryOp.apply,BinaryOp.applyWord,BinaryOp.preservesFixedBytesWidth,
     Value.forceAbiLazy,checkedMod,Bind.bind,Except.bind,word,show SolidCore.Solidity.Shared.norm 10=10 by decide]
 
-private theorem testRead (c : Context) (r : Runtime) (q : Nat) (fit : q<R)
+theorem testRead (c : Context) (r : Runtime) (q : Nat) (fit : q<R)
     (located : r.lookupLocal? "fractionalPart"=some (.word q)) :
     Inv40.Reads c r test (if q%10=0 then 1 else 0) := by
   have value := Inv08.ReleaseQuote.readClean (Inv08.localReads c r _ _ located) fit
@@ -52,7 +52,7 @@ private theorem testRead (c : Context) (r : Runtime) (q : Nat) (fit : q<R)
   exact Inv08.ReleaseQuote.binary rem (lit c r 0 (by decide)) .eq
     (by intro h;cases h) (by intro h;cases h) (Inv32WideGuards.eqWord c.checked _ _ remFit (by decide))
 
-private theorem decrement (n : Nat) (t : FunctionTable) (c : Context) (r dst : Runtime) (w : Nat)
+theorem decrement (n : Nat) (t : FunctionTable) (c : Context) (r dst : Runtime) (w : Nat)
     (located : r.lookupLocal? "width"=some (.word (w+1))) (fit : w+1<R)
     (store : r.assignLocal? "width" (.word w)=some dst) :
     Stmt.eval (n+1) t c r down=pure (.normal dst) := by

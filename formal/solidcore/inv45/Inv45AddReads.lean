@@ -1,4 +1,4 @@
-import Inv45AddShape
+import Inv45ValueShapes
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Add
 theorem wordNonneg (x : Nat) : Signed.word (x:Int)=x := by simp [Signed.word]
@@ -61,4 +61,13 @@ theorem signedNeg (c : Context) (x : Nat) (pos : 0<x) (range : x<Signed.H) :
       rw [Signed.subRaw _ _ (by decide) fit,Nat.zero_add,Nat.mod_eq_of_lt (by omega),val]
   change (do let value ← checkedSignedNeg c.checked x;Except.ok (Value.int value))=_
   rw [ok];rfl
+theorem geWord (c : Bool) (a b : Nat) (A : a<R) (B : b<R) :
+    Source.BinaryOp.apply c .ge (.word a) (.word b)=.ok (.word (if b≤a then 1 else 0)) := by
+  have L := Inv32QuoteExpr.lt c a b A B
+  change Except.ok (Value.word (Shared.ltWord a b))=_ at L
+  injection L with L;injection L with L
+  change Except.ok (Value.word (boolWord (!(wordTruthy (Shared.ltWord a b)))))=_
+  rw [L];by_cases lt : a<b
+  · rw [ite_eq_left lt,ite_eq_right (by omega : ¬ b≤a)];rfl
+  · rw [ite_eq_right lt,ite_eq_left (by omega : b≤a)];rfl
 end Inv45.Add

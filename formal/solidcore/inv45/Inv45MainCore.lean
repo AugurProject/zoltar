@@ -1,9 +1,9 @@
 import Inv45MainPrefix
-import Inv45MainTrimBindings
+import Inv45MainFormatterProved
 
 /-! Partial current generated refinement: the complete scalar arithmetic prefix
-and the formatter's numeric zero-stripping loop. String calls, concatenation
-and the public getter remain separate obligations; this is not INV-45 coverage. -/
+and decimal formatter. Scalar unit/suffix assembly and the public getter remain
+separate obligations; this is not INV-45 catalogue coverage. -/
 
 private def nativeDecideAxiom (env : Lean.Environment) (name : Lean.Name) : Bool :=
   name.components.contains `_native &&

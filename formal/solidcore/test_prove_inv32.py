@@ -58,7 +58,8 @@ class OptionalModels(unittest.TestCase):
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
         ], with_scalar_core=True)
         self.assertLessEqual({'Inv45MainCore', 'Inv45MainPrefix', 'Inv45MainNumericBindings',
-                              'Inv45MainTrimBindings', 'Inv45MainTrim', 'Inv45Model'}, compiled)
+                              'Inv45MainTrimBindings', 'Inv45MainTrim', 'Inv45Model',
+                              'Inv45MainFormatterProved', 'Inv45MainTrimFrames', 'Inv45LocalWords'}, compiled)
         for historical in ('Inv45Proved', 'Inv45ScalarShape', 'Inv45FormatterShape', 'Inv45MulShape'):
             self.assertNotIn(historical, compiled)
 

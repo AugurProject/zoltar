@@ -55,7 +55,7 @@ relevant source computations to the Lean definitions and proofs.
 
 ## Replay
 
-### Current generated numeric core
+### Current generated arithmetic and formatter
 
 `Inv45MainPrefix.generated_prefix` executes the six current scalar arithmetic
 statements selected from `getScalarOutcomeName`: wrapped subtraction,
@@ -68,31 +68,37 @@ the remainder product is below `2^240`, each checked term fits and the
 sum is no greater than the full distance. The signed-word proof covers
 crossing zero and the complete int256 range.
 
-`Inv45MainTrimBindings.generated_run` refines the numeric zero-trimming loop
-selected from the current generated `intToDecimalString` body. The replay
-checks the exact loop shape, then proves execution of its compound division
-and checked width decrement for every positive fraction below `10^width`.
-It preserves the complete runtime outside the two updated local words.
-`normalized` proves the resulting fraction is positive, fits the remaining
-width, ends in a nonzero digit, and restores the original fraction by the
-removed power of ten. Kernel-checked examples cover leading-zero padding,
-an unchanged fraction and repeated trailing zeros.
+`Inv45MainFormat.execution` and `call` execute the complete current generated
+`intToDecimalString` body at 18 decimal places for every int256 value. The
+returned bytes equal `Text.signed`, including both integer and fractional
+branches, sign, decimal conversion, numeric zero trimming and reduced-width
+padding. They retain the original fuel bounds and resource premise, preserve
+the caller's state and existing memory, and restore its locals across the call.
+Six fail-closed native fixtures execute the actual generated body.
+
+The numeric loop has both the existing exact-frame theorem and a theorem for
+arbitrary local-frame layouts, preserving all other visible locals and every
+nonlocal runtime field. `normalized` proves the trimmed fraction's bounds and
+power-of-ten restoration. `trimMatches` connects reduced-width padding to the
+original strip-after-padding byte specification. The padding proof covers
+every fitting width up to 18, including zero.
 
 ```bash
 python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-scalar-core
 ```
 
-This is a partial generated refinement. It does not execute the surrounding
-decimal calls, formatter composition, unit/suffix concatenation or public getter, and does
+This is a partial generated refinement. It does not execute the scalar
+unit/suffix assembly or public getter, and does
 not add INV-45 to verified catalogue coverage. `--with-labels` still requests
 the full historical endpoint and rejects the changed scalar/formatter shapes;
 combining it with `--with-scalar-core` does not suppress that obligation.
 The recursive axiom audit permits only the standard axioms and native
 Boolean-equality facts used by the current generated-model binding.
 
-The distance lemmas import only signed-word arithmetic. The historical
-decimal shape imports the old helper execution separately, preserving its
-transitive local dependency set and its original proof obligations.
+Reusable patterns, word reads, byte operations and call glue are separated from
+the removed scalar helper bindings. Moved declarations retain their names and
+statements. The old helper bindings and full historical endpoint keep their
+original obligations.
 
 ### Source projection and compiled fixtures
 

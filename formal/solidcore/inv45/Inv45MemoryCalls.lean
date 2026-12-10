@@ -1,4 +1,4 @@
-import Inv45FormatterShape
+import Inv45FormatterExpressions
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies
 namespace Inv45.Bytes
 def localsOf (r src : Runtime) := {r with locals:=src.locals}
@@ -58,4 +58,28 @@ theorem captureTop (outer base : Runtime) (name : String) (old : Nat) (bs : List
     change (match (match a.assignLocalRaw? name (.memoryRef outer.nextMemory) with | some s=>some s | none=>none) with
       | some s=>(pure (.normal s) : SolI Result) | none=>pure (.reverted outer RevertData.typeMismatch))=_
     rw [assign]
+theorem lookupDecl (r : Runtime) (name k : String) (value : Value) (ne : k≠name) :
+    (r.declareLocal name value).lookupLocal? k=r.lookupLocal? k := by
+  cases h : r.locals <;> simp [Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,h,Ne.symm ne]
+theorem lookupHere (r : Runtime) (name : String) (v : Value) :
+    (r.declareLocal name v).lookupLocal? name=some v := by
+  cases h : r.locals <;> simp [Runtime.declareLocal,Runtime.lookupLocal?,LocalEnv.declare,LocalEnv.lookup?,Frame.lookup?,h]
+theorem literalDecl (fuel : Nat) (t : FunctionTable) (c : Context) (r : Runtime) (name : String) (bs : List Nat)
+    (sane : ∀v∈bs,v<256) :
+    Stmt.eval (fuel+1) t c r (Decimal.mem name (Option_some (Decimal.bytesLiteral bs))).value=
+      pure (.normal ((allocate r bs).declareLocal name (.memoryRef r.nextMemory))) := by
+  have ref : Expr.memoryRefOrValue c r (Decimal.bytesLiteral bs).value=pure (none,some (.bytes bs),r) := by
+    change Expr.memoryRefOrValueFuel 3 c r (.byteArray bs)=_
+    rw [Expr.memoryRefOrValueFuel.eq_def];dsimp only
+    have E := literalBytes c r bs sane 2 (by change 1≤2;decide)
+    change Expr.evalFuel 2 c r (.byteArray bs)=_ at E
+    rw [E];rfl
+  have decl : r.declareMemoryLocal .bytesCalldata name (.bytes bs)=some ((allocate r bs).declareLocal name (.memoryRef r.nextMemory)) := by
+    simp [Runtime.declareMemoryLocal,Ty.coerceValue?,Runtime.allocMemory,Runtime.memoryStoredValue,allocate]
+    rfl
+  change Stmt.eval _ _ _ _ (.memoryVarDecl .bytesCalldata name (some (Decimal.bytesLiteral bs).value))=_
+  rw [Stmt.eval];dsimp only;rw [ref]
+  change (match r.declareMemoryLocal .bytesCalldata name (.bytes bs) with
+    | some updated=>(pure (.normal updated) : SolI Result) | none=>pure (.reverted r RevertData.typeMismatch))=_
+  rw [decl]
 end Inv45.Bytes

@@ -1,4 +1,5 @@
 import Inv45MulExpressions
+import Inv45MulShape
 open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division Inv32Shapes Inv03.Bodies Inv08.Authority
 namespace Inv45.MulDiv
 def registers (r : Runtime) (hi lo : Nat) := r.withFrame [("prod1",.word hi),("prod0",.word lo)]
@@ -11,15 +12,6 @@ theorem readAll (c : Context) (r : Runtime) : Inv40.Reads c r (twice (negBits ze
   · intro k x h;cases e : r.lookupLocal? k <;> simp_all [Inv32Actions.locals]
     rename_i item;cases item <;> simp_all
   · exact Inv32ProductValues.maxRun _ _
-theorem eqZero {c r e a} (E : Inv40.Reads c r (e : Pattern Source.Expr).value a) (fit : a<R) :
-    Inv40.Reads c r (equalZero e).value (if a=0 then 1 else 0) := by
-  apply Inv08.ReleaseQuote.binary E (literal c r 0 (by decide)) .eq (by intro h;cases h) (by intro h;cases h)
-  exact Inv32WideGuards.eqWord _ _ _ fit (by decide)
-theorem branchFalse (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
-    (yes no : Pattern Source.Stmt) (cond : Pattern Source.Expr)
-    (h : Inv40.Reads c r cond.value 0) :
-    Stmt.eval (n+1) t c r (.ifElse cond.value yes.value no.value)=Stmt.eval n t c r no.value :=
-  Inv32Blocks.branch n t c r cond.value _ _ false (h _ (by omega))
 theorem evalProductBlock (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (x y : Nat) (X : r.lookupLocal? "x" = some (.word x)) (Y : r.lookupLocal? "y" = some (.word y))
     (A : x<R) (B : y<R) (un : c.checked=false) :

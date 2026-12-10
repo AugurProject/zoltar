@@ -19,11 +19,6 @@ theorem denNonzero (c : Context) (r : Runtime) (d : Nat) (positive : 0<d) (D : d
     (located : r.lookupLocal? "denominator"=some (.word d)) : Inv40.Reads c r (equalZero (v "denominator")).value 0 := by
   have z := eqZero (wordVar c r _ _ D located) D
   simpa only [ite_eq_right (Nat.ne_of_gt positive)] using z
-theorem divRead {c r l m a b} (L : Inv40.Reads c r (l : Pattern Source.Expr).value a)
-    (M : Inv40.Reads c r (m : Pattern Source.Expr).value b) (A : a<R) (B : b<R) (positive : 0<b) :
-    Inv40.Reads c r (div l m).value (a/b) := by
-  apply twiceReads _ (lt_of_le_of_lt (Nat.div_le_self _ _) A)
-  exact Inv08.ReleaseQuote.binary L M .div (by intro h;cases h) (by intro h;cases h) (Inv32Eval.divideWords _ _ _ A B positive)
 theorem evalBorrow (n : Nat) (t : FunctionTable) (c : Context) (r : Runtime)
     (x y d hi lo : Nat) (X : x<R) (Y : y<R) (D : d<R) (positive : 0<d)
     (H : hi<R) (wide : 0<hi) (L : lo<R) (un : c.checked=false) :
