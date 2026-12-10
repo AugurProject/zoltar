@@ -8,7 +8,7 @@ import type { EvaluatedOpportunitySnapshot } from '#state/opportunity-snapshot'
 import { formatTokenAmount } from '#monitoring/market-monitor'
 import type { MarketConsensusObservation } from '@zoltar/bot-shared/monitoring/market-consensus'
 import { projectedLifecycleGasReserveAttoWeth } from '#core/safety-controls'
-import { calculateNextAmount1, deriveTokenToSwap, executableDexPriceRepPerEth, executorFunding, fundedCapitalAtRiskAttoWeth, hedgeReferenceToken1, hedgeWethLimitAttoEth, meetsProfitThreshold, spotTwapDeviationWithinLimit, type ArbitrageQuote } from '#core/strategy'
+import { calculateNextAmount1, deriveTokenToSwap, executableDexPriceRepPerEth, executorFunding, fundedCapitalAtRiskAttoWeth, hedgeReferenceToken1, hedgeWethLimitAttoEth, isSelfReport, meetsProfitThreshold, spotTwapDeviationWithinLimit, type ArbitrageQuote } from '#core/strategy'
 import { allowlistedCollateral, unlistedCollateralReason } from '#core/collateral-valuation'
 import { resolveCollateralValuation } from '#monitoring/collateral-valuation'
 import { venueLabel, type Venue } from '#core/venue-strategy'
@@ -37,10 +37,12 @@ export async function inspectReport(
 	executionReady: boolean,
 	paused: boolean,
 	coordinatorPolicies: readonly CoordinatorGamePolicy[],
-	recordDecision: (message: string, reason: string, details?: string | undefined) => void,
+	recordDecision: (message: string, reason: string, details?: string | undefined, level?: 'info' | 'warning') => void,
 	/** Metadata of a non-WETH report collateral; WETH needs none. */
 	collateralMetadata?: { decimals: number; symbol: string } | undefined,
+	hasTrackedReport = false,
 ): Promise<ReportInspection | undefined> {
+	if (isSelfReport(wallet?.account.address, report.game.currentReporter) && !hasTrackedReport) recordDecision('Wallet attributed to an untracked report', 'Reporter attribution is permissionless; correction remains enabled', undefined, 'warning')
 	const game = report.game
 	const reportId = report.helper.reportId.toString()
 	const timeType = (game.flags & OPEN_ORACLE_FLAG_TIME_TYPE) !== 0n
@@ -131,7 +133,7 @@ export async function inspectReport(
 	const profitable = meetsProfitThreshold(best.quote, config.minimumProfitAttoWeth, config.minimumProfitBps)
 	const decision = opportunityDecision({
 		account: wallet?.account.address,
-		currentReporter: game.currentReporter,
+		hasTrackedReport,
 		execute: config.execute,
 		executionReady,
 		hasRequiredInventory,

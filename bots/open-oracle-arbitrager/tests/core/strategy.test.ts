@@ -136,7 +136,7 @@ describe('OpenOracle arbitrage strategy', () => {
 		expect(fundedCapitalAtRiskAttoWeth(funding, 0n, 1_000n, 1_005n, WETH_VALUATION)).toBe(100n)
 	})
 
-	test('rejects self-disputes because they use different contract accounting', () => {
+	test('recognizes wallet attribution for operator diagnostics', () => {
 		expect(isSelfReport(weth, weth)).toBe(true)
 		expect(isSelfReport(weth, rep)).toBe(false)
 		expect(isSelfReport(undefined, weth)).toBe(false)

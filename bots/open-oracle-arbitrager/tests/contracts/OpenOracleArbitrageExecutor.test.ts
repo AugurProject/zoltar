@@ -168,6 +168,102 @@ describe('OpenOracle arbitrage executor', () => {
 		expect(await tokenBalance(token1, target)).toBe(2_200n)
 	})
 
+	for (const hedged of [false, true]) {
+		for (const newAmount2 of [900n, 1_500n]) {
+			test(`#1907 corrects a wallet-attributed report with ordinary accounting (hedged=${hedged}, token2=${newAmount2})`, async () => {
+				const [token1, token2] = await deployTokenPair()
+				const sponsor = createWriteClient(getAnvilWindowEthereum(), ensureDefined(TEST_ADDRESSES[1], 'sponsor missing'))
+				for (const token of [token1, token2]) {
+					await mintToken(token, client.account.address, 20_000n)
+					await mintToken(token, router, 10_000n)
+					await mintToken(token, executor, 77n)
+					await mintToken(token, sponsor.account.address, 10_000n)
+					await writeContractAndWait(sponsor, () => sponsor.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'approve', args: [openOracle, 10_000n] }))
+					await approveToken(token, executor, 10_000n)
+				}
+				const { settlerRewardAttoEth, ...initial } = {
+					...game(token1, token2),
+					currentAmount1: 834n,
+					currentAmount2: 834n,
+					currentReporter: sponsor.account.address,
+					feePercentage: 100_000,
+					protocolFee: 200_000,
+					protocolFeeRecipient: sponsor.account.address,
+					flags: 4,
+					reportTimestamp: 0,
+				}
+				const reportId = await client.readContract({ abi: openOracleArtifact.abi, address: openOracle, functionName: 'nextReportId' })
+				const reportHash = await writeContractAndWait(sponsor, () =>
+					sponsor.writeContract({
+						abi: openOracleArtifact.abi,
+						address: openOracle,
+						functionName: 'report',
+						args: [{ ...initial, settlerReward: settlerRewardAttoEth }, false, false, timing],
+					}),
+				)
+				const receipt = await client.getTransactionReceipt({ hash: reportHash })
+				const block = await client.getBlock({ blockNumber: receipt.blockNumber })
+				const reported = { ...initial, reportTimestamp: Number(block.number), lastReportOppoTime: Number(block.timestamp) }
+				const preimageHelper = { blockNumber: receipt.blockNumber, blockTimestamp: block.timestamp, creator: sponsor.account.address, reportId }
+				// A separate caller pays and attributes the replacement to the wallet without its signature.
+				const attributedHash = await writeContractAndWait(sponsor, () =>
+					sponsor.writeContract({
+						abi: openOracleArtifact.abi,
+						address: openOracle,
+						functionName: 'dispute',
+						args: [reportId, 1_000n, 1_000n, client.account.address, false, false, { ...reported, settlerReward: settlerRewardAttoEth }, preimageHelper, timing],
+					}),
+				)
+				const attributedReceipt = await client.getTransactionReceipt({ hash: attributedHash })
+				const attributedBlock = await client.getBlock({ blockNumber: attributedReceipt.blockNumber })
+				const oracleGame = { ...initial, currentAmount1: 1_000n, currentAmount2: 1_000n, currentReporter: client.account.address, settlerRewardAttoEth, reportTimestamp: Number(attributedBlock.number), lastReportOppoTime: Number(attributedBlock.timestamp) }
+				expect(await tokenBalance(token1, client.account.address)).toBe(20_000n)
+				expect(await tokenBalance(token2, client.account.address)).toBe(20_000n)
+				const before1 = await tokenBalance(token1, openOracle)
+				const before2 = await tokenBalance(token2, openOracle)
+				const [contribution1, contribution2] = await client.readContract({ abi: executorArtifact.abi, address: executor, functionName: 'contributions', args: [oracleGame, 1_200n, newAmount2] })
+				const parent = await parentBlock()
+				if (hedged) {
+					await writeContractAndWait(client, () =>
+						client.writeContract({
+							abi: executorArtifact.abi,
+							address: executor,
+							functionName: 'hedgeAndDispute',
+							args: [{ openOracle, router, venue: 0, poolFee: 3_000, newAmount1: 1_200n, newAmount2, hedgeWethLimitAttoEth: newAmount2 === 900n ? 900n : 1_100n, swapDeadline: parent.timestamp + 100n, expectedParentBlockHash: parent.hash }, oracleGame, preimageHelper, { ...timing, blockNumber: parent.number }],
+						}),
+					)
+				} else {
+					await writeContractAndWait(client, () =>
+						client.writeContract({
+							abi: executorArtifact.abi,
+							address: executor,
+							functionName: 'dispute',
+							args: [openOracle, 1_200n, newAmount2, oracleGame, preimageHelper, timing],
+						}),
+					)
+				}
+				const routedToken1 = newAmount2 === 900n ? 1_000n : -1_030n
+				const hedge1 = hedged ? routedToken1 : 0n
+				const hedge2 = -hedge1
+				expect(await tokenBalance(token1, client.account.address)).toBe(20_000n - contribution1 + hedge1)
+				expect(await tokenBalance(token2, client.account.address)).toBe(20_000n - contribution2 + hedge2)
+				expect(await tokenBalance(token1, openOracle)).toBe(before1 + contribution1)
+				expect(await tokenBalance(token2, openOracle)).toBe(before2 + contribution2)
+				for (const token of [token1, token2]) {
+					expect(await tokenBalance(token, executor)).toBe(77n)
+					expect(await tokenAllowance(token, executor, openOracle)).toBe(0n)
+					expect(await tokenAllowance(token, executor, router)).toBe(0n)
+				}
+				// The old report credit belongs to the wallet, even when it is also the new reporter.
+				expect(await openOracleHolding(newAmount2 === 900n ? token1 : token2)).toBe(2_011n)
+				const corrected = await client.readContract({ abi: openOracleArtifact.abi, address: openOracle, functionName: 'storedGame', args: [reportId] })
+				expect(corrected[2]).toBe(client.account.address)
+				expect(corrected[0]).toBe(1_200n)
+				expect(corrected[1]).toBe(newAmount2)
+			})
+		}
+	}
+
 	test('preserves an unsolicited balance that has no withdrawal path', async () => {
 		const [token1, token2] = await deployTokenPair()
 		await mintToken(token1, client.account.address, 10_100n)

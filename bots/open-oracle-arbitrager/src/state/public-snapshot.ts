@@ -17,6 +17,8 @@ function publicOperationEntry(entry: OperationEntry): PublicOperationEntry {
 		reportId: entry.reportId,
 		timestamp: entry.timestamp,
 	}
+	// This is an informational security warning, not a failed operation. Publish only its fixed safe explanation.
+	if (entry.category === 'decision' && entry.level === 'warning' && entry.message === 'Wallet attributed to an untracked report') return { ...publicEntry, reason: 'Reporter attribution is permissionless; correction remains enabled' }
 	if (entry.level !== 'info') {
 		publicEntry.details = entry.details === undefined ? undefined : publicOperatorFailure(entry.details)
 		publicEntry.reason = entry.reason === undefined ? undefined : publicOperatorFailure(entry.reason)

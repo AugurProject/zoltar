@@ -142,7 +142,7 @@ Before each dispute, the bot:
 
 The executor atomically swaps the old report inventory through the authenticated router, pulls the calculated contribution, verifies exact balance deltas into itself and OpenOracle, calls `dispute` with the wallet as the recorded disputer, clears its router and OpenOracle allowances, refunds unused WETH, and requires its ending token balances to equal their starting balances. Fee-on-transfer and other non-exact balance changes therefore revert the whole execution. A later rebase is not detectable by the executor and can invalidate OpenOracle's nominal collateral accounting; only reviewed, non-rebasing exact-transfer tokens should be allowlisted.
 
-Reports already owned by the execution account are skipped because OpenOracle self-disputes use different accounting. At most one dispute is executed per poll so a second transaction cannot rely on the pre-transaction balance snapshot.
+OpenOracle lets another caller name the execution wallet as reporter without its consent. Wallet attribution alone therefore never disables correction: an untracked wallet-attributed report is logged and evaluated normally. The executor remains the OpenOracle caller, so these corrections use ordinary dispute contributions and replacement credits, even though the wallet remains the named disputer. Reports with an existing nonterminal position for the same wallet in the active journal are skipped until that position is recovered, preventing duplicate exposure and withdrawal accounting. At most one dispute is executed per poll so a second transaction cannot rely on the pre-transaction balance snapshot.
 
 ## Required ETH, WETH, and tokens
 

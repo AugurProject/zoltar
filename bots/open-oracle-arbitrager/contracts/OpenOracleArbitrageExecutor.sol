@@ -13,7 +13,8 @@ import {
 import { OpenOracleV4Hedge } from './OpenOracleV4Hedge.sol';
 
 /// @notice Funds one OpenOracle dispute atomically and rejects non-exact ERC-20 transfers.
-/// @dev The caller remains the OpenOracle disputer. A successful dispute retains no operation-pulled token balance or OpenOracle allowance.
+/// @dev OpenOracle sees this executor as caller and the wallet as disputer, so wallet-attributed reports use ordinary accounting.
+///      The caller remains the OpenOracle disputer. A successful dispute retains no operation-pulled token balance or OpenOracle allowance.
 contract OpenOracleArbitrageExecutor is OpenOracleV4Hedge {
 	using SafeERC20Ops for IERC20;
 
@@ -110,7 +111,6 @@ contract OpenOracleArbitrageExecutor is OpenOracleV4Hedge {
 			'OpenOracle arbitrage executor requires ERC20 tokens'
 		);
 		require(game.token1 != game.token2, 'OpenOracle arbitrage executor tokens must differ');
-		require(msg.sender != game.currentReporter, 'OpenOracle arbitrage executor does not support self-disputes');
 		entered = true;
 
 		(uint256 contribution1, uint256 contribution2) = _contributions(game, newAmount1, newAmount2);
@@ -177,7 +177,6 @@ contract OpenOracleArbitrageExecutor is OpenOracleV4Hedge {
 			'OpenOracle arbitrage executor requires ERC20 tokens'
 		);
 		require(game.token1 != game.token2, 'OpenOracle arbitrage executor tokens must differ');
-		require(msg.sender != game.currentReporter, 'OpenOracle arbitrage executor does not support self-disputes');
 		require(block.timestamp <= request.swapDeadline, 'OpenOracle arbitrage hedge deadline expired');
 		entered = true;
 
