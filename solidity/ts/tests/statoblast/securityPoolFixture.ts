@@ -7,7 +7,7 @@ import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
 	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openAdmissionArtifact,
+	statoblast_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonAdmissionArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
@@ -58,7 +58,7 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 			owner: owner().account.address,
 			factory: infrastructure.securityPoolFactory,
 			origin,
-			maximumQuestionHorizonSeconds,
+
 			questionAdmissionPolicy: policy,
 			economics: configuration,
 		})
@@ -119,7 +119,7 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 	beforeAll(async () => {
 		await wrapWeth(owner(), 10_000n * unit)
 		await wrapWeth(other(), 10_000n * unit)
-		questionAdmissionPolicy = await deployContract(owner(), encodeDeployData({ abi: openAdmissionArtifact.abi, bytecode: `0x${openAdmissionArtifact.evm.bytecode.object}` }))
+		questionAdmissionPolicy = await deployContract(owner(), encodeDeployData({ abi: horizonAdmissionArtifact.abi, bytecode: `0x${horizonAdmissionArtifact.evm.bytecode.object}`, args: [getInfraContractAddresses().zoltarQuestionData, maximumQuestionHorizonSeconds] }))
 		securityPool = await deploySecurityPool()
 		capitalLedger = await capitalFor()
 		await register(base.questionId)

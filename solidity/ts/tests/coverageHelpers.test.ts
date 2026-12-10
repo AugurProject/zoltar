@@ -265,7 +265,7 @@ describe('Solidity bytecode coverage helpers', () => {
 	test('security pool factory constructor, range, and child authorization guards expose exact reasons', async () => {
 		const factoryArtifact = statoblast_factories_SecurityPoolFactory_SecurityPoolFactory
 		// The module implementations may be deployed after the factory, so the constructor does not check them.
-		const securityPoolModules = Array.from({ length: 11 }, () => zeroAddress)
+		const securityPoolModules = Array.from({ length: 10 }, () => zeroAddress)
 		await assert.rejects(
 			client.sendTransaction({
 				data: encodeDeployData({
@@ -1238,7 +1238,7 @@ describe('Solidity bytecode coverage helpers', () => {
 			encodeDeployData({
 				abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi,
 				bytecode: `0x${statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.evm.bytecode.object}`,
-				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, Array.from({ length: 11 }, () => zeroAddress)],
+				args: [zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, zeroAddress, sharedPriceFeedImplementation, Array.from({ length: 10 }, () => zeroAddress)],
 			}),
 		)
 		const validationLine = await findLineNumberByExactSource('solidity/contracts/statoblast/SecurityPool.sol', "require(address(admission).code.length != 0, 'Admission policy has no code');")
@@ -1250,7 +1250,7 @@ describe('Solidity bytecode coverage helpers', () => {
 					data: encodeFunctionData({
 						abi: statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi,
 						functionName: 'deploySecurityPool',
-						args: [`0x${'00'.repeat(13 * 32)}`],
+						args: [`0x${'00'.repeat(12 * 32)}`],
 					}),
 					gas: 16_000_000n,
 				}),

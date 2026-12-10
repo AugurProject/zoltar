@@ -36,9 +36,10 @@ export const mintReview = ({ amount, purchaseFee, feeCap, minimum }: { amount: s
 
 export const estimatedPurchaseFee = 'Purchase fee'
 export const admissionMode = 'Which questions can be registered'
-export const admissionOpen = 'Any question'
+export const admissionHorizon = 'Time window'
+export const admissionCustom = 'Custom question rules'
 export const admissionFixed = 'Fixed question list'
-export const admissionOpenHint = 'Anyone can register an eligible question.'
+export const admissionHorizonHint = 'Anyone can register an eligible question.'
 export const admissionFixedHint = 'The approved list is permanent after deployment.'
 export const fixedQuestionIds = 'Approved question IDs'
 export const fixedQuestionIdsHint = 'Separate decimal or hexadecimal IDs with commas or spaces.'
@@ -48,16 +49,12 @@ export const deployAdmissionFirst = 'Deploy the selected question rules first'
 export const admissionDeployed = 'Question rules deployed'
 export const poolAlreadyDeployed = 'Security pool deployed'
 export const admissionAddressMissing = 'Question rules deployment address unavailable.'
-export const openQuestionRulesReview = 'Deploy open question rules. Anyone may add an eligible question.'
+export const horizonQuestionRulesReview = (seconds: bigint) => `Deploy question rules allowing new questions closing within ${seconds / 86400n} days. Registered questions remain allowed after closing.`
 export const fixedQuestionRulesReview = (universeId: bigint, questionIds: readonly bigint[]) => `Deploy a fixed question list for universe ${universeId}. Only these question IDs may be backed: ${questionIds.map(id => `0x${id.toString(16)}`).join(', ')}. Nobody can change the list.`
 export const fixedQuestionLimit = (maximum: number) => `A fixed question list can hold up to ${maximum} approved questions.`
 export const questionRulesDisallowRegistration = 'This question is not allowed by the security pool’s rules.'
 export const questionMissingForRegistration = 'This question does not exist.'
 export const questionEndedForRegistration = 'This question has ended.'
-export const formatQuestionHorizonReason = (seconds: bigint) => {
-	const horizon = seconds % 86_400n === 0n ? `${seconds / 86_400n}-day` : `${seconds}-second`
-	return `This question ends after the security pool’s ${horizon} question horizon.`
-}
 export const questionOutcomeRegistrationRequired = 'Only questions with Yes and No outcomes can be registered.'
 export const registrationForkThresholdTooLow = 'This universe’s fork threshold is too low to register questions.'
 export const formatRegisterQuestionReview = (questionId: string) => `Add question ${questionId} to this security pool.`

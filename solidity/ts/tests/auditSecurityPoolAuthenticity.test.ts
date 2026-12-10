@@ -20,14 +20,14 @@ import { createWriteClient } from '../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getTestSecurityPoolModules } from '../testSupport/simulator/utils/contracts/deployTestSecurityPool'
 import { getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
-import { maximumQuestionHorizonSeconds, securityPoolEconomics, unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { securityPoolEconomics, unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 // Audit regression: registering with the factory used to prove nothing. Any contract could open a pool namespace and
 // obtain canonical pools, and a security pool creator chose the modules that hold provider REP and trader collateral.
 // The factory now deploys every security pool itself as a clone of the implementation its constructor created with
 // pinned module implementations, and initializes it in the same transaction.
 const securityPoolConfigurationInputs = parseAbiParameters(
-	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
+	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
 const weth: Address = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'
 
@@ -47,7 +47,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 	const infrastructure = () => getInfraContractAddresses()
 	const factory = () => ({ abi: factoryArtifact.abi, address: infrastructure().securityPoolFactory })
 	const origin = () => ({ collateralToken: weth, minimumReportCollateral: 10n ** 16n, universeId: fixture.base.genesisUniverse, securityMultiplierBps: fixture.base.statoblastSecurityMultiplierBps, reportPriorityFeeAttoEthPerGas: 10_000_000_000n })
-	const configuration = () => encodeAbiParameters(securityPoolConfigurationInputs, [origin(), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, securityPoolEconomics])
+	const configuration = () => encodeAbiParameters(securityPoolConfigurationInputs, [origin(), fixture.questionAdmissionPolicy, securityPoolEconomics])
 	/** The pre-fix route: the creator deploys the security pool implementation and a clone of it, and so chooses its module implementations. */
 	const deployOutsideFactory = async (modules = getTestSecurityPoolModules()) => {
 		const implementation = await deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: `0x${securityPoolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), modules] }))
@@ -102,7 +102,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		for (const address of [outsider, withChosenModule, stranger.account.address]) expect(await fixture.owner().readContract({ ...factory(), functionName: 'sharedPriceFeeds', args: [address, base.genesisUniverse] })).toBe(zeroAddress)
 	})
 
-	test('the factory clones only its own implementation with a configuration of exactly the 13 bound words', async () => {
+	test('the factory clones only its own implementation with a configuration of exactly the 12 bound words', async () => {
 		const owner = fixture.owner()
 		const deploy = (encodedConfiguration: Hex) => owner.writeContract({ ...factory(), functionName: 'deploySecurityPool', args: [encodedConfiguration], gas: 16_777_216n })
 		// The factory's constructor creates the question ledger implementation and then the security pool implementation.

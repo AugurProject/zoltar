@@ -20,12 +20,12 @@ import { createCompleteSet, redeemCompleteSet } from '../../testSupport/simulato
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
-import { maximumQuestionHorizonSeconds, securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
+import { securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { settlementOf } from '../../testSupport/securityPoolModules'
 
 // The creator-chosen configuration every security pool clone binds.
 const securityPoolConfigurationInputs = parseAbiParameters(
-	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
+	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
 
 describe('Statoblast: central security pool and native question integration', () => {
@@ -47,7 +47,7 @@ describe('Statoblast: central security pool and native question integration', ()
 		})
 		const factory = { abi: factoryArtifact.abi, address: infrastructure.securityPoolFactory }
 		const configurationOf = (configuration = securityPoolEconomics, reportPriorityFeeAttoEthPerGas = 10_000_000_000n, securityMultiplierBps = fixture.base.statoblastSecurityMultiplierBps) =>
-			encodeAbiParameters(securityPoolConfigurationInputs, [origin(reportPriorityFeeAttoEthPerGas, securityMultiplierBps), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, configuration])
+			encodeAbiParameters(securityPoolConfigurationInputs, [origin(reportPriorityFeeAttoEthPerGas, securityMultiplierBps), fixture.questionAdmissionPolicy, configuration])
 		// The factory call is encoded here, without the SDK's validation, so the pool's own `initialize` checks are the ones exercised.
 		const deploy = (configuration = securityPoolEconomics, reportPriorityFeeAttoEthPerGas = 10_000_000_000n, securityMultiplierBps = fixture.base.statoblastSecurityMultiplierBps) =>
 			writeContractAndWait(fixture.owner(), () =>

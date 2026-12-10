@@ -66,7 +66,7 @@ export const poolAddressOrLink = 'Address or link'
 export const missingPoolContract = 'No contract exists at this address.'
 
 export const reportingOpen = 'Reporting open'
-export const poolPolicy = { open: ' · Open questions', fixed: ' · Fixed question list', custom: ' · Custom question rules' }
+export const poolPolicy = { horizon: ' · Time window', fixed: ' · Fixed question list', custom: ' · Custom question rules' }
 export const formatPurchaseFee = (days: string) => ` · ${days}-day purchase fee`
 export const minimumPurchaseFeeLead = ' (min '
 export const minimumPurchaseFeeTail = ')'

@@ -16,20 +16,20 @@ const economics: SecurityPoolEconomicsConfig = {
 }
 // The creator-chosen configuration every security pool clone binds.
 const configurationInputs = parseAbiParameters(
-	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
+	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
 const factoryAbi = parseAbi(['function deploySecurityPool(bytes configuration) returns (address securityPool)'])
 const topic = (value: Address) => encodeAbiParameters(parseAbiParameters('address'), [value])
-const base = { owner, factory, origin, questionAdmissionPolicy, maximumQuestionHorizonSeconds: 31_536_000n, economics }
+const base = { owner, factory, origin, questionAdmissionPolicy, economics }
 
 describe('shared capital security pool deployment', () => {
 	test('asks the canonical factory to clone its pinned implementation with only the creator configuration', () => {
 		const request = buildSecurityPoolDeploymentRequest(base)
 		expect(request).toMatchObject({ account: owner, to: factory, value: 0n })
-		const configuration = encodeAbiParameters(configurationInputs, [origin, base.maximumQuestionHorizonSeconds, questionAdmissionPolicy, economics])
-		// The factory accepts exactly thirteen words: no deployer or factory address is the creator's to choose.
-		expect(configuration.length).toBe(2 + 13 * 64)
-		expect(SECURITY_POOL_BINDING_WORDS).toBe(13)
+		const configuration = encodeAbiParameters(configurationInputs, [origin, questionAdmissionPolicy, economics])
+		// The factory accepts exactly twelve words: no deployer or factory address is the creator's to choose.
+		expect(configuration.length).toBe(2 + 12 * 64)
+		expect(SECURITY_POOL_BINDING_WORDS).toBe(12)
 		// A pool clone binds exactly that configuration; verifiers read it back with the same layout.
 		const runtime = boundCloneRuntimeCode(factory, configuration)
 		expect(securityPoolCloneConfiguration(runtime)).toBe(configuration)
@@ -60,7 +60,6 @@ describe('shared capital security pool deployment', () => {
 		for (const minimumOutcomeRate of [10n ** 15n, 10n ** 18n]) expect(() => validateSecurityPoolEconomics({ ...economics, minimumOutcomeRate })).not.toThrow()
 		expect(() => validateSecurityPoolEconomics({ ...economics, purchaseFeePeriod: 2n ** 48n })).toThrow('Purchase fee period is out of range.')
 		expect(() => validateSecurityPoolEconomics({ ...economics, resolutionFeePeriod: 2n ** 48n })).toThrow('Resolution fee period is out of range.')
-		expect(() => buildSecurityPoolDeploymentRequest({ ...base, maximumQuestionHorizonSeconds: 0n })).toThrow('positive')
 	})
 
 	test('validates explicit universe, security multiplier and oracle priority fee without a seed pool', () => {

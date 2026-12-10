@@ -65,13 +65,13 @@ function DeploymentFields({ actions, step }: DeployStepProps) {
 						value={actions.admissionMode}
 						onChange={actions.setAdmissionMode}
 						options={[
-							{ value: 'open', label: copy.admissionOpen, disabled },
+							{ value: 'horizon', label: copy.admissionHorizon, disabled },
 							{ value: 'fixed', label: copy.admissionFixed, disabled },
 						]}
 					/>
 					{fixed && <SecurityPoolInput label={copy.fixedQuestionIds} hint={validIds ?? copy.fixedQuestionIdsHint} error={actions.fixedQuestions.trim() === '' ? undefined : actions.fixedQuestionError} value={actions.fixedQuestions} onChange={actions.setFixedQuestions} disabled={disabled} />}
-					<UserMessage tone={fixed ? 'warning' : 'neutral'} detail={fixed ? copy.admissionFixedHint : copy.admissionOpenHint} />
-					<SecurityPoolInput label={copy.horizon} hint={copy.horizonHint} value={actions.horizonDays} onChange={actions.setHorizonDays} disabled={disabled} numeric />
+					<UserMessage tone={fixed ? 'warning' : 'neutral'} detail={fixed ? copy.admissionFixedHint : copy.admissionHorizonHint} />
+					{!fixed && <SecurityPoolInput label={copy.horizon} hint={copy.horizonHint} value={actions.horizonDays} onChange={actions.setHorizonDays} disabled={disabled} numeric />}
 				</fieldset>
 			)}
 			{step === 2 && (
@@ -140,7 +140,7 @@ function DeploymentTransaction({ label, index, done, current, detail, children }
 }
 
 function deploymentQuestionsLabel({ admissionMode, fixedQuestionCount }: SecurityPoolActions) {
-	if (admissionMode === 'open') return copy.admissionOpen
+	if (admissionMode === 'horizon') return copy.admissionHorizon
 	return fixedQuestionCount === undefined ? copy.admissionFixed : pageCopy.deployQuestionListCount(fixedQuestionCount)
 }
 

@@ -65,7 +65,7 @@ export function capitalSnapshot(overrides: Partial<SecurityPoolAccountSnapshot> 
 			resolutionFeePeriod: 7n * 86_400n,
 		},
 		questionAdmissionPolicy: token,
-		admission: { address: token, mode: 'open' },
+		admission: { address: token, mode: 'horizon' },
 		questions: [1n, 2n],
 		questionCount: 2n,
 		questionStart: 0n,
