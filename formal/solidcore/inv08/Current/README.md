@@ -273,9 +273,34 @@ nonpayable rejection and nonzero ABI padding. Four repeated-call fixtures use
 state and cumulative 21 units. All 95 earlier fixtures and recursive axiom audits
 remain required, for 117 fixtures in total.
 
-Funding, initialization and the reachable physical-storage correspondence remain
-open. These conditional generated refinements do not yet establish the full
+Funding and the reachable physical-storage correspondence remain open. These conditional generated refinements do not yet establish the full
 INV-08 frequency claim; coverage remains 50/74.
+
+## Current public initializer
+
+`prove_inv32.py --with-stream-initialize` checks the complete current generated
+`initialize(uint48,uint48)` selector `3214721827`, its internal call and exact
+packed storage effects. The body/selector bound is `fuel+65`; the internal-call
+bound is `fuel+66`. The theorem requires the actual purchase-duration freshness
+check, two positive uint48 periods, a fitting clock and clone authority. It does
+not require other schedule fields or unused header bits to be zero. Both fixed
+array accesses are resolved through the generated named lvalue paths. The two
+duration writes preserve neighboring packed fields, and the checked clock write
+preserves its unused high bits. A storage certificate derives both resulting
+durations and the shared clock, so a successful initialization is no longer fresh.
+
+Thirteen actual selector fixtures cover positive and maximal periods, maximal
+uint48 time, exact timestamp overflow, zero periods, repeat initialization,
+wrong callers, malformed clones, nonpayable rejection and preservation of
+neighboring packed data with nonzero clone authority padding. A noncanonical
+raw uint48 argument produces exact checked-narrowing panic 17 through both the
+selector and name adapters. These raw-value fixtures do not claim calldata ABI
+decoder behavior. The entrypoint retains all 117 earlier fixtures and recursive
+axiom audits, for 131 fixtures in total.
+
+Funding and the reachable physical-storage correspondence remain open. The
+initializer refinement does not establish the full INV-08 frequency claim;
+coverage remains 50/74.
 
 ## Replay
 
