@@ -25,7 +25,7 @@ const missingForkContinuationGetterMessage = 'The contract function "forkContinu
 function createActiveReportingClient(getDeposits: (outcomeIndex: number, startIndex: bigint) => unknown, continuation?: { resumedAt: bigint; fixedOutcome: number }) {
 	const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 	return testDouble<Parameters<typeof loadReportingDetails>[0]>({
-		getBlock: async () => createBlockWithTimestamp(88n),
+		getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
 		getBlockNumber: async () => 88n,
 		getCode: async () => '0x1234' as Hex,
 		multicall: createMulticallStub(async request => {
@@ -97,7 +97,7 @@ describe('reporting protocol client', () => {
 	test('blocks the first report when a child inherits its fixed outcome before finalization', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
 			getBlockNumber: async () => 88n,
 			multicall: createMulticallStub(async request => {
 				if (getContractFunctionName(request.contracts[0]) === 'questionId') return [1n, zeroAddress, 20n, 3n, zoltarAddress, 5n, 0n, 3n, alternateQuestionLedgerAddress]
@@ -139,6 +139,28 @@ describe('reporting protocol client', () => {
 		const snapshotReads = ['startTime', 'finalAfter', 'getEscalationGameEndDate', 'startBondAttoRep', 'totalCostAttoRep', 'getOutcomeState', 'forkContinuation']
 		for (const name of snapshotReads) expect(gameReads.filter(([read]) => read === name).length).toBeGreaterThan(0)
 		expect(gameReads.filter(([read]) => snapshotReads.includes(read)).every(([, blockNumber]) => blockNumber === 77n)).toBe(true)
+	})
+
+	test('reads the ledger and game at the same block when the first report lands', async () => {
+		const blockNumber = 77n
+		const base = createActiveReportingClient(() => [])
+		let head = blockNumber - 1n
+		const client = {
+			...base,
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: ++head }),
+			multicall: createMulticallStub(async request => {
+				if (getContractFunctionName(request.contracts[0]) === 'questionId') {
+					const game = (request.blockNumber ?? head) >= blockNumber ? escalationGameAddress : zeroAddress
+					return [1n, game, 20n, 3n, zoltarAddress, 5n, 0n, 3n, zeroAddress]
+				}
+				return base.multicall(request)
+			}),
+			getCode: async (request: Parameters<typeof base.getCode>[0]) => {
+				expect(request.blockNumber).toBe(blockNumber)
+				return '0x1234' as const
+			},
+		}
+		expect(await loadReportingDetails(client, questionLedgerAddress, undefined)).toMatchObject({ status: 'active', escalationGameAddress })
 	})
 
 	test('requires child settlement when a fork lands exactly at the game end', async () => {
@@ -611,7 +633,7 @@ describe('reporting protocol client', () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const forkDataReads: unknown[] = []
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(blockTimestamp),
+			getBlock: async () => ({ ...createBlockWithTimestamp(blockTimestamp), number: 88n }),
 			getBlockNumber: async () => 1n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
@@ -655,7 +677,7 @@ describe('reporting protocol client', () => {
 		const viewerAddress = getAddress('0x00000000000000000000000000000000000000ee')
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
 			getBlockNumber: async () => 88n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
@@ -663,6 +685,7 @@ describe('reporting protocol client', () => {
 				const functionName = getContractFunctionName(firstContract)
 				if (functionName === 'questionId') return [1n, escalationGameAddress, 20n, 3n, zoltarAddress, 5n, 0n, 3n, zeroAddress]
 				if (functionName === 'questions') return [questionTuple, 10n]
+				if (functionName === 'getLocalUnresolvedPrincipalByVaultAndOutcome') return [0n]
 				if (functionName === 'startBondAttoRep') return [7n, 50n, 12n, 22n, 11n, [1n, 14n, 3n], 99n, 3n, 120n, false]
 				throw new Error(`Unexpected multicall contract: ${functionName}`)
 			}),
@@ -718,7 +741,7 @@ describe('reporting protocol client', () => {
 	test('loadReportingDetails keeps pool-level finality and previews the live reduced bond when no game exists', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
 			getBlockNumber: async () => 88n,
 			getCode: async () => '0x' as Hex,
 			multicall: createMulticallStub(async request => {
@@ -761,7 +784,7 @@ describe('reporting protocol client', () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		let forkContinuationRead = false
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
 			getBlockNumber: async () => 88n,
 			getCode: async () => '0x' as Hex,
 			multicall: createMulticallStub(async request => {
@@ -791,7 +814,7 @@ describe('reporting protocol client', () => {
 	test('loadReportingDetails requires the forkContinuation getter for deployed escalation games', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
 			getBlockNumber: async () => 88n,
 			getCode: async () => '0x1234' as Hex,
 			multicall: createMulticallStub(async request => {
@@ -815,7 +838,7 @@ describe('reporting protocol client', () => {
 	test('loadReportingDetails keeps a known child outcome locked until the pool becomes operational', async () => {
 		const questionTuple = ['Question', 'Description', 1n, 2n, 2n, 0n, 100n, ''] as const
 		const client = testDouble<Parameters<typeof loadReportingDetails>[0]>({
-			getBlock: async () => createBlockWithTimestamp(88n),
+			getBlock: async () => ({ ...createBlockWithTimestamp(88n), number: 88n }),
 			getBlockNumber: async () => 88n,
 			getCode: async () => '0x' as Hex,
 			multicall: createMulticallStub(async request => {

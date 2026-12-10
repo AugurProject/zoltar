@@ -54,7 +54,7 @@ function getDeploymentStepAddress(id: 'zoltar' | 'zoltarQuestionData') {
 	return step.address
 }
 
-async function loadOutcomeLabels(client: ReadClient, questionId: bigint) {
+async function loadOutcomeLabels(client: ReadClient, questionId: bigint, blockNumber?: bigint) {
 	let currentIndex = 0n
 	const outcomeLabels: string[] = []
 
@@ -64,6 +64,7 @@ async function loadOutcomeLabels(client: ReadClient, questionId: bigint) {
 			functionName: 'getOutcomeLabels',
 			address: getDeploymentStepAddress('zoltarQuestionData'),
 			args: [questionId, currentIndex, CONTRACT_PAGE_SIZE],
+			...(blockNumber === undefined ? {} : { blockNumber }),
 		})
 		if (!isStringArray(page)) throw new Error('Unexpected outcome labels response')
 		outcomeLabels.push(...page)
@@ -114,26 +115,30 @@ async function loadQuestionIdsPage(client: ReadClient, startIndex: bigint, count
 	return page
 }
 
-export async function loadMarketDetails(client: ReadClient, questionId: bigint): Promise<MarketDetails> {
-	const [question, createdAt] = await readRequiredMulticall(client, [
-		{
-			abi: ZoltarQuestionData_ZoltarQuestionData.abi,
-			functionName: 'questions',
-			address: getDeploymentStepAddress('zoltarQuestionData'),
-			args: [questionId],
-		},
-		{
-			abi: ZoltarQuestionData_ZoltarQuestionData.abi,
-			functionName: 'questionCreatedTimestamp',
-			address: getDeploymentStepAddress('zoltarQuestionData'),
-			args: [questionId],
-		},
-	])
+export async function loadMarketDetails(client: ReadClient, questionId: bigint, blockNumber?: bigint): Promise<MarketDetails> {
+	const [question, createdAt] = await readRequiredMulticall(
+		client,
+		[
+			{
+				abi: ZoltarQuestionData_ZoltarQuestionData.abi,
+				functionName: 'questions',
+				address: getDeploymentStepAddress('zoltarQuestionData'),
+				args: [questionId],
+			},
+			{
+				abi: ZoltarQuestionData_ZoltarQuestionData.abi,
+				functionName: 'questionCreatedTimestamp',
+				address: getDeploymentStepAddress('zoltarQuestionData'),
+				args: [questionId],
+			},
+		],
+		blockNumber,
+	)
 	const questionData: QuestionTuple = question
 	const [title, description, startTime, endTime, numTicks, displayValueMin, displayValueMax, answerUnit] = questionData
 
 	const exists = createdAt > 0n || title !== '' || description !== '' || startTime !== 0n || endTime !== 0n || numTicks !== 0n
-	const outcomeLabels = exists ? await loadOutcomeLabels(client, questionId) : []
+	const outcomeLabels = exists ? await loadOutcomeLabels(client, questionId, blockNumber) : []
 
 	return {
 		answerUnit,

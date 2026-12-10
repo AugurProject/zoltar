@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { getAddress, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getGenesisReputationTokenAddress } from '@zoltar/ui-zoltar-shared/protocol/activeProtocolAddresses.js'
-import { bigintToAddress, getMarketType, getMinBigintValue, getProtocolPageOffset, hasTimestamp, hasTimestampAndNumber, isBigintTriple, isStringArray, requireUniverseTupleArray } from '@zoltar/ui-zoltar-shared/protocol/helpers.js'
+import { bigintToAddress, getMarketType, getMinBigintValue, getProtocolPageOffset, hasTimestampAndNumber, isBigintTriple, isStringArray, requireUniverseTupleArray } from '@zoltar/ui-zoltar-shared/protocol/helpers.js'
 import { formatQuestionIdHex } from '@zoltar/ui-core-shared/lib/questionId.js'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 
@@ -43,10 +43,9 @@ describe('contracts helpers', () => {
 	})
 
 	test('timestamp predicates validate required keys', () => {
-		expect(hasTimestamp({ timestamp: 123n })).toBe(true)
-		expect(hasTimestamp({ timestamp: 1 })).toBe(false)
 		expect(hasTimestampAndNumber({ timestamp: 1n, number: 2n })).toBe(true)
 		expect(hasTimestampAndNumber({ timestamp: 1n })).toBe(false)
+		expect(hasTimestampAndNumber({ timestamp: 1, number: 2n })).toBe(false)
 	})
 
 	test('tuple validators require exact tuple structure and throw with unexpected responses', () => {

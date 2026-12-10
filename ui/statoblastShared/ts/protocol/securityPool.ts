@@ -139,8 +139,8 @@ export async function verifyCapitalLedgerClone(client: ReadClient, securityPool:
  * sets it up completely in the same transaction, and records it.
  * Runtime code alone proves nothing about the constructor arguments, so this record is what authenticates the modules.
  */
-async function requireCanonicalSecurityPool(client: Pick<ReadClient, 'readContract'>, securityPool: Address, blockNumber?: bigint, readUnverifiedCode?: ReadClient['getCode']) {
-	const recorded = await client.readContract({ address: getInfraContractAddresses().securityPoolFactory, abi: linksAbi, functionName: 'isSecurityPool', args: [securityPool], ...(blockNumber === undefined ? {} : { blockNumber }) })
+export async function requireCanonicalSecurityPool(client: Pick<ReadClient, 'readContract'>, securityPool: Address, blockNumber: bigint, readUnverifiedCode?: ReadClient['getCode']) {
+	const recorded = await client.readContract({ address: getInfraContractAddresses().securityPoolFactory, abi: linksAbi, functionName: 'isSecurityPool', args: [securityPool], blockNumber })
 	if (recorded === true) return
 	if (readUnverifiedCode === undefined) throw new Error(poolErrors.poolUnverified)
 	const code = await readUnverifiedCode({ address: securityPool, blockNumber })

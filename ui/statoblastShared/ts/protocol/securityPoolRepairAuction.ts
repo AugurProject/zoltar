@@ -7,7 +7,7 @@ import { decodeStoredValue, isStoredRecord } from '@zoltar/ui-core-shared/lib/st
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { statoblastDisplayCache } from './statoblastPageCache.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'
-import { securityPoolReadClient, verifyCapitalLedgerClone, verifyCapitalModuleClone, verifyFeeStreamsClone, verifySecurityPoolClone } from './securityPool.js'
+import { requireCanonicalSecurityPool, securityPoolReadClient, verifyCapitalLedgerClone, verifyCapitalModuleClone, verifyFeeStreamsClone, verifySecurityPoolClone } from './securityPool.js'
 import { requireAddressValue } from './decoders.js'
 
 const custodyAbi = parseAbi([
@@ -24,7 +24,15 @@ const custodyAbi = parseAbi([
 
 /** Authenticate compiler runtime and canonical bindings before presenting any funding action. */
 export async function loadSecurityPoolBranchAuction(client: ReadClient, securityPool: Address, bidder: Address, universeId: bigint, bidStart = 0n) {
-	const auctionClient = { ...securityPoolReadClient(client), getBalance: (parameters: { address: Address; blockNumber: bigint }) => client.getBalance(parameters) }
+	const reader = securityPoolReadClient(client)
+	const anchor = await client.getBlock()
+	if (anchor.number === undefined || anchor.hash === undefined) throw new Error(auctionErrors.auctionChanged)
+	await requireCanonicalSecurityPool(client, securityPool, anchor.number)
+	const auctionClient = {
+		...reader,
+		getBlock: async (parameters?: { blockNumber?: bigint }) => (parameters?.blockNumber === undefined ? anchor : await reader.getBlock(parameters)),
+		getBalance: (parameters: { address: Address; blockNumber: bigint }) => client.getBalance(parameters),
+	}
 	const snapshot = await loadSecurityPoolAuctionSnapshot({ client: auctionClient, securityPool, bidder, universeId, bidStart })
 	const infrastructure = getInfraContractAddresses()
 	if (getAddress(snapshot.factory) !== getAddress(infrastructure.securityPoolFactory) || getAddress(snapshot.zoltar) !== getAddress(infrastructure.zoltar)) throw new Error(auctionErrors.auctionNotVerified)
