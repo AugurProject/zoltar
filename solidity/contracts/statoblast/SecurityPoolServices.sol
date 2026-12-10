@@ -52,9 +52,10 @@ contract SecurityPoolServices {
 	/// @dev Quotes use the current central checkpoint. The transaction checkpoints
 	/// again before enforcing the caller's total raw-collateral budget.
 	function purchaseQuote(uint248 universeId, uint256 questionId, uint256 cash) public view returns (uint256 fee) {
-		SecurityPoolSettlement engine = securityPool().settlement();
+		ISecurityPool poolRoot = securityPool();
+		SecurityPoolSettlement engine = poolRoot.settlement();
 		uint256 principal = engine.ledger().quoteMintPrincipal(engine.bookIds(universeId), questionId, cash);
-		fee = Math.max(securityPool().minimumPurchaseFeeAttoEth(), _periodFee(Math.min(cash, principal), securityPool().annualFeeBps(), securityPool().purchaseFeePeriod()));
+		fee = Math.max(poolRoot.minimumPurchaseFeeAttoEth(), _periodFee(Math.min(cash, principal), poolRoot.annualFeeBps(), poolRoot.purchaseFeePeriod()));
 	}
 	function _periodFee(uint256 principal, uint256 annualFeeBps, uint48 period) private pure returns (uint256) {
 		return
@@ -74,11 +75,12 @@ contract SecurityPoolServices {
 		return active > demand ? active - demand : 0;
 	}
 	function feeStream(IQuestionLedger pool) public view returns (uint128 rate, uint48 stop) {
-		SecurityPoolSettlement engine = securityPool().settlement();
+		ISecurityPool poolRoot = securityPool();
+		SecurityPoolSettlement engine = poolRoot.settlement();
 		uint248 universeId = pool.universeId();
 		uint256 questionId = pool.questionId();
 		if (address(pool.escalationGame()) != address(0)) return (0, 0);
-		(SecurityPoolReporterLedger.Question memory reporter, ) = securityPool().reporters().question(universeId, questionId);
+		(SecurityPoolReporterLedger.Question memory reporter, ) = poolRoot.reporters().question(universeId, questionId);
 		if (reporter.sourceGame != address(0)) return (0, 0);
 		uint48 nativeTime = engine.feeTimestamp(universeId);
 		SecurityPoolSettlementBook book = engine.ledger();
@@ -87,10 +89,11 @@ contract SecurityPoolServices {
 		if (question.finalAfter != 0) return (0, 0);
 		// Round the stream up so truncation never undercharges the underwriters.
 		// Principal stays below 2^128 and the annual fee is at most 100%, so the per-second rate fits uint128.
-		uint256 calculated = _periodFee(question.feePrincipalAttoEth, securityPool().annualFeeBps(), 1);
+		uint256 annualFeeBps = poolRoot.annualFeeBps();
+		uint256 calculated = _periodFee(question.feePrincipalAttoEth, annualFeeBps, 1);
 		// The budget keeps the question's resolution fee in reserve, so reporting can always charge it.
 		uint256 budget = book.scaledAvailableFeeBudget(bookId, questionId);
-		uint256 reserve = _periodFee(question.feePrincipalAttoEth, securityPool().annualFeeBps(), securityPool().resolutionFeePeriod());
+		uint256 reserve = _periodFee(question.feePrincipalAttoEth, annualFeeBps, poolRoot.resolutionFeePeriod());
 		// Normalization stops a zero rate and bounds the end by the budget and fee horizon.
 		return
 			book.normalizeFeeStream(uint128(calculated), type(uint48).max, nativeTime, budget > reserve ? budget - reserve : 0);

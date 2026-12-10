@@ -328,17 +328,19 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// @notice Vest a purchase fee over the purchase-fee period.
 	/// @dev Services has already transferred `cash` collateral from the buyer to this ledger.
 	function fundVestedFees(uint256 cash) external onlyServices {
-		require(!importing, 'Capital imports are not complete');
-		_checkpointAccounting();
-		feeStreams.addStream(PURCHASE_FEES, cash);
+		_fundFees(PURCHASE_FEES, cash);
 	}
 
 	/// @notice Vest a resolution fee over the resolution-fee period while settlement keeps its custody,
 	/// owed to this ledger, so reporting never depends on a collateral transfer.
 	function fundDeferredResolutionFees(uint256 cash) external onlyServices {
+		_fundFees(RESOLUTION_FEES, cash);
+	}
+
+	function _fundFees(uint8 kind, uint256 cash) private {
 		require(!importing, 'Capital imports are not complete');
 		_checkpointAccounting();
-		feeStreams.addStream(RESOLUTION_FEES, cash);
+		feeStreams.addStream(kind, cash);
 	}
 
 	function claimEarnings(address recipient) external nonReentrant {
