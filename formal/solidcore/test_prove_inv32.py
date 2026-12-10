@@ -100,7 +100,7 @@ class OptionalModels(unittest.TestCase):
                               'Inv08MainPreviewProved', 'Inv08MainPreviewCall', 'Inv08MainPreviewExecution',
                               'Inv08MainPreviewShape', 'Inv08MainPreviewStorage', 'Inv08MainPreviewOutput',
                               'Inv08MainSearchProved', 'Inv08MainIntegralProved'}, compiled)
-        for unrelated in ('Inv08Proved', 'Inv08Scenario', 'Inv08SearchBinding', 'Inv08SearchBody',
+        for unrelated in ('Inv08MainCloneAuthorityProved', 'Inv08MainReleaseProved', 'Inv08Proved', 'Inv08Scenario', 'Inv08SearchBinding', 'Inv08SearchBody',
                           'Inv01Generated', 'Inv02Proved', 'Inv27Generated', 'Inv40MainProved'):
             self.assertNotIn(unrelated, compiled)
 
@@ -108,7 +108,9 @@ class OptionalModels(unittest.TestCase):
         compiled = self.compile_group([
             'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
         ], with_stream_release=True)
-        self.assertLessEqual({'Inv08MainReleaseProved', 'Inv08MainReleaseCorrect', 'Inv08MainReleaseCall',
+        self.assertLessEqual({'Inv08MainCloneAuthorityProved', 'Inv08MainCloneAuthority',
+                              'Inv08MainCloneLedgerCall', 'Inv08MainCloneAddressCall', 'Inv08MainCloneCall',
+                              'Inv08MainReleaseProved', 'Inv08MainReleaseCorrect', 'Inv08MainReleaseCall',
                               'Inv08MainReleaseExecution', 'Inv08MainReleaseEffects', 'Inv08MainReleaseWrites',
                               'Inv08MainPreviewProved', 'Inv08MainSearchProved', 'Inv08MainIntegralProved',
                               'Inv08PackedDigitMath', 'Inv08PackedWriteMath', 'Inv08StorageRefCompound'}, compiled)

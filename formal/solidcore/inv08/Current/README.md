@@ -197,6 +197,32 @@ integral overflow. This entrypoint retains all 26 earlier helper fixtures and
 all recursive axiom audits. Funding and the public two-schedule
 release and checkpoint refinements remain open. Catalogue coverage stays 50/74.
 
+## Current generated clone authority
+
+`--with-stream-release` also requires the current clone authority chain. It
+executes the complete generated `word(0, 1)` reader, `boundAddress(0, 1)` and
+`capitalLedger()` call wrappers, then the actual caller modifier. The size
+guard requires 77 bytes: the 45-byte forwarder and a 32-byte ABI word. The
+32-iteration loop decodes the full word; the address cast keeps its low 160
+bits. No zero-padding premise is added for the upper twelve bytes.
+
+`Inv08.MainCloneAuthority.authorized` proves that a clone-bound caller passes
+the guard with `fuel+57`, preserving persistent state and caller locals while
+allocating the generated temporary byte array. Complete body checks bind each
+helper, and prefix checks identify this guard in current release, checkpoint
+and funding. These prefix checks do not replace the remaining full public-call
+and funding refinements. The word body/call use `fuel+42`/`fuel+43`; address uses
+`fuel+48`/`fuel+49`; ledger uses `fuel+53`/`fuel+54`.
+
+Twelve word-reader fixtures cover zero, one, full uint256, the top bit, a second
+ABI word, invalid indices/counts, incorrect code lengths and checked overflow.
+Fourteen ledger/modifier fixtures cover authorized and wrong callers, nonzero
+upper padding, maximal addresses, zero binding, historical 65-byte layouts and
+malformed clones. Accepted guard fixtures also check stored state, the caller
+local and the single memory allocation. All 39 prior release/query fixtures
+and their recursive axiom audits remain mandatory. Historical authority
+modules and bindings remain unchanged. Catalogue coverage stays 50/74.
+
 ## Replay
 
 Use Python 3, native solc 0.8.39, Lean 4.36.0 and the built Mathlib dependencies

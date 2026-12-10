@@ -1,5 +1,6 @@
 import Inv08MainReleaseCorrect
 import Inv08MainPreviewProved
+import Inv08MainCloneAuthorityProved
 open SolidCore.Solidity.Source Inv32Division
 namespace Inv08.MainRelease
 open MainExpiry MainPreview

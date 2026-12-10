@@ -162,6 +162,6 @@ if __name__ == '__main__':
     cli.add_argument('--with-stream-search', action='store_true', help='check the current storage-reference expiry search; not the full INV-08 checkpoint-frequency claim')
     cli.add_argument('--with-stream-integral', action='store_true', help='check the current storage-reference integral helper; not the full INV-08 checkpoint-frequency claim')
     cli.add_argument('--with-stream-preview', action='store_true', help='check the complete current public fee-stream preview; not the full INV-08 checkpoint-frequency claim')
-    cli.add_argument('--with-stream-release', action='store_true', help='check the complete current fee-stream release helper and accounting; not the public INV-08 checkpoint-frequency claim')
+    cli.add_argument('--with-stream-release', action='store_true', help='check the current release helper, accounting and clone caller guard; not the public INV-08 checkpoint-frequency claim')
     args = cli.parse_args()
     prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core, args.with_stream_search, args.with_stream_integral, args.with_stream_preview, args.with_stream_release)
