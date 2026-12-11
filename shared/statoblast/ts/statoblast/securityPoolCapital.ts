@@ -327,6 +327,10 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const capitalLedger = decodeAddress(ledgerValue, 'Capital contract')
 	const zoltar = decodeAddress(zoltarValue, 'universe contract for the security pool')
 	const forkController = decodeAddress(forkControllerValue, 'fork contract for the security pool')
+	const readOwnerCollateral = async (holder: Address) => {
+		const lens = decodeAddress(await read(capitalLedger, 'lens'), 'Capital lens')
+		return read(lens, 'ownerCollateral', [capitalLedger, holder])
+	}
 	const [
 		indexValue,
 		tokenValue,
@@ -366,7 +370,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		read(capitalLedger, 'importing'),
 		owner === undefined ? false : read(capitalLedger, 'exported', [owner]),
 		owner === undefined ? undefined : read(capitalLedger, 'ownerAccount', [owner]),
-		owner === undefined ? [0n, 0n, 0n] : read(decodeAddress(await read(capitalLedger, 'lens'), 'Capital lens'), 'ownerCollateral', [capitalLedger, owner]),
+		owner === undefined ? [0n, 0n, 0n] : readOwnerCollateral(owner),
 		read(capitalLedger, 'totals'),
 		read(zoltar, 'getForkTime', [universeId]),
 		read(forkController, 'getForkChoiceDeadline', [universeId]),

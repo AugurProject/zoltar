@@ -339,12 +339,20 @@ describe('security pool collateral repair auction SDK', () => {
 		const importing = { ...snapshot, auction: { ...snapshot.auction, capitalImporting: true } }
 		expect(() => buildSecurityPoolAuctionMaterializeRequest(importing, [1n])).toThrow('importing')
 	})
+	test('a partial page with no claimable bids does not discover the capital lens', async () => {
+		const source = fixture({ bidderBidCount: 70n })
+		const snapshot = await load(source, 0n, 2)
+		source.calls.length = 0
+		expect(await loadSecurityPoolAuctionClaimableBidIds(source.client, snapshot)).toEqual([])
+		expect(source.calls.some(call => call.functionName === 'lens')).toBe(false)
+	})
 	test('claiming all bids scans every page only when the loaded page is partial', async () => {
 		const source = fixture({ bidderBidCount: 70n }, { finalized: true })
 		const snapshot = await load(source, 0n, 2)
 		source.calls.length = 0
 		const ids = await loadSecurityPoolAuctionClaimableBidIds(source.client, snapshot)
 		expect(ids).toHaveLength(70)
+		expect(source.calls.filter(call => call.functionName === 'lens')).toHaveLength(1)
 		expect(source.calls.filter(call => call.functionName === 'repairAuctionPositions').map(call => (Array.isArray(call.args?.[1]) ? call.args[1].length : 0))).toEqual([64, 6])
 		expect(new Set(source.calls.map(call => call.blockNumber))).toEqual(new Set([10n]))
 		const none = await load(fixture({ unclaimedRepairAuctionBids: 0n }, { finalized: true }))

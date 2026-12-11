@@ -270,3 +270,33 @@ test('#1683 reports the unclaimed repair auction bid count of the owner from the
 	expect(pending.calls.find(call => call.functionName === 'unclaimedRepairAuctionBids')).toMatchObject({ address: capitalLedger, args: [owner], blockNumber: 42n })
 	expect((await loadSecurityPoolCapitalSnapshot({ client: fixture().client, securityPool, owner })).unclaimedRepairAuctionBids).toBe(0n)
 })
+
+test('a rejected capital RPC is handled while lens discovery remains pending', async () => {
+	const source = new URL('./securityPoolCapital.ts', import.meta.url).href
+	const child = Bun.spawn(
+		[
+			process.execPath,
+			'--eval',
+			`
+ const { loadSecurityPoolCapitalSnapshot } = await import(${JSON.stringify(source)})
+ const address = '0x0000000000000000000000000000000000000001'
+ process.on('unhandledRejection', () => console.log('unhandled'))
+ process.on('rejectionHandled', () => {})
+ const client = {
+  getChainId: async () => 1,
+  getBlock: async () => ({ number: 42n, hash: '0x' + '11'.repeat(32), timestamp: 1000n }),
+  readContract: async ({ functionName }) => {
+   if (functionName === 'commitmentIndex') throw new Error('RPC failed')
+   if (functionName === 'lens') return new Promise(resolve => setTimeout(() => resolve(address), 30))
+   return ['capitalLedger', 'zoltar', 'forkController', 'settlement', 'priceFeed'].includes(functionName) ? address : 1n
+  },
+ }
+ try { await loadSecurityPoolCapitalSnapshot({ client, securityPool: address, owner: address }) }
+ catch (error) { console.log(error.message) }
+ `,
+		],
+		{ stdout: 'pipe', stderr: 'pipe' },
+	)
+	const [output, errors, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+	expect({ output: output.trim(), errors: errors.trim(), exitCode }).toEqual({ output: 'RPC failed', errors: '', exitCode: 0 })
+})

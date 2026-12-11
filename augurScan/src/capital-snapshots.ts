@@ -287,12 +287,11 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	const call = caller(read)
 	const state = await ledgerState(ledger, read)
 	const kind = 'securityPoolCapitalLedger'
-	const [rawAccount, rawCollateral, ownerPrice, rawCohort] = await Promise.all([
-		call(ledger, kind, 'ownerAccount', [owner]),
-		call(address(await call(ledger, kind, 'lens'), 'lens'), 'securityPoolCapitalLens', 'ownerCollateral', [ledger, owner]),
-		call(ledger, kind, 'ownerConservativePrice', [owner]),
-		call(ledger, kind, 'repairAuctionCohort'),
-	])
+	const readCollateral = async () => {
+		const lens = address(await call(ledger, kind, 'lens'), 'lens')
+		return call(lens, 'securityPoolCapitalLens', 'ownerCollateral', [ledger, owner])
+	}
+	const [rawAccount, rawCollateral, ownerPrice, rawCohort] = await Promise.all([call(ledger, kind, 'ownerAccount', [owner]), readCollateral(), call(ledger, kind, 'ownerConservativePrice', [owner]), call(ledger, kind, 'repairAuctionCohort')])
 	const account = struct(rawAccount, 'ownerAccount')
 	const collateral = tuple(rawCollateral, 3, 'ownerCollateral')
 	const cohort = tuple(rawCohort, 8, 'repairAuctionCohort')

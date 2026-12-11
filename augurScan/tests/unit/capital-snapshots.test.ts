@@ -384,3 +384,31 @@ test('capital risk follows the ledger facts and adds only the scanner warning ba
 	expect(capitalPositionRisk({})).toMatchObject({ protocolState: 'unavailable', scannerSeverity: 'unavailable' })
 	expect(capitalPositionRisk({ ...base, priceValid: false }).scannerReason).toContain('accepted price has expired')
 })
+
+test('an owner RPC failure is handled while snapshot lens discovery remains pending', async () => {
+	const source = new URL('../../src/capital-snapshots.ts', import.meta.url).href
+	const child = Bun.spawn(
+		[
+			process.execPath,
+			'--eval',
+			`
+ const { capitalOwnerSnapshot } = await import(${JSON.stringify(source)})
+ const address = '0x1111111111111111111111111111111111111111'
+ process.on('unhandledRejection', () => console.log('unhandled'))
+ process.on('rejectionHandled', () => {})
+ const read = async (_target, _abi, functionName) => {
+  if (functionName === 'ownerAccount') throw new Error('RPC failed')
+  if (functionName === 'lens') return new Promise(resolve => setTimeout(() => resolve(address), 30))
+  if (['securityPool', 'commitmentIndex', 'zoltar'].includes(functionName)) return address
+  if (['isPriceValid', 'frozen', 'importing'].includes(functionName)) return false
+  return 0n
+ }
+ try { await capitalOwnerSnapshot(address, address, read) }
+ catch (error) { console.log(error.message) }
+ `,
+		],
+		{ stdout: 'pipe', stderr: 'pipe' },
+	)
+	const [output, errors, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+	expect({ output: output.trim(), errors: errors.trim(), exitCode }).toEqual({ output: 'RPC failed', errors: '', exitCode: 0 })
+})

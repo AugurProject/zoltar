@@ -312,10 +312,12 @@ export async function loadSecurityPoolAuctionClaimableBidIds(client: AuctionRead
 	else
 		for (let start = 0; start < ids.length; start += 64)
 			claimable.push(...(await Promise.all(ids.slice(start, start + 64).map(async id => (decodeBool(decodeFields(await read(auction.address, 'bids', [id]), ['bidder', 'settled', 'claimed', 'lots', 'minimumAttoRepPerLot'], 'Invalid auction response.')[1], 'Invalid auction state.') ? [id] : [])))).flat())
+	if (claimable.length === 0) return []
+	const lens = decodeAddress(await read(snapshot.capitalLedger, 'lens'), 'Capital lens')
 	const unclaimed: bigint[] = []
 	for (let start = 0; start < claimable.length; start += 64) {
 		const chunk = claimable.slice(start, start + 64)
-		const positions = decodeRepairAuctionPositions(await read(decodeAddress(await read(snapshot.capitalLedger, 'lens'), 'Capital lens'), 'repairAuctionPositions', [snapshot.capitalLedger, chunk]), chunk.length)
+		const positions = decodeRepairAuctionPositions(await read(lens, 'repairAuctionPositions', [snapshot.capitalLedger, chunk]), chunk.length)
 		positions.forEach((position, index) => {
 			const id = chunk[index]
 			if (id === undefined || position.bidder !== snapshot.bidder) throw new Error('Auction capital position identity mismatch.')
