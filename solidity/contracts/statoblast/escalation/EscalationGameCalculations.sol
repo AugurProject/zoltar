@@ -12,12 +12,6 @@ import { ISecurityPoolForkCoordinator } from '../interfaces/ISecurityPoolForkCoo
 import { ESCALATION_TIME_LENGTH, NonDecisionState } from './EscalationGameTypes.sol';
 
 abstract contract EscalationGameCalculations is EscalationGameState {
-	// Attrition cost = startBondAttoRep * exp( ln(ratio) * t / T ) where ratio = nonDecisionThresholdAttoRep / startBondAttoRep.
-	// Uses fixed-point with SCALE=1e6. ln(ratio) is cached at start to avoid recomputing it on every read.
-	// Series iterate until convergence (max iterations: atanh=MAX_ATANH_ITERATIONS, exp=MAX_EXP_ITERATIONS). Guarantees:
-	// - f(0) = startBondAttoRep, f(T) = nonDecisionThresholdAttoRep
-	// - f(t) monotonic increasing for t in (0,T)
-	// - f(t) <= nonDecisionThresholdAttoRep
 	function computeIterativeAttritionCostAttoRep(uint256 timeSinceStart) public view returns (uint256) {
 		return
 			EscalationGameMath.computeIterativeAttritionCostAttoRep(startBondAttoRep, nonDecisionThresholdAttoRep, lnRatioScaled, timeSinceStart, ESCALATION_TIME_LENGTH);
@@ -59,8 +53,7 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		return startTime + cachedFinalityElapsed;
 	}
 
-	/// @dev Resolves the fork coordinator once: the question ledger, its security pool and the coordinator are
-	/// each an external read.
+	/// @dev Resolve the coordinator and universe once for callers to reuse across external reads.
 	function _clock() internal view returns (ISecurityPoolForkCoordinator clock, uint248 universe) {
 		IQuestionLedger ledger = questionLedger();
 		clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(ledger))).forkController();
@@ -94,8 +87,6 @@ abstract contract EscalationGameCalculations is EscalationGameState {
 		return _totalCostAt(clock.securityPoolTime(universe));
 	}
 
-	/// @dev Each external reader takes the security pool clock once and passes it down: a clock read crosses the
-	/// question ledger, the security pool and the fork coordinator.
 	function _totalCostAt(uint256 current) private view returns (uint256) {
 		if (current <= startTime) return 0;
 		uint256 elapsed = current - startTime;

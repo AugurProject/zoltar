@@ -140,8 +140,7 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 		return _create(owner, 0, rep, commitment, maxHealthyPrice, 0, 0);
 	}
 
-	/// @dev A closed retirement cohort may shrink or gain collateral, never gain commitment.
-	/// This preserves original retirement priority; securityPoolCommitmentIndex.test.ts covers rekeys and transfers.
+	/// @dev A closed retirement cohort may shrink or gain collateral, never gain commitment, preserving retirement priority.
 	function replace(uint96 id, uint256 rep, uint256 commitment, uint256 maxHealthyPrice) public onlyCapitalLedger operational {
 		_touch(id);
 		Position storage position = positions[id];
@@ -179,19 +178,11 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 		receiverId = _create(receiver, batch, rep, commitment, receiverMaxPrice, remaining, 0);
 	}
 
-	/// @notice Move an exact share of an active auction cohort to its winner:
-	/// a new position for `owner` when `receiverId` is zero, otherwise a merge into
-	/// that live position. Custody and past cohort fees are handled by the
-	/// controller; this operation moves only principal and commitment. A split
-	/// carries the cohort's liquidation clock. A merge keeps the receiver's own
-	/// clock and never inherits the lots' distress age (#1810): anyone can claim a
-	/// bid, so an inherited age would let a third party fully vest a takeover of
-	/// principal that was never distressed. A receiver with an open liquidation
-	/// keeps it, and any penalty already paid in it. A receiver healthy at the
-	/// latest observation that the lots make distressed starts a fresh auction at
-	/// the merge. The controller clears a merge that is healthy at a fresh price.
-	/// Added commitment never joins a pending retirement request: a queued
-	/// receiver keeps its requested reduction.
+	/// @notice Move an exact active auction-cohort share into a new or existing owner position; the controller handles custody and past fees.
+	/// A split inherits the cohort's liquidation clock. A merge keeps the receiver's clock and paid penalty, never the lots' age (#1810):
+	/// permissionless bid claims must not create immediately vested takeovers of previously healthy principal.
+	/// If merged lots make a healthy receiver distressed, its auction starts at the merge; the controller clears healthy merges only at a fresh price.
+	/// A queued receiver retains its requested reduction, excluding the added commitment.
 	function moveRepairAuctionShare(uint96 id, address owner, uint96 receiverId, uint256 rep, uint256 commitment, uint256 receiverMaxPrice) external onlyCapitalLedger operational returns (uint96) {
 		require(id != receiverId, 'Same commitment position');
 		// Touch first: the latest healthy observation may exist only on an

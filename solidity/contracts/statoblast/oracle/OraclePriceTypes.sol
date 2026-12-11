@@ -54,7 +54,7 @@ function settlementGasUnits(uint256 callbackGas) pure returns (uint256) {
 		Math.ceilDiv((callbackGas + callbackGas / 63 + BASE_SETTLEMENT_GAS_ALLOWANCE) * SETTLEMENT_GAS_BUFFER_BPS, 10_000) + REWARD_COLLECTION_GAS_ALLOWANCE;
 }
 
-/// @dev Sponsor-funded incentive for independent settlement at `feeAllowance` atto-ETH per gas.
+/// @dev Sponsor-funded settlement reward at `feeAllowance` raw collateral units per gas.
 function settlementBountyAttoEth(uint256 callbackGas, uint256 feeAllowance) pure returns (uint256) {
 	return settlementGasUnits(callbackGas) * feeAllowance + REQUEST_BOUNTY_OFFSET_ATTO_ETH;
 }

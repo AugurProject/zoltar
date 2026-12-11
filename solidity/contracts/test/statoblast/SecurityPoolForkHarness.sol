@@ -185,7 +185,7 @@ contract SecurityPoolForkHarness {
 		settlement.setFeesEnabled(u, true, securityPoolTime(u));
 		settlement.replaceFeeStream(address(pools[u][q]), rate, end, securityPoolTime(u));
 	}
-	/// @dev Plays services; tests enable fee accrual explicitly with `setQuestionFee`.
+	/// @dev Settlement activation stub; tests enable accrual explicitly with `setQuestionFee`.
 	function activateFees(uint248) external {}
 	function checkpointCapitalFees(uint248 u, uint48) external {
 		require(msg.sender == address(capitalLedger[u]), 'Only capital');

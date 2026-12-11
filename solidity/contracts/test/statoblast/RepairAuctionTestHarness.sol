@@ -6,10 +6,8 @@ import { SecurityPoolBoundClones } from '../../statoblast/libraries/SecurityPool
 import { SecurityPoolRepairAuction } from '../../statoblast/securityPool/repair/SecurityPoolRepairAuction.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../statoblast/interfaces/ISecurityPoolRepairAuctionCapital.sol';
 
-/// @dev Stands in for the security pool, the child capital ledger, the price feed and the fork
-/// coordinator of real repair auction clones, so tests can drive one auction's bid book with exact
-/// lots, targets, inventories and REP grids. With multiplier `grid * 10000` and conservative price
-/// one, the opening floor is ceil(lot / 1e18) grid units: one grid unit for a lot of at most 1e18.
+/// @dev Acts as pool, capital, feed and coordinator for real auction clones with controlled inventory and quotes.
+/// At price one and multiplier `grid * 10000`, a lot of size L requires ceil(L / 1e18) REP grid units.
 contract RepairAuctionTestHarness {
 	uint248 public constant UNIVERSE = 1;
 	IERC20 public immutable collateralToken;
@@ -25,7 +23,7 @@ contract RepairAuctionTestHarness {
 		implementation = auctionImplementation;
 	}
 
-	/// @notice A clone selling `inventory` REP in `target` lots of `lot` collateral, opened at once.
+	/// @notice Opens a clone with `inventory` REP, collateral shortfall `lot * target`, and minimum lot size `lot`.
 	function create(uint256 closesAt, uint256 inventory, uint256 lot, uint256 target, uint256 grid) external returns (SecurityPoolRepairAuction auction) {
 		minimumCommitmentAttoEth = lot;
 		securityMultiplierBps = grid * 10_000;

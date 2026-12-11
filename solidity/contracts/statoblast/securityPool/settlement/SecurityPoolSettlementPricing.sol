@@ -119,13 +119,10 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 		_escrowFees(bookId, book, cashAttoEth);
 	}
 
-	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves every
-	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
-	/// cash index until purchases lose unit precision. A mint's dust also holds the purchased fraction
-	/// of a share, so it can exceed one raw unit.
-	/// The escrow arises even while fee accrual is disabled, and only Services can collect it: every
-	/// caller that reaches this on a funded book must collect through Services in the same transaction,
-	/// or the next fork seal reverts on uncollected fees.
+	/// @dev Unallocated scaled cash joins fee carry, which moves each whole raw unit to escrow. Otherwise repeated dust
+	/// could compound a dust-only book's index until purchases lose precision. A mint's purchased share fraction can exceed one raw unit.
+	/// Escrow also arises while accrual is disabled. The settlement authority must collect it in the same transaction
+	/// for every funded-book caller, or the next fork seal reverts on uncollected fees.
 	function _carryDust(uint64 bookId, Book storage book, uint256 dust) internal {
 		uint256 carry = feeRemainders[bookId] + dust;
 		// Every caller accrues fees first, so the book clock is the current one.
