@@ -1,3 +1,4 @@
+import { readRepairAuctionPositions, readOwnerCollateral } from '../../testSupport/capitalLens'
 import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { collateralBalance } from './burnEvidence'
 import { beforeAll, describe, expect, test } from 'bun:test'
@@ -36,7 +37,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 	const owner = (address: Address) => caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerAccount', args: [address] })
 	const unclaimed = (holder: Address) => caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'unclaimedRepairAuctionBids', args: [holder] })
 	const bidPosition = async (id: bigint) => {
-		const [result] = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionPositions', args: [[id]] })
+		const [result] = await readRepairAuctionPositions(caller, capital, [id])
 		if (result === undefined) throw new Error('Bid position missing')
 		return result
 	}
@@ -100,7 +101,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		await activate()
 		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'totals' })).toMatchObject({ rep: 3n * REP, commitment: 3n * LOT, healthy: 3n * LOT })
 		// Unclaimed lots stay in the cohort; the bidder's own account shows only what it holds.
-		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [first.account.address] })).toMatchObject({ principal: 0n, commitment: 0n, withdrawable: 0n })
+		expect(await readOwnerCollateral(caller, capital, first.account.address)).toMatchObject({ principal: 0n, commitment: 0n, withdrawable: 0n })
 		expect(await unclaimed(first.account.address)).toBe(1n)
 		// Bids choose no health target; winning lots arrive at the protocol floor.
 		expect((await owner(first.account.address)).targetHealthFactorBps).toBe(0n)
@@ -232,7 +233,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		expect(acquired.rep + remaining.rep + firstAccount.freeAttoRep).toBe(5n * REP)
 		expect(remaining.commitment).toBe(LOT)
 		expect(firstAccount.feesAttoEth).toBe(20n)
-		const [taken, untouched] = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionPositions', args: [[1n, 2n]] })
+		const [taken, untouched] = await readRepairAuctionPositions(caller, capital, [1n, 2n])
 		expect(taken).toMatchObject({ bidder: first.account.address, claimed: true })
 		expect(untouched).toMatchObject({ principal: REP, commitment: LOT, earnedAttoEth: 10n, claimed: false })
 		expect(await position(1n)).toMatchObject({ rep: REP, commitment: LOT })
@@ -364,7 +365,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		await setPrice(3n * ATTO_ETH_PER_ETH)
 		const cohortStart = await liquidationStarted(await cohortId())
 		expect(cohortStart).toBeGreaterThan(existingStart)
-		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [first.account.address] })).toMatchObject({ principal: REP, commitment: 2n * LOT })
+		expect(await readOwnerCollateral(caller, capital, first.account.address)).toMatchObject({ principal: REP, commitment: 2n * LOT })
 		const hash = await materialize(1n)
 		const receipt = await caller.getTransactionReceipt({ hash })
 		expect(receipt.logs.filter(log => log.topics[0] === keccak256('RepairAuctionBidClaimed(uint256,address,uint96,uint256,uint256)'))).toHaveLength(1)

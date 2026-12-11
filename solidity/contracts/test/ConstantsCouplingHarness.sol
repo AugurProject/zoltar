@@ -3,10 +3,10 @@ pragma solidity 0.8.39;
 
 import { Constants } from '../Constants.sol';
 import { ESCALATION_TIME_LENGTH } from '../statoblast/escalation/EscalationGameTypes.sol';
-import { EscalationGameStorage } from '../statoblast/escalation/EscalationGameStorage.sol';
+import { EscalationGame } from '../statoblast/escalation/EscalationGame.sol';
 
 /// @dev Exposes the library and internal constants whose agreement or ordering several safety properties depend on (#1479).
-contract ConstantsCouplingHarness is EscalationGameStorage {
+contract ConstantsCouplingHarness is EscalationGame {
 	struct Coupling {
 		uint256 forkResponseDelay;
 		uint256 activationDelay;

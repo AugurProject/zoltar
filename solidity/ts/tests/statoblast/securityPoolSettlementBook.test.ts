@@ -430,6 +430,20 @@ describe('Statoblast: central internal settlement units', () => {
 		expect((await book(3n)).slice(0, 2)).toEqual([0n, 0n])
 	})
 
+	test('current and projected live redemption quotes agree on rounding, zero burns and invalid burns', async () => {
+		await mint(1n, 1n, 101n)
+		await mint(1n, 2n, 57n)
+		await fee(1n, 1n, 7n)
+		const timestamp = (await book(1n))[3]
+		for (const shares of [0n, 1n, 50n, 101n]) {
+			const current = await quote(1n, 1n, shares)
+			const projected = [...(await client.readContract({ ...target(), functionName: 'quoteRedemptionThrough', args: [1n, 1n, shares, timestamp, timestamp] }))]
+			expect(projected).toEqual(current)
+		}
+		await expect(quote(1n, 1n, 102n)).rejects.toThrow('Invalid outcome burn')
+		await expect(client.readContract({ ...target(), functionName: 'quoteRedemptionThrough', args: [1n, 1n, 102n, timestamp, timestamp] })).rejects.toThrow('Invalid outcome burn')
+	})
+
 	test('exhausted questions quote zero without making invalid burns payable', async () => {
 		await mint(1n, 1n, 100n)
 		await mint(1n, 2n, 200n)
@@ -437,6 +451,13 @@ describe('Statoblast: central internal settlement units', () => {
 		await redeem(1n, 1n, 100n)
 		expect(await quote(1n, 1n, 100n)).toEqual([0n, 0n])
 		await expect(redeem(1n, 1n, 100n)).rejects.toThrow('Invalid outcome burn')
+		expect(await quote(1n, 2n, 200n)).toEqual([200n, 200n])
+		const [empty] = await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [1n, 1n] })
+		expect(empty.units).toBe(0n)
+		expect(empty.outcomeSupplyAttoShares).toBe(0n)
+		await mint(1n, 1n, 17n)
+		expect(await quote(1n, 1n, 17n)).toEqual([17n, 17n])
+		await redeem(1n, 1n, 17n)
 		expect(await quote(1n, 2n, 200n)).toEqual([200n, 200n])
 	})
 

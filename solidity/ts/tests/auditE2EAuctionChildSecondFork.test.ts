@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -174,7 +175,7 @@ describe('auditE2E: an auction-repaired child keeps winner rights and conserves 
 		const g1 = await branch(G1)
 		const g2 = await branch(G2)
 		// Every winner's principal arrived in the branch it chose, under the bidder's own address.
-		const collateralOf = async (capital: Address, holder: Address) => owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [holder] })
+		const collateralOf = async (capital: Address, holder: Address) => readOwnerCollateral(owner, capital, holder)
 		expect((await collateralOf(capitalG1, b4.account.address)).slice(0, 2)).toEqual([3n * repPerLot, 3n * unit])
 		expect((await collateralOf(capitalG2, b3.account.address)).slice(0, 2)).toEqual([4n * repPerLot, 4n * unit])
 		expect((await collateralOf(capitalG1, owner.account.address)).slice(0, 2)).toEqual([2_000n * unit, 200n * unit])

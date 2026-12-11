@@ -105,7 +105,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 			_deployQuestionLedger(_getOrCreateSharedPriceFeed(securityPool, universeId), parent.shareToken(), parent, universeId, parent.questionId(), securityPool);
 	}
 
-	/// @notice Maximum supported priority fee for a new oracle configuration.
+	/// @notice Collateral limit imposed by OpenOracle's uint128 amount and halt-multiplier bounds.
 	function maximumReportCollateral() external view override returns (uint256) {
 		uint256 haltMultiplier = sharedPriceFeedImplementation.escalationHaltMultiplierBps();
 		// The report uses floor(deposit * haltMultiplier / BPS).
@@ -142,14 +142,11 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	/// unforked origin universe, whose REP exists.
 	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId) external returns (IQuestionLedger questionLedger) {
 		address securityPool = msg.sender;
-		// The caller's security pool namespace prevents another creator from reserving its question identity.
 		require(isSecurityPool[securityPool], 'Security pool is not canonical');
 
-		// Validate that the question exists
 		require(questionData.questionCreatedTimestamp(questionId) > 0, 'Question does not exist');
 		require(block.timestamp < questionData.getQuestionEndDate(questionId), 'Question has already ended');
 
-		// Validate that it's a yes-no question (exactly 2 outcomes: Yes and No)
 		string[] memory outcomes = questionData.getOutcomeLabels(questionId, 0, 3);
 		require(outcomes.length == 2, 'Question must have two outcomes');
 		require(keccak256(bytes(outcomes[0])) == keccak256(bytes('Yes')), 'First outcome must be Yes');

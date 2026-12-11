@@ -15,6 +15,7 @@
 /ui/*/vendor/** linguist-vendored=true
 
 # Tracked generated outputs, each with a freshness check.
+/shared/statoblast/ts/deployment/runtimeCodeHashes.generated.ts linguist-generated=true text eol=lf
 /docs/assets/js/*.js linguist-generated=true
 /docs/reference/contracts.html linguist-generated=true
 /docs/reference/contracts/*.html linguist-generated=true

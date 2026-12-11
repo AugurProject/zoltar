@@ -51,8 +51,7 @@ contract CapitalLedgerTestComponents {
 		commitmentIndexImplementation = commitments;
 		feeStreamsImplementation = fees;
 	}
-	/// @dev `pool` must initialize the returned ledger, as `SecurityPool` does in the same transaction.
-	/// @dev `pool` also plays the pool's services; `forkAuthority` is the ledger's fork coordinator.
+	/// @dev `pool` initializes the ledger atomically and also stands in for settlement; `forkAuthority` supplies the fork coordinator.
 	function createCapital(address pool, Zoltar zoltar, uint248 universeId, uint256 multiplier, uint256 minimumCommitment, address forkAuthority) external returns (SecurityPoolCapitalLedger) {
 		address rep = address(zoltar.getRepToken(universeId));
 		return
@@ -106,7 +105,7 @@ contract CapitalLedgerHarness {
 		zoltar.mint(owner, amount);
 	}
 	function checkpointCapitalFees(uint248, uint48) external {}
-	/// @dev Plays services, which models no settlement fee book.
+	/// @dev Settlement activation stub: this harness has no fee book.
 	function activateFees(uint248) external {}
 	function priceFeed(uint248) external view returns (address) {
 		return address(this);

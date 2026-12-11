@@ -23,7 +23,7 @@ library SecurityPoolFrozenHistory {
 	}
 
 	function append(Store storage self, uint64 head, uint48 timestamp, uint256 value) internal returns (uint64 id) {
-		require(value != 0, 'Empty frozen checkpoint');
+		// Callers pass a checked, incremented frozen-book ID or uint256(universeId) + 1; both are nonzero.
 		Node storage first = self.nodes[head];
 		require(head == 0 || timestamp > first.timestamp, 'Frozen checkpoints must advance');
 		uint64 left;

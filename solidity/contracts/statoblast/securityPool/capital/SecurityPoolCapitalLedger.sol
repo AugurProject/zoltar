@@ -9,9 +9,10 @@ import {
 } from '../../interfaces/ICapitalAccounting.sol';
 import { ISecurityPool } from '../../interfaces/ISecurityPool.sol';
 import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
-import { SecurityPoolCapitalState, ICapitalHost } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCapitalLifecycleDelegate } from './SecurityPoolCapitalLifecycleDelegate.sol';
 import { SecurityPoolCapitalRepairAuctionDelegate } from './SecurityPoolCapitalRepairAuctionDelegate.sol';
+import { SecurityPoolCapitalLens } from './SecurityPoolCapitalLens.sol';
 import { DelegateCall } from '../../libraries/DelegateCall.sol';
 import { Zoltar } from '../../../Zoltar.sol';
 import { IERC20 } from '../../../IERC20.sol';
@@ -26,9 +27,10 @@ import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.so
 /// Index paths, not the number of owners or questions, bound work.
 contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	using SafeERC20Ops for IERC20;
+	/// @notice Shared stateless reader, deployed once with this implementation.
+	SecurityPoolCapitalLens public immutable lens = new SecurityPoolCapitalLens();
 	bool private constant USE_FUNDED_REPORT = true;
 	bool private constant USE_ACCEPTED_PRICE = false;
-	// The fee streams module's schedules.
 	uint8 private constant PURCHASE_FEES = 0;
 	uint8 private constant RESOLUTION_FEES = 1;
 
@@ -88,14 +90,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	function ownerAccount(address owner) external view returns (Owner memory) {
 		return owners[owner].account;
-	}
-	/// @notice Deposited principal includes virtual winning bids and excludes
-	/// earnings, even before either the position or its earnings are claimed.
-	function ownerCollateral(address owner) external view returns (uint256 principal, uint256 commitment, uint256 withdrawable) {
-		return repairAuctionDelegate().previewCollateral(ICapitalHost(address(this)), owner);
-	}
-	function repairAuctionPositions(uint256[] calldata bidIds) external view returns (RepairAuctionPosition[] memory) {
-		return repairAuctionDelegate().previewRepairAuctionPositions(ICapitalHost(address(this)), bidIds);
 	}
 	function installRepairAuctionCohort(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyForkAuthority nonReentrant {
 		DelegateCall.invoke(address(repairAuctionDelegate()), abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot)));
@@ -246,7 +240,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	function _serveOwnerRetirement(uint96 id) private {
 		_requireOpen();
 		_checkpointAccounting();
-		// The owner paths below serve only an owner's own position, never the cohort's.
+		// The auction cohort must be claimed bid by bid, never served as an owner's position.
 		require(id == 0 || id != repairAuctionCohort.positionId, 'Claim an individual repair auction bid');
 		_serveRetirement(id);
 	}
@@ -319,8 +313,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		checkpointing = false;
 	}
 
-	/// @dev Income belonging to unhealthy or stale intervals can never become a
-	/// new provider's jackpot, and no shared pot exists to receive it. Burn it.
+	/// @dev Queue unassignable income (unhealthy backing or no accepted price) for burning, never for future providers.
 	function _creditEarnings(uint256 ethAmount) private {
 		if (ethAmount == 0) return;
 		pendingBurnCash += commitmentIndex.creditProportionalFees(conservativePrice, ethAmount);

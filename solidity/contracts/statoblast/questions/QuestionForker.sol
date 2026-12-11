@@ -176,8 +176,7 @@ contract QuestionForker {
 		require(address(child.securityPoolFactory()) == address(factory), 'Child pool is not from the source factory');
 	}
 
-	/// @dev The question's ledger in the closest proper ancestor of `universe`, up to the security pool's origin.
-	/// Each step is a real fork, so depth stays small.
+	/// @dev The question's ledger in the closest proper ancestor, up to the pool's origin; work is linear in traversed ancestry.
 	function _nearestAncestorLedger(ISecurityPoolFactory factory, ISecurityPool securityPool, uint256 questionId, uint248 universe) private view returns (IQuestionLedger ledger) {
 		uint248 origin = securityPool.originUniverseId();
 		while (universe != origin && universe != 0) {

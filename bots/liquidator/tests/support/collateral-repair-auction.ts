@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../../../solidity/ts/testSupport/capitalLens'
 import { createPublicClient, createWalletClient, privateKeyToAccount } from '@zoltar/bot-shared/ethereum'
 import { custom } from '@zoltar/bot-shared/ethereum/rpc-transport'
 import { mainnet, parseAbi } from '@zoltar/core-shared/evm/ethereum'
@@ -36,7 +37,7 @@ export async function distressedSecondWinner(context: RepairAuction, keeperOpera
 	// Retire chosen capital down to claim demand so cure cannot change K. The owner's own
 	// winning lots join its position on this call, so they stay committed beside the 5 ETH.
 	await context.report(unit)
-	const [, ownerCommitment] = await reader.readContract({ address: context.capital, abi: capitalAbi, functionName: 'ownerCollateral', args: [context.owner.account.address] })
+	const [, ownerCommitment] = await readOwnerCollateral(reader, context.capital, context.owner.account.address)
 	const ownerPosition = await reader.readContract({ address: context.capital, abi: capitalAbi, functionName: 'ownerAccount', args: [context.owner.account.address] })
 	const ownerIndexCommitment = await reader.readContract({ address: context.index, abi: indexAbi, functionName: 'accountOf', args: [ownerPosition.positionId] })
 	const ownerWinningCommitment = ownerCommitment - ownerIndexCommitment.commitment
