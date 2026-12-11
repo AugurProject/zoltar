@@ -288,10 +288,51 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 		expect((await readOwnerCollateral(context.sponsor, capital().address, context.sponsor.account.address)).slice(0, 2)).toEqual([3003n * unit, 100n * unit])
 	})
 
+	test('a report-funded commitment uses the explicit sponsor account', async () => {
+		const context = await prepare()
+		const initial = await run(context, [{ gasLimit: 600_000n, data: encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'serveRetirement', args: [0n] }) }])
+		const report = initial[0]?.reportId
+		if (report === undefined) throw new Error('Missing accepted funding report')
+		const data = encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'setCommitmentWithReport', args: [report, 100n * unit] })
+		expect((await run(context, [{ gasLimit: 1_000_000n, data }])).map(event => event.success)).toEqual([true])
+		expect((await context.sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [context.sponsor.account.address] })).slice(0, 2)).toEqual([3000n * unit, 100n * unit])
+	})
+
+	test('report dispatch decodes permissionless operations and isolates malformed arguments', async () => {
+		const context = await prepare()
+		const operations = [
+			encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'serveRetirement', args: [0n] }),
+			encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'claimRepairAuctionBids', args: [[]] }),
+			// A recognized selector still requires its complete ABI arguments.
+			toHex(hexToBytes(encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'deposit', args: [unit] })).slice(0, 4)),
+			withdraw(unit, context.sponsor.account.address).data,
+		]
+		const data = operations.map(data => ({ gasLimit: 600_000n, data }))
+		expect((await run(context, data)).map(event => event.success)).toEqual([true, true, false, true])
+		expect((await context.sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [context.sponsor.account.address] })).freeAttoRep).toBe(2999n * unit)
+	})
+
+	test('ordinary calls after a sponsor batch affect only their actual caller', async () => {
+		const context = await prepare()
+		const sponsorAddress = context.sponsor.account.address
+		const owner = fixture.owner()
+		const ownerBefore = await owner.readContract({ ...capital(), functionName: 'ownerAccount', args: [owner.account.address] })
+		const data = encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'depositAndSetHealthTarget', args: [5n * unit, 15_000n] })
+		expect((await run(context, [{ gasLimit: 1_000_000n, data }])).map(event => event.success)).toEqual([true])
+		const sponsorBefore = await owner.readContract({ ...capital(), functionName: 'ownerAccount', args: [sponsorAddress] })
+		expect(sponsorBefore.freeAttoRep).toBe(3005n * unit)
+		expect(sponsorBefore.targetHealthFactorBps).toBe(15_000n)
+		expect(await owner.readContract({ ...capital(), functionName: 'ownerAccount', args: [owner.account.address] })).toEqual(ownerBefore)
+		await writeContractAndWait(owner, () => owner.writeContract({ ...capital(), functionName: 'setHealthTarget', args: [12_000n] }))
+		expect((await owner.readContract({ ...capital(), functionName: 'ownerAccount', args: [owner.account.address] })).targetHealthFactorBps).toBe(12_000n)
+		expect(await owner.readContract({ ...capital(), functionName: 'ownerAccount', args: [sponsorAddress] })).toEqual(sponsorBefore)
+	})
+
 	test('an exhausted operation and a privileged selector cannot block a later owner withdrawal', async () => {
 		const context = await prepare()
-		const operations = [{ ...withdraw(unit, context.sponsor.account.address), gasLimit: 10_000n }, { gasLimit: 300_000n, data: encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'setDemand', args: [0n] }) }, withdraw(unit, context.sponsor.account.address)]
-		expect((await run(context, operations)).map(event => event.success)).toEqual([false, false, true])
+		const spoofedOwner = encodeFunctionData({ abi: parseAbi(['function setHealthTarget(address owner,uint256 targetHealthFactorBps)']), functionName: 'setHealthTarget', args: [fixture.owner().account.address, 15_000n] })
+		const operations = [{ ...withdraw(unit, context.sponsor.account.address), gasLimit: 10_000n }, { gasLimit: 300_000n, data: encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'setDemand', args: [0n] }) }, { gasLimit: 300_000n, data: spoofedOwner }, withdraw(unit, context.sponsor.account.address)]
+		expect((await run(context, operations)).map(event => event.success)).toEqual([false, false, false, true])
 		expect((await context.sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [context.sponsor.account.address] })).freeAttoRep).toBe(2999n * unit)
 	})
 
