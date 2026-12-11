@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { keccak256 } from '@zoltar/core-shared/evm/ethereum'
+import { encodeAbiParameters, parseAbiParameters, keccak256 } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
 } from '../../types/contractArtifact'
+import { getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 
@@ -12,6 +13,34 @@ describe('Statoblast: production security pool module deployment', () => {
 	// The fixture measures the single deployment and setup receipt against Osaka's
 	// transaction cap, including every module clone it creates.
 	const fixture = useSecurityPoolFixture()
+	test('capital clone bindings retain the exact nine-word wire layout and getters', async () => {
+		const client = fixture.owner()
+		const infrastructure = getInfraContractAddresses()
+		const pool = { abi: securityPoolArtifact.abi, address: fixture.securityPool }
+		const capital = { abi: capitalArtifact.abi, address: fixture.capitalLedger }
+		const rep = getRepTokenAddress(fixture.base.genesisUniverse)
+		const multiplier = await client.readContract({ ...pool, functionName: 'statoblastSecurityMultiplierBps' })
+		const minimum = await client.readContract({ ...pool, functionName: 'minimumCommitmentAttoEth' })
+		const settlement = await client.readContract({ ...pool, functionName: 'settlement' })
+		const forks = await client.readContract({ ...pool, functionName: 'forkController' })
+		const expected = [fixture.base.genesisUniverse, rep, fixture.securityPool, getZoltarAddress(), multiplier, minimum, infrastructure.securityPoolCapitalLifecycleDelegate, settlement, forks] as const
+		const code = await client.getCode({ address: fixture.capitalLedger })
+		if (code === undefined) throw new Error('Capital clone runtime missing')
+		expect(`0x${code.slice(2 + 45 * 2)}`).toBe(encodeAbiParameters(parseAbiParameters('uint248,address,address,address,uint256,uint256,address,address,address'), expected))
+		const actual = await Promise.all([
+			client.readContract({ ...capital, functionName: 'universeId' }),
+			client.readContract({ ...capital, functionName: 'repToken' }),
+			client.readContract({ ...capital, functionName: 'securityPool' }),
+			client.readContract({ ...capital, functionName: 'zoltar' }),
+			client.readContract({ ...capital, functionName: 'securityMultiplierBps' }),
+			client.readContract({ ...capital, functionName: 'minimumCommitmentAttoEth' }),
+			client.readContract({ ...capital, functionName: 'lifecycleDelegate' }),
+			client.readContract({ ...capital, functionName: 'settlement' }),
+			client.readContract({ ...capital, functionName: 'forkAuthority' }),
+		])
+		expect(actual).toEqual([...expected])
+	})
+
 	test('#1547: independent security pools share stateless delegates with isolated host state', async () => {
 		const client = fixture.owner()
 		const second = await fixture.deploySecurityPool()

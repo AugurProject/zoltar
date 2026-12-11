@@ -13,6 +13,7 @@ import { ISecurityPoolForkCoordinator } from '../interfaces/ISecurityPoolForkCoo
 import { IERC20 } from '../../IERC20.sol';
 import { SafeERC20Ops } from '../../SafeERC20Ops.sol';
 import { Zoltar } from '../../Zoltar.sol';
+import { SecurityPoolCapitalBindings } from './capital/SecurityPoolCapitalState.sol';
 import { SecurityPoolCapitalLedger } from './capital/SecurityPoolCapitalLedger.sol';
 import { ICapitalFeeStreams } from '../interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from './commitments/SecurityPoolCommitmentIndex.sol';
@@ -353,8 +354,8 @@ contract SecurityPool is ISecurityPool {
 	function _createCapital(uint248 universeId) private returns (SecurityPoolCapitalLedger capital) {
 		address rep = address(zoltar.getRepToken(universeId));
 		require(rep != address(0), 'Capital REP unavailable');
-		// Bindings in `SecurityPoolCapitalState`'s, `SecurityPoolCommitmentIndex`'s and `SecurityPoolCapitalFeeStreams`' orders.
-		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, address(this), zoltar, statoblastSecurityMultiplierBps(), minimumCommitmentAttoEth(), capitalLifecycleDelegate, settlement, forkController)));
+		// Static struct encoding preserves the capital clone's nine ABI words.
+		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(SecurityPoolCapitalBindings.Config({universeId: universeId, repToken: rep, securityPool: address(this), zoltar: address(zoltar), securityMultiplierBps: statoblastSecurityMultiplierBps(), minimumCommitmentAttoEth: minimumCommitmentAttoEth(), lifecycleDelegate: capitalLifecycleDelegate, settlement: address(settlement), forkAuthority: address(forkController)}))));
 		capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, abi.encode(address(capital)))), ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, abi.encode(address(capital), purchaseFeePeriod(), resolutionFeePeriod()))));
 		capitalLedger[universeId] = capital;
 		emit UniversePrepared(universeId, address(capital));
