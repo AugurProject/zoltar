@@ -41,6 +41,7 @@ test('builds scanner metadata from source with verified compiler caches and vend
 			'bots/open-oracle-arbitrager/src/contracts/artifacts.generated.ts',
 			'solidity/contracts',
 			'solidity/ts/compile.ts',
+			'solidity/ts/compilerSources.ts',
 			'solidity/ts/contractProjects.ts',
 			'solidity/ts/nativeSolc.ts',
 			'solidity/.contract-hash.json',
