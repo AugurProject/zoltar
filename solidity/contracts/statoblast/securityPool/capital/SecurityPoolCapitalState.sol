@@ -179,10 +179,8 @@ abstract contract SecurityPoolCapitalState {
 		/// After the last claim it holds only rounding dust, which stays in the
 		/// ledger owned by no account.
 		uint256 unallocatedFeesAttoEth;
-		/// @dev Cumulative fees per lot since installation, scaled by
-		/// `REPAIR_AUCTION_FEES_PER_LOT_SCALE`. Every winning lot is in the cohort
-		/// from installation until its bid is claimed, so a bid is owed exactly
-		/// `filledLots * feesPerLot / scale`, floored, whatever order bids are claimed in.
+		/// @dev Cumulative fees per lot, scaled by `REPAIR_AUCTION_FEES_PER_LOT_SCALE`.
+		/// Each bid receives `filledLots * feesPerLot / scale`, floored.
 		uint256 feesPerLot;
 		/// @dev The scaled division remainder carried into the next accrual.
 		uint256 feesPerLotRemainder;

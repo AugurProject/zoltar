@@ -30,7 +30,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	using SafeERC20Ops for IERC20;
 	bool private constant USE_FUNDED_REPORT = true;
 	bool private constant USE_ACCEPTED_PRICE = false;
-	// The fee streams module's schedules.
 	uint8 private constant PURCHASE_FEES = 0;
 	uint8 private constant RESOLUTION_FEES = 1;
 

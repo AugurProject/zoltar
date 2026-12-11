@@ -307,8 +307,8 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 
 	/// @notice The bidder takes back one bid's unused collateral to `recipient`: the whole
 	/// bid once better bids exclude it before closing, or its unfilled lots after closing.
-	/// Each bid settles once, so it pays at most once. Refunds and claims are independent
-	/// and never scan bids. Before opening no bid exists, so every refund is rejected.
+	/// Each bid refunds at most once, independently of claiming and without scanning bids.
+	/// Before opening no bid exists, so every refund is rejected.
 	function refundBid(uint256 bidId, address recipient) external nonReentrant returns (uint256 amountAttoEth) {
 		Bid storage bid = bids[bidId];
 		require(bid.bidder == msg.sender, 'Auction bid belongs to another bidder');

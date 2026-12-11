@@ -134,7 +134,6 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint256 forkTime = zoltar().getForkTime(universeId);
 		UniverseClock memory clock = clocks[universeId];
 		if (forkTime == 0 || !clock.ready) return 0;
-		// The origin's activation time is zero; a child's is when its branch activated.
 		return Math.max(forkTime, clock.activatedAt) + FORK_CHOICE_TIME;
 	}
 	/// @notice Returns the earliest time a branch of this universe's fork can activate, or zero

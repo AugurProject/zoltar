@@ -91,7 +91,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// @notice Create a child with independently supplied collateral and every source outcome liability.
 	/// @dev Source fee escrow and finalized claims remain source obligations and are not duplicated.
 	/// Inherit claim weights and snapshot roots from the sealed source book.
-	/// The supplied cash sets the balance available to the child.
 	/// The child starts with fee accrual disabled.
 	function createChildBook(uint64 sourceBookId, uint256 fundedCashAttoEth) external onlySecurityPool returns (uint64 bookId) {
 		Book storage source = _book(sourceBookId);
