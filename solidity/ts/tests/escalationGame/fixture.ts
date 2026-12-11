@@ -10,7 +10,7 @@ import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { deployStandaloneEscalationGame, depositIdOf, getDisputeBacking, getEscrowedRepByVault, getStartTime, readCarryTotal, readIsDepositConsumed, readTimeSinceStartFromAttritionCost, toGameNativeTime } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { ensureZoltarDeployed, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { ensureInfraDeployed } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { statoblast_EscalationGame_EscalationGame, ReputationToken_ReputationToken, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact, test_statoblast_FalseReturningERC20_FalseReturningERC20 } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame, ReputationToken_ReputationToken, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact, test_statoblast_FalseReturningERC20_FalseReturningERC20 } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { FRESH_FORK_RESPONSE_PERIOD, NO_FORK_CARRY, requireContractAddress, type ForkCarry, type LocalAccountingDeposit, createEscalationGameCarryHelpers } from './carryHelpers'
 
@@ -88,7 +88,7 @@ export function useEscalationGameFixture() {
 			client,
 			async () =>
 				await client.writeContract({
-					abi: statoblast_EscalationGame_EscalationGame.abi,
+					abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 					address: escalationGameAddress,
 					functionName: 'start',
 					args: [startBondAttoRep, nonDecisionThresholdAttoRep],
@@ -105,7 +105,7 @@ export function useEscalationGameFixture() {
 			client,
 			async () =>
 				await client.writeContract({
-					abi: statoblast_EscalationGame_EscalationGame.abi,
+					abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 					address: escalationGameAddress,
 					functionName: 'startFromFork',
 					args: [startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, false, source],
@@ -158,7 +158,7 @@ export function useEscalationGameFixture() {
 
 	/** Resumes the continuation if needed and moves past the curve time at which it costs `targetAttritionCost`. */
 	const advanceForkContinuationPastStart = async (escalationGameAddress: Address, targetAttritionCost = reportBond + 1n) => {
-		if (!(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed' }))) await resumeEscalationFromFork(escalationGameAddress)
+		if (!(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed' }))) await resumeEscalationFromFork(escalationGameAddress)
 		const elapsedAtTargetCost = await readTimeSinceStartFromAttritionCost(client, escalationGameAddress, targetAttritionCost)
 		const elapsedAtResume = await client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: requireQuestionLedger(escalationGameAddress), functionName: 'continuationElapsed' })
 		const resumedAt = await readContinuationResumedAt(escalationGameAddress)
@@ -199,7 +199,7 @@ export function useEscalationGameFixture() {
 
 		// Every active deposit is still unconsumed and readable from the game's own deposit list.
 		for (const deposit of deposits) {
-			const stored = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'getDeposit', args: [QuestionOutcome.Yes, deposit.depositIndex] })
+			const stored = await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'getDeposit', args: [QuestionOutcome.Yes, deposit.depositIndex] })
 			assert.strictEqual(stored.depositor, deposit.vault, 'stored deposit should keep its depositor')
 			assert.strictEqual(stored.amountAttoRep, deposit.amountAttoRep, 'stored deposit should keep its accepted amount')
 			if (deposit.carryActive) assert.strictEqual(await readIsDepositConsumed(client, escalationGameAddress, depositIdOf(escalationGameAddress, QuestionOutcome.Yes, deposit.depositIndex)), false, 'active deposit should be unconsumed')
@@ -260,7 +260,7 @@ export function useEscalationGameFixture() {
 			.map(log => {
 				try {
 					return decodeEventLog({
-						abi: statoblast_EscalationGame_EscalationGame.abi,
+						abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 						data: log.data,
 						topics: log.topics,
 					})

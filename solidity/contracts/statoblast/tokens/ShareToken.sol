@@ -10,9 +10,9 @@ import { Zoltar } from '../../Zoltar.sol';
 import { IQuestionLedger, SystemState } from '../interfaces/IQuestionLedger.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
 import { IShareToken } from '../interfaces/IShareToken.sol';
-import { BinaryOutcomes } from '../BinaryOutcomes.sol';
+import { BinaryOutcomes } from '../libraries/BinaryOutcomes.sol';
 import { ERC1155 } from './ERC1155.sol';
-import { SecurityPoolSettlement } from '../SecurityPoolSettlement.sol';
+import { SecurityPoolSettlement } from '../securityPool/settlement/SecurityPoolSettlement.sol';
 import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
 
 /**

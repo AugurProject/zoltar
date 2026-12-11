@@ -13,7 +13,7 @@ import {
 } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { type ReadClient, type WriteClient, writeContractAndWait } from '../clients'
 import { WETH_ADDRESS } from '../constants'
-import { statoblast_openOracle_OpenOracle_OpenOracle, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_tokens_ShareToken_ShareToken } from '../../../../types/contractArtifact'
+import { statoblast_openOracle_OpenOracle_OpenOracle, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_tokens_ShareToken_ShareToken } from '../../../../types/contractArtifact'
 import type { QuestionOutcome } from '../../types/types'
 import { getInfraContractAddresses } from './deployStatoblast'
 import { HIGH_GAS_SIMULATOR_WRITE_GAS } from '../constants'
@@ -46,9 +46,9 @@ export const getDefaultInitialReportPrice = async (client: ReadClient, priceFeed
 
 export const fundCoordinatorInitialReport = async (client: WriteClient, priceFeed: Address, proposedRepPerEthPrice: bigint, requestedInitialAttoWeth = 0n) => {
 	const feed = priceFeed
-	const rawReputationTokenAddress = await client.readContract({ abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, functionName: 'reputationToken', address: priceFeed })
+	const rawReputationTokenAddress = await client.readContract({ abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, functionName: 'reputationToken', address: priceFeed })
 	const minimumToken1ReportAttoEth = await client.readContract({
-		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+		abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'minimumToken1ReportAttoEthForPrice',
 		address: feed,
 		args: [proposedRepPerEthPrice],
@@ -98,7 +98,7 @@ export const requestPriceWithValue = async (client: WriteClient, priceFeed: Addr
 	const budget = requestedInitialAttoWeth > minimumToken1ReportAttoEth ? requestedInitialAttoWeth : minimumToken1ReportAttoEth
 	return await writeContractAndWait(client, () =>
 		client.writeContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'requestSecurityPoolPrice',
 			address: priceFeed,
 			args: [resolvedInitialReportPrice, budget, bountyAttoEth],
@@ -111,7 +111,7 @@ export const requestPriceWithValue = async (client: WriteClient, priceFeed: Addr
 export const recoverSettledPendingReport = async (client: WriteClient, priceFeed: Address) =>
 	await writeContractAndWait(client, () =>
 		client.writeContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'recoverSettledPendingReport',
 			address: priceFeed,
 			args: [],
@@ -121,7 +121,7 @@ export const recoverSettledPendingReport = async (client: WriteClient, priceFeed
 
 export const getPendingReportId = async (client: ReadClient, priceFeed: Address) =>
 	await client.readContract({
-		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+		abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'pendingReportId',
 		address: priceFeed,
 		args: [],
@@ -130,7 +130,7 @@ export const getPendingReportId = async (client: ReadClient, priceFeed: Address)
 /** The pending candidate's base-fee ceiling; zero once no report is pending. */
 export const getPendingReportMaxSettlementBaseFee = async (client: ReadClient, priceFeed: Address) => {
 	const [, maxSettlementBaseFee] = await client.readContract({
-		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+		abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'reportCandidates',
 		address: priceFeed,
 		args: [await getPendingReportId(client, priceFeed)],
@@ -140,7 +140,7 @@ export const getPendingReportMaxSettlementBaseFee = async (client: ReadClient, p
 
 export const getIsPriceValid = async (client: ReadClient, priceFeed: Address) =>
 	await client.readContract({
-		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+		abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'isPriceValid',
 		address: priceFeed,
 		args: [],
@@ -279,7 +279,7 @@ export const openOracleSettleWithGasPrice = async (client: WriteClient, reportId
 
 export const getRequestPriceCostAttoEth = async (client: ReadClient, priceFeed: Address) =>
 	await client.readContract({
-		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+		abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'getRequestPriceCostAttoEth',
 		address: priceFeed,
 		args: [],
@@ -341,7 +341,7 @@ export const getOpenOracleReportMeta = async (client: ReadClient, reportId: bigi
 
 export const getLastPrice = async (client: ReadClient, priceFeed: Address) =>
 	await client.readContract({
-		abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+		abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 		functionName: 'lastPrice',
 		address: priceFeed,
 		args: [],

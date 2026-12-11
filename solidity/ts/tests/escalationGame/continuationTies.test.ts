@@ -9,7 +9,7 @@ import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { getEscalationGameOutcomeState, getQuestionResolution, readHasReachedNonDecision, readNonDecisionState, readCanTriggerOwnFork, readNonDecisionTimestamp, readCarryTotal } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { statoblast_EscalationGame_EscalationGame } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { FRESH_FORK_RESPONSE_PERIOD, ESCALATION_TIME_LENGTH, NON_DECISION_STATE_NONE, NON_DECISION_STATE_LOCAL, NON_DECISION_STATE_INHERITED_THRESHOLD_TIE } from './carryHelpers'
 import { useEscalationGameFixture } from './fixture'
@@ -44,7 +44,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 		const yesState = await getEscalationGameOutcomeState(client, child.escalationGameAddress, QuestionOutcome.Yes)
 		assert.strictEqual(yesState.balanceAttoRep, 3n * reportBond, 'preserved continuation balances should stay at the parent live principal')
 		assert.strictEqual(yesState.inheritedUnresolvedTotalAttoRep, 3n * reportBond, 'test setup should preserve the inherited carried principal in source units')
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), 3n * reportBond, 'one-to-one aggregate REP backing should fully back the carry without vault records')
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), 3n * reportBond, 'one-to-one aggregate REP backing should fully back the carry without vault records')
 	})
 
 	test('zero-live-balance carries are backed by aggregate REP rather than vault escrow', async () => {
@@ -59,7 +59,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 		await assert.rejects(depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond), /Invalid deposit preview/)
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		await depositOnOutcomeViaProofTestQuestionLedger(child.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), parentCarryTotal + reportBond, 'one-to-one aggregate REP should back the carry without a vault record')
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), parentCarryTotal + reportBond, 'one-to-one aggregate REP should back the carry without a vault record')
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 	})
 
@@ -70,7 +70,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 
 		assert.strictEqual((await getEscalationGameOutcomeState(client, child.escalationGameAddress, QuestionOutcome.Yes)).balanceAttoRep, tiedBalance, 'the yes balance should match the tied parent')
 		assert.strictEqual((await getEscalationGameOutcomeState(client, child.escalationGameAddress, QuestionOutcome.No)).balanceAttoRep, tiedBalance, 'the no balance should match the tied parent')
-		assert.deepStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getCarryTotalsAttoRep' }), [0n, tiedBalance, tiedBalance])
+		assert.deepStrictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getCarryTotalsAttoRep' }), [0n, tiedBalance, tiedBalance])
 		assert.strictEqual(await getQuestionResolution(client, child.escalationGameAddress), QuestionOutcome.None, 'the inherited tie should remain unresolved')
 		assert.strictEqual(await readNonDecisionState(client, child.escalationGameAddress), NON_DECISION_STATE_NONE, 'a below-threshold inherited tie should remain an ordinary live continuation')
 		assert.strictEqual(await readCanTriggerOwnFork(client, child.escalationGameAddress), false, 'a below-threshold inherited tie should not authorize a fork')
@@ -87,7 +87,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 		assert.strictEqual(await readCanTriggerOwnFork(client, child.escalationGameAddress), true, 'an inherited threshold tie without a fixed outcome should authorize its own fork')
 		await assert.rejects(
 			client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: child.escalationGameAddress,
 				functionName: 'previewDepositOnOutcome',
 				args: [QuestionOutcome.Invalid, reportBond],
@@ -100,7 +100,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 			.filter(log => log.address.toLowerCase() === child.escalationGameAddress.toLowerCase())
 			.flatMap(log => {
 				try {
-					return [decodeEventLog({ abi: statoblast_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics }).eventName]
+					return [decodeEventLog({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics }).eventName]
 				} catch (error) {
 					if (!isIgnorableLogDecodeError(error)) throw error
 					return []
@@ -143,10 +143,10 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 		}
 		assert.strictEqual(await readNonDecisionState(client, parent.escalationGameAddress), NON_DECISION_STATE_LOCAL, 'descendant continuations must preserve the original local transition')
 		await assert.rejects(depositOnOutcomeViaProofTestQuestionLedger(descendant.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond), /revert/i)
-		const endDate = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: descendant.escalationGameAddress, functionName: 'getEscalationGameEndDate' })
+		const endDate = await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: descendant.escalationGameAddress, functionName: 'getEscalationGameEndDate' })
 		await mockWindow.setTime(endDate + 1n)
 		assert.strictEqual(await getQuestionResolution(client, descendant.escalationGameAddress), QuestionOutcome.Yes)
-		const readBacking = async () => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: descendant.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' })
+		const readBacking = async () => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: descendant.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' })
 		const backingBefore = await readBacking()
 		const walletBefore = await getERC20Balance(client, getRepTokenAddress(0n), client.account.address)
 		const burnedBefore = await getERC20Balance(client, getRepTokenAddress(0n), addressString(BURN_ADDRESS))
@@ -170,7 +170,7 @@ describe('Escalation Game: fork continuation funding and inherited ties', () => 
 		assert.strictEqual(await readCanTriggerOwnFork(client, child.escalationGameAddress), false, 'a fixed child should continue to its selected outcome instead of forking again')
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		const continuationEndDate = await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			address: child.escalationGameAddress,
 			functionName: 'getEscalationGameEndDate',
 			args: [],

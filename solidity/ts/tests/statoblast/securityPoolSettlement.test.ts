@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { encodeDeployData, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	test_statoblast_SecurityPoolSettlementHarness_SecurityPoolSettlementHarness as artifact,
 	test_statoblast_CollateralTestToken_CollateralTestToken as collateralArtifact,
 	test_statoblast_SettlementSecurityPoolStub_SettlementSecurityPoolStub as poolStubArtifact,

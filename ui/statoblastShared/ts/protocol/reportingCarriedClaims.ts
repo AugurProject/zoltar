@@ -1,6 +1,6 @@
 import { reportErrors, unexpectedResponse } from '../copy/protocolErrors.js'
 import { zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger } from '../contractArtifact.js'
+import { statoblast_escalation_EscalationGame_EscalationGame, statoblast_questions_QuestionLedger_QuestionLedger } from '../contractArtifact.js'
 import { abbreviateAddress, sameAddress } from '@zoltar/ui-core-shared/lib/address.js'
 import type { ReadClient, ReportingOutcomeKey, WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import type { CarriedDepositClaim, ImportedEscalationDeposit } from '../types/contracts.js'
@@ -18,7 +18,7 @@ import { rep } from '@zoltar/ui-core-shared/copy/common.js'
 import { formatCurrencyBalanceWithUnit } from '@zoltar/ui-core-shared/lib/formatters.js'
 
 type ReadContract = Pick<ReadClient, 'readContract'>
-const gameAbi = statoblast_EscalationGame_EscalationGame.abi
+const gameAbi = statoblast_escalation_EscalationGame_EscalationGame.abi
 
 export async function readForkContinuation(client: ReadContract, escalationGameAddress: Address, blockNumber?: bigint) {
 	return await client.readContract({ abi: gameAbi, address: escalationGameAddress, functionName: 'forkContinuation', args: [], ...(blockNumber === undefined ? {} : { blockNumber }) })
@@ -103,7 +103,7 @@ export async function loadForkCarriedEscalationDeposits(client: Parameters<typeo
 /** Rechecks each claim against the question's current game: it must still be carried and unclaimed, and belong to `depositor`. */
 export async function verifyForkCarriedEscalationClaims(client: Parameters<typeof withClaimReadContext>[0], questionLedgerAddress: Address, depositor: Address, claims: readonly CarriedDepositClaim[]) {
 	await withClaimReadContext(client, async context => {
-		const childEscalationGameAddress = await context.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'escalationGame', args: [] })
+		const childEscalationGameAddress = await context.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'escalationGame', args: [] })
 		if (childEscalationGameAddress === zeroAddress) throw new Error(copy.inheritedClaimChildReportingUnavailable)
 		const lineage = await readCarryLineage(context, childEscalationGameAddress)
 		const seen = new Set<string>()
@@ -122,7 +122,7 @@ export async function withdrawForkedEscalationDeposits(client: WriteClient, ques
 	const universeId = await readQuestionLedgerUniverseId(client, questionLedgerAddress)
 	const claim = {
 		address: questionLedgerAddress,
-		abi: statoblast_QuestionLedger_QuestionLedger.abi,
+		abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 		functionName: 'withdrawForkedEscalationDeposits',
 		reviewTitle: claims.length === 1 ? copy.settleInheritedClaim : copy.settleInheritedClaims,
 		args: [getReportingOutcomeValue(outcome), claims.map(({ originGame, depositIndex }) => ({ originGame, depositIndex }))],

@@ -9,11 +9,11 @@ import { ensureChild, forkUniverse, getRepTokenAddress, getUniverseData, getZolt
 import { createQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { approveToken, getChildUniverseId, sortStringArrayByKeccak } from '../../testSupport/simulator/utils/utilities'
 import {
-	statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact,
+	statoblast_securityPool_admission_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
-	statoblast_QuestionLedger_QuestionLedger as ledgerArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
 } from '../../types/contractArtifact'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 

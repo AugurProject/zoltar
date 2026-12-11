@@ -6,7 +6,7 @@ import { writeContractAndWait, type WriteClient } from '../../testSupport/simula
 import { MAX_UINT256 } from '../../testSupport/simulator/utils/constants'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { depositIdOf, getActivationTime, readCarryTotal, readIsDepositConsumed } from '../../testSupport/simulator/utils/contracts/escalationGame'
-import { statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { FRESH_FORK_RESPONSE_PERIOD, ESCALATION_TIME_LENGTH } from './carryHelpers'
 import { useEscalationGameFixture } from './fixture'
@@ -34,9 +34,9 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		client = fixture.client
 	})
 
-	const readDeposits = async (game: Address, outcome: QuestionOutcome, start = 0n, count = MAX_UINT256) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDeposits', args: [outcome, start, count] })
-	const readDepositCount = async (game: Address, outcome: QuestionOutcome) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDepositCount', args: [outcome] })
-	const readDeposit = async (game: Address, outcome: QuestionOutcome, index: bigint) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDeposit', args: [outcome, index] })
+	const readDeposits = async (game: Address, outcome: QuestionOutcome, start = 0n, count = MAX_UINT256) => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDeposits', args: [outcome, start, count] })
+	const readDepositCount = async (game: Address, outcome: QuestionOutcome) => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDepositCount', args: [outcome] })
+	const readDeposit = async (game: Address, outcome: QuestionOutcome, index: bigint) => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDeposit', args: [outcome, index] })
 
 	// A child continuing `parent`, resumed and past its curve so `Yes` is final.
 	const deployFinalChildOf = async (parent: Address) => {
@@ -54,7 +54,7 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 		const depositEvent = (await client.waitForTransactionReceipt({ hash })).logs
 			.map(log => {
 				try {
-					return decodeEventLog({ abi: statoblast_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics })
+					return decodeEventLog({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics })
 				} catch (error) {
 					if (!isIgnorableLogDecodeError(error)) throw error
 					return undefined
@@ -90,9 +90,9 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 
 	test('an empty fork carry installs and records its source game', async () => {
 		const child = await deployForkContinuationEscalationGame(0n, { carryTotals: [0n, 0n, 0n] })
-		assert.notStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), zeroAddress, 'an empty carry still names its source')
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), child.testQuestionLedgerAddress)
-		assert.deepStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getCarryTotalsAttoRep' }), [0n, 0n, 0n])
+		assert.notStrictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), zeroAddress, 'an empty carry still names its source')
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sourceGame' }), child.testQuestionLedgerAddress)
+		assert.deepStrictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getCarryTotalsAttoRep' }), [0n, 0n, 0n])
 	})
 
 	test('a continuation claims each carried deposit by looking it up in its source game', async () => {
@@ -159,8 +159,8 @@ describe('Escalation Game: deposit lists and carried claims', () => {
 
 	test('a continuation starts with its carry and its backing, so it resumes without a funding step', async () => {
 		const child = await deployForkContinuationEscalationGame(0n, { carryTotals: [0n, reportBond, 0n] })
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), reportBond)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), reportBond)
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), reportBond)
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'getDisputeBackingAttoRep' }), reportBond)
 		await advanceForkContinuationPastStart(child.escalationGameAddress)
 	})
 })

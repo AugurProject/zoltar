@@ -5,7 +5,7 @@ import { approveToken, sortStringArrayByKeccak } from '../testSupport/simulator/
 import { readIterativeAttritionCost } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { createQuestion, makeQuestion } from '../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
-import { statoblast_EscalationGame_EscalationGame } from '../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame } from '../types/contractArtifact'
 import { useEscalationGameFixture } from './escalationGame/fixture'
 
 const DAY = 24n * 60n * 60n
@@ -18,7 +18,7 @@ describe('Audit regression: escalation fork clock', () => {
 		const { escalationGameAddress } = await fixture.deployEscalationGameWithProofPool()
 		await fixture.startEscalationFromFork(escalationGameAddress, reportBond, nonDecisionThresholdAttoRep, inheritedElapsed)
 		const expectedCost = inheritedElapsed === 0n ? 0n : await readIterativeAttritionCost(client, escalationGameAddress, inheritedElapsed)
-		const readCost = () => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' })
+		const readCost = () => client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' })
 
 		const question = makeQuestion('fork before escalation continuation resumes')
 		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
@@ -30,7 +30,7 @@ describe('Audit regression: escalation fork clock', () => {
 
 		await mockWindow.setTime(forkTime + DAY)
 		await fixture.resumeEscalationFromFork(escalationGameAddress)
-		assert.ok(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed' }), 'the continuation must resume after its universe already forked')
+		assert.ok(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed' }), 'the continuation must resume after its universe already forked')
 		const resumedAt = forkTime + DAY
 		assert.strictEqual(await readCost(), expectedCost, 'a fork before resume must add no elapsed time and must not underflow')
 

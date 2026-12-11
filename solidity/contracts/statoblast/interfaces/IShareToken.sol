@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { IQuestionLedger } from '../interfaces/IQuestionLedger.sol';
-import { BinaryOutcomes } from '../BinaryOutcomes.sol';
+import { IQuestionLedger } from './IQuestionLedger.sol';
+import { BinaryOutcomes } from '../libraries/BinaryOutcomes.sol';
 
 interface IShareToken {
 	function consumeSecurityPoolRecoveryCompleteSets(uint248 sourceUniverse, address holder, uint256 amountAttoShares) external returns (uint256 cumulativeClaimedAttoShares);

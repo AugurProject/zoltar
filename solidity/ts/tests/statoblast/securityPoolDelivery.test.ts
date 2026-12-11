@@ -1,7 +1,7 @@
 import { collateralBalance } from './burnEvidence'
 import { describe, expect, test } from 'bun:test'
 import type { Hex } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_tokens_ShareToken_ShareToken as shareArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact, statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_tokens_ShareToken_ShareToken as shareArtifact } from '../../types/contractArtifact'
 import { formatStorageSlot, getAddressMappingStorageSlot, getUintMappingStorageSlot } from '../../testSupport/storage'
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { getShareTokenSupplyAttoShares, redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/questionLedger'

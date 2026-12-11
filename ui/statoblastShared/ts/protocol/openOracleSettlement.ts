@@ -5,7 +5,7 @@ import { sameAddress } from '@zoltar/ui-core-shared/lib/address.js'
 import { isIgnorableLogDecodeError } from '@zoltar/ui-core-shared/lib/errors.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import { readOptionalMulticall } from '@zoltar/ui-zoltar-shared/protocol/core.js'
-import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory } from '../contractArtifact.js'
+import { statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory } from '../contractArtifact.js'
 import type { OpenOraclePriceSettlement } from '../types/contracts.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'
 
@@ -41,7 +41,7 @@ async function readReportCreator(client: Pick<ReadClient, 'multicall'>, openOrac
 // Generic OpenOracle reports have no pool freshness rule. Verify both sides of the callback/pool association.
 export async function loadCoordinatorPriceValidUntilTimestamp(client: Pick<ReadClient, 'multicall'>, openOracleAddress: Address, game: OpenOracleStatePreimage['game'], _chainId?: number, reportId?: bigint) {
 	if (game.callbackContract === zeroAddress || !hasOpenOracleFlag(game, OPEN_ORACLE_FLAG_TIME_TYPE) || game.reportTimestamp === 0n) return undefined
-	const abi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
+	const abi = statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
 	if (reportId === undefined) return undefined
 	const feed = await readReportCreator(client, openOracleAddress, reportId)
 	if (feed === undefined) return undefined
@@ -86,7 +86,7 @@ export async function getAuthenticatedReportFeed(client: Pick<ReadClient, 'multi
 	if (callbackContract === zeroAddress) return undefined
 	const feed = await readReportCreator(client, openOracleAddress, reportId)
 	if (feed === undefined) return undefined
-	const feedAbi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
+	const feedAbi = statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
 	const [candidate, callback, securityPool, universe, feedOracle] = await readOptionalMulticall(client, [
 		{ address: feed, abi: feedAbi, functionName: 'reportCandidates', args: [reportId] },
 		{ address: feed, abi: sharedFeedLinkAbi, functionName: 'reportCallback' },
@@ -119,7 +119,7 @@ export function getOpenOraclePriceSettlement(receipt: Partial<Pick<TransactionRe
 	for (const log of receipt.logs ?? []) {
 		if (!sameAddress(log.address, priceSource)) continue
 		try {
-			const decoded = decodeEventLog({ abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, data: log.data, topics: log.topics })
+			const decoded = decodeEventLog({ abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, data: log.data, topics: log.topics })
 			if (decoded.eventName === 'PriceReportRejected' && decoded.args.reportId === reportId) return { status: 'rejected', reason: priceReportRejectionReason(decoded.args.reason) }
 			if (decoded.eventName === 'PriceReportDeferred' && decoded.args.reportId === reportId) return { status: 'deferred', maxSettlementBaseFee: decoded.args.maxSettlementBaseFee }
 			if (decoded.eventName === 'PriceCandidateAccepted' && decoded.args.reportId === reportId) {

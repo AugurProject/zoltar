@@ -4,7 +4,7 @@ pragma solidity 0.8.39;
 import { ITwoWayConstantProductPair } from '../interfaces/ITwoWayConstantProductPair.sol';
 
 import { ERC20 } from '../../ERC20.sol';
-import { BinaryOutcomes } from '../../statoblast/BinaryOutcomes.sol';
+import { BinaryOutcomes } from '../../statoblast/libraries/BinaryOutcomes.sol';
 import { IERC1155Receiver } from '../../statoblast/interfaces/IERC1155Receiver.sol';
 import { IQuestionLedger, SystemState } from '../../statoblast/interfaces/IQuestionLedger.sol';
 

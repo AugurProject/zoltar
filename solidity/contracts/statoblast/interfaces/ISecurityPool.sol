@@ -6,9 +6,9 @@ import { Zoltar } from '../../Zoltar.sol';
 import { IQuestionLedger, ISecurityPoolFactory } from './IQuestionLedger.sol';
 import { ISecurityPoolForkCoordinator } from './ISecurityPoolForkCoordinator.sol';
 import { ISecurityPoolQuestionAdmissionPolicy } from './ISecurityPoolQuestionAdmissionPolicy.sol';
-import { SecurityPoolCapitalLedger } from '../SecurityPoolCapitalLedger.sol';
-import { SecurityPoolReporterLedger } from '../SecurityPoolReporterLedger.sol';
-import { SecurityPoolSettlement } from '../SecurityPoolSettlement.sol';
+import { SecurityPoolCapitalLedger } from '../securityPool/capital/SecurityPoolCapitalLedger.sol';
+import { SecurityPoolReporterLedger } from '../securityPool/reporting/SecurityPoolReporterLedger.sol';
+import { SecurityPoolSettlement } from '../securityPool/settlement/SecurityPoolSettlement.sol';
 
 /// @notice The security pool root: configuration, module registry, question registration and
 /// the callbacks that only canonical modules, question ledgers and reporter games may make.

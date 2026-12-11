@@ -2,8 +2,8 @@
 pragma solidity 0.8.39;
 
 import { IERC20 } from '../../IERC20.sol';
-import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
-import { SecurityPoolRepairAuction } from '../../statoblast/SecurityPoolRepairAuction.sol';
+import { SecurityPoolBoundClones } from '../../statoblast/libraries/SecurityPoolBoundClones.sol';
+import { SecurityPoolRepairAuction } from '../../statoblast/securityPool/repair/SecurityPoolRepairAuction.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../statoblast/interfaces/ISecurityPoolRepairAuctionCapital.sol';
 
 /// @dev Stands in for the security pool, the child capital ledger, the price feed and the fork

@@ -12,7 +12,7 @@ import { GENESIS_REPUTATION_TOKEN, TEST_ADDRESSES, MAX_UINT256 } from '../testSu
 import { deployStandaloneEscalationGame, drainEscalationGameRepForTest } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { ensureZoltarDeployed, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getERC20Balance, setupTestAccounts } from '../testSupport/simulator/utils/utilities'
-import { test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofTestPoolArtifact, ReputationToken_ReputationToken, statoblast_EscalationGame_EscalationGame, Zoltar_Zoltar } from '../types/contractArtifact'
+import { test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofTestPoolArtifact, ReputationToken_ReputationToken, statoblast_escalation_EscalationGame_EscalationGame, Zoltar_Zoltar } from '../types/contractArtifact'
 
 const ESCALATION_TIME_LENGTH = 4_233_600n
 const FORK_THRESHOLD = 20n * 10n ** 18n
@@ -72,14 +72,14 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		await fundReporterBalance(deployment.questionLedger, inheritedBackingAttoRep)
 		const [startBondAttoRep, nonDecisionThresholdAttoRep, elapsedAtFork, fixedQuestionOutcome, winnerHaircutPaidByFork] = startFromForkArgs
 		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: deployment.questionLedger, functionName: 'setContinuationElapsed', args: [elapsedAtFork] }))
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: deployment.escalationGame, functionName: 'startFromFork', args: [startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, winnerHaircutPaidByFork, source] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: deployment.escalationGame, functionName: 'startFromFork', args: [startBondAttoRep, nonDecisionThresholdAttoRep, fixedQuestionOutcome, winnerHaircutPaidByFork, source] }))
 		return deployment
 	}
 
 	/** An ordinary source game holding `deposits` (all by the test client), from which a continuation carries. */
 	const deploySourceGame = async (deposits: readonly (readonly [QuestionOutcome, bigint])[]) => {
 		const { escalationGame, questionLedger } = await deployGameWithQuestionLedger(getZoltarAddress())
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'start', args: [START_BOND, NON_DECISION_THRESHOLD] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'start', args: [START_BOND, NON_DECISION_THRESHOLD] }))
 		for (const [outcome, amount] of deposits) await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'depositOnOutcome', args: [client.account.address, outcome, amount] }))
 		return escalationGame
 	}
@@ -87,7 +87,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 
 	// Reporter custody, not the game's own token balance, backs a security pool game.
 	const fundReporterBalance = async (questionLedger: Address, amountAttoRep: bigint) => await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'fundReporterBalance', args: [amountAttoRep] }))
-	const readBacking = async (escalationGame: Address) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getDisputeBackingAttoRep' })
+	const readBacking = async (escalationGame: Address) => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getDisputeBackingAttoRep' })
 
 	beforeEach(async () => {
 		mockWindow = getAnvilWindowEthereum()
@@ -107,7 +107,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 			])
 			// Mutually exclusive reporter claims start from the actual remaining escrow, not the sum of all original principal.
 			const { escalationGame, questionLedger } = await deployStartedForkContinuation(getZoltarAddress(), [START_BOND, NON_DECISION_THRESHOLD, ESCALATION_TIME_LENGTH, QuestionOutcome.Yes, ownFork], childBacking, { source: sourceGame })
-			assert.deepStrictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getOutcomeBalancesAttoRep' }), [lowStake, NON_DECISION_THRESHOLD, NON_DECISION_THRESHOLD])
+			assert.deepStrictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getOutcomeBalancesAttoRep' }), [lowStake, NON_DECISION_THRESHOLD, NON_DECISION_THRESHOLD])
 			assert.strictEqual(await readBacking(escalationGame), childBacking)
 			await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumeEscalationGameFromFork' }))
 			const resumedAt = BigInt(await client.readContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumedAt' }))
@@ -123,10 +123,10 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		// The canonical factory passes the reporter escrow it reads in the transaction that starts and resumes the
 		// continuation, so a backing below that snapshot cannot exist at resume. The continuation escrows exactly it.
 		const { escalationGame, questionLedger } = await deployStartedForkContinuation(getZoltarAddress(), [1n, 10n, 0n, QuestionOutcome.Yes, true], sourcePrincipalAtFork, { carryTotals: [0n, sourcePrincipalAtFork, 0n], resolutionBalances: [0n, sourcePrincipalAtFork, 0n] })
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getDisputeBackingAttoRep' }), sourcePrincipalAtFork)
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getDisputeBackingAttoRep' }), sourcePrincipalAtFork)
 		assert.strictEqual(await readBacking(escalationGame), sourcePrincipalAtFork)
 		await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumeEscalationGameFromFork', args: [] }))
-		assert.ok(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'forkResumed', args: [] }), 'exactly funded continuation must resume')
+		assert.ok(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'forkResumed', args: [] }), 'exactly funded continuation must resume')
 	})
 
 	for (const forkBurnDivisor of [5n, 7n, 100n]) {
@@ -139,7 +139,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 				carryTotals: [0n, NON_DECISION_THRESHOLD, NON_DECISION_THRESHOLD],
 				resolutionBalances: [0n, inheritedBalance, inheritedBalance],
 			})
-			assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'canTriggerOwnFork' }), false)
+			assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'canTriggerOwnFork' }), false)
 			await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'resumeEscalationGameFromFork' }))
 			// A real REP burn lowers the universe threshold without changing this game's
 			// inherited threshold. A new report must use the game threshold consistently.
@@ -147,14 +147,14 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 			await writeContractAndWait(client, () => client.writeContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'burnRep', args: [0n, FORK_THRESHOLD * 10n] }))
 			const liveThreshold = await client.readContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'getForkThresholdAttoRep', args: [0n] })
 			assert.strictEqual(liveThreshold, FORK_THRESHOLD / 2n)
-			const preview = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.Yes, NON_DECISION_THRESHOLD] })
+			const preview = await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'previewDepositOnOutcome', args: [QuestionOutcome.Yes, NON_DECISION_THRESHOLD] })
 			await writeContractAndWait(client, () => client.writeContract({ abi: proofTestPoolArtifact.abi, address: questionLedger, functionName: 'depositOnOutcome', args: [client.account.address, QuestionOutcome.Yes, NON_DECISION_THRESHOLD] }))
 			assert.strictEqual(preview[1], NON_DECISION_THRESHOLD)
-			assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'nonDecisionState' }), 0n, 'a strict winning report must not fabricate a local non-decision')
-			assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'canTriggerOwnFork' }), false)
-			const endDate = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getEscalationGameEndDate' })
+			assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'nonDecisionState' }), 0n, 'a strict winning report must not fabricate a local non-decision')
+			assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'canTriggerOwnFork' }), false)
+			const endDate = await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getEscalationGameEndDate' })
 			if ((await mockWindow.getTime()) <= endDate) await mockWindow.setTime(endDate + 1n)
-			assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getFinalQuestionResolution' }), BigInt(QuestionOutcome.Yes))
+			assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGame, functionName: 'getFinalQuestionResolution' }), BigInt(QuestionOutcome.Yes))
 		})
 	}
 
@@ -223,7 +223,7 @@ describe('Audit regression: escalation fork burn divisor solvency', () => {
 		await mockWindow.setTime(forkResumedAt + 3n * 24n * 60n * 60n + 1n)
 		assert.strictEqual(
 			await client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
 				functionName: 'getFinalQuestionResolution',
 				args: [],

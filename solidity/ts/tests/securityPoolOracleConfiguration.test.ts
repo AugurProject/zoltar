@@ -5,7 +5,7 @@ import assert from '../testSupport/simulator/utils/assert'
 import { addressString } from '../testSupport/simulator/utils/bigint'
 import { GENESIS_REPUTATION_TOKEN, WETH_ADDRESS } from '../testSupport/simulator/utils/constants'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
-import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../types/contractArtifact'
+import { statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '../types/contractArtifact'
 import { boundCloneInitCode, priceFeedCloneBindings } from '../testSupport/boundClones'
 import { useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 import {

@@ -8,7 +8,7 @@ import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { depositIdOf, getEscrowedRepByVault, readCarryTotal, readEscalationGameEndDate, readIsDepositConsumed } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofLedgerArtifact } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofLedgerArtifact } from '../../types/contractArtifact'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { ESCALATION_TIME_LENGTH, FRESH_FORK_RESPONSE_PERIOD } from './carryHelpers'
 import { useEscalationGameFixture } from './fixture'
@@ -38,9 +38,9 @@ describe('Escalation Game: carried claim payouts', () => {
 	})
 
 	// The game's REP lives in its security pool reporter custody, not in the game contract.
-	const readBacking = async (escalationGameAddress: Address) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'getDisputeBackingAttoRep' })
+	const readBacking = async (escalationGameAddress: Address) => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'getDisputeBackingAttoRep' })
 
-	const readDepositCount = async (game: Address, outcome: QuestionOutcome) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDepositCount', args: [outcome] })
+	const readDepositCount = async (game: Address, outcome: QuestionOutcome) => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDepositCount', args: [outcome] })
 	const claimCarried = async (child: { testQuestionLedgerAddress: Address }, origin: Address, outcome: QuestionOutcome, index: bigint) => await claimCarriedDepositViaTestQuestionLedger(child.testQuestionLedgerAddress, origin, outcome, index)
 
 	// Test-only: empties the game's reporter custody by moving its REP out as the game itself.
@@ -63,7 +63,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		await fixture.claimWinningDepositAndReadClaimLog(child.testQuestionLedgerAddress, 0n, QuestionOutcome.Yes)
 		assert.strictEqual(await readBacking(child.escalationGameAddress), 0n, 'winner payout and haircut exhaust custody exactly')
 		// Custody is the game's only escrow figure, so an exhausted game has nothing left to reconcile or sweep.
-		await assert.rejects(client.simulateContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sweepResidualRepToQuestionLedger' }), /No sweepable REP/)
+		await assert.rejects(client.simulateContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'sweepResidualRepToQuestionLedger' }), /No sweepable REP/)
 	})
 
 	test('a carried claim pays the source game depositor without consulting vault escrow', async () => {
@@ -109,7 +109,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		assert.ok(residualRep > 0n, 'three nonzero outcome buckets should leave terminal losing carry after the winner is paid')
 		await writeContractAndWait(client, async () =>
 			client.writeContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: child.escalationGameAddress,
 				functionName: 'sweepResidualRepToQuestionLedger',
 				args: [],
@@ -178,7 +178,7 @@ describe('Escalation Game: carried claim payouts', () => {
 		await resumeEscalationFromFork(child.escalationGameAddress)
 		assert.strictEqual(await readCarryTotal(client, child.escalationGameAddress, QuestionOutcome.Yes), sourceCarryTotal)
 		assert.strictEqual(await readDepositCount(child.escalationGameAddress, QuestionOutcome.Yes), 0n, 'carried deposits stay in the source game')
-		assert.ok(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'forkResumed', args: [] }), 'continuation should resume in one call regardless of reporter count')
+		assert.ok(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: child.escalationGameAddress, functionName: 'forkResumed', args: [] }), 'continuation should resume in one call regardless of reporter count')
 	})
 
 	test('sybil reporters cannot exhaust a global payout-claim cap', async () => {

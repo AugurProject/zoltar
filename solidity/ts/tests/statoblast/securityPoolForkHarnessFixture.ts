@@ -3,7 +3,7 @@ import {
 	test_statoblast_CapitalLedgerHarness_CapitalLedgerTestComponents as componentsArtifact,
 	test_statoblast_SecurityPoolForkHarness_SecurityPoolForkHarness as rootArtifact,
 	test_statoblast_SecurityPoolForkHarness_SecurityPoolForkZoltarMock as zoltarArtifact,
-	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
+	statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
 } from '../../types/contractArtifact'
 import { deployCapitalImplementations, deployForkCoordinator, deployReporterLedger, deploySettlement, deploySettlementBook } from '../../testSupport/boundClones'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'

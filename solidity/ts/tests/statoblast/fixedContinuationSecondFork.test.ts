@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Zoltar_Zoltar as zoltarArtifact, statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact, statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
+import { Zoltar_Zoltar as zoltarArtifact, statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact, statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
 import { approveToken, overrideGenesisTheoreticalSupply } from '../../testSupport/simulator/utils/utilities'
 import { addRepToMigrationBalance, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'

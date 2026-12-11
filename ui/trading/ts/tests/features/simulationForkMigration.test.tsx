@@ -2,9 +2,9 @@ import { simulateSettlement } from '../../protocol/settlementSimulation.js'
 import { encodeAbiParameters, getAddress, keccak256 } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
 } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 /// <reference types='bun-types' />
 
