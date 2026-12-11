@@ -4948,20 +4948,20 @@ export const securityPoolRuntimeIdentities = {
 	SecurityPoolCapitalFeeStreams: { runtimeCodeHash: '0x3ef5c563cd0c9fbc1cd31a7cbaee63ec2690ee1a015380f75a9ebda3bd7619d6', runtimeCodeLength: 3345, immutableReferences: {} },
 	SecurityPoolSettlement: { runtimeCodeHash: '0xadeafe53a608e649ef0f21eb65c1757fc5c9a71873920bfc26b1befdcaad1487', runtimeCodeLength: 23356, immutableReferences: {} },
 	SecurityPoolSettlementBook: {
-		runtimeCodeHash: '0x002300a1ec306f4816229b9dbc75d281f44e44f8ae09a8f53a860a176d30cd03',
-		runtimeCodeLength: 20760,
+		runtimeCodeHash: '0x45d9d4cc7d87c5d1e44e3de968102320fe1e217186cff0af5ba094fca9355f60',
+		runtimeCodeLength: 20678,
 		immutableReferences: {
 			'54287': [
-				{ length: 32, start: 11480 },
-				{ length: 32, start: 15746 },
+				{ length: 32, start: 11383 },
+				{ length: 32, start: 15569 },
 			],
 			'54290': [
 				{ length: 32, start: 2874 },
 				{ length: 32, start: 8950 },
-				{ length: 32, start: 16726 },
-				{ length: 32, start: 16875 },
-				{ length: 32, start: 17015 },
-				{ length: 32, start: 19690 },
+				{ length: 32, start: 16549 },
+				{ length: 32, start: 16698 },
+				{ length: 32, start: 16838 },
+				{ length: 32, start: 19569 },
 			],
 		},
 	},

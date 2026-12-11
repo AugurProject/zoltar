@@ -38,6 +38,11 @@
 			"types": "./ts/deployment/initCodes.ts",
 			"bun": "./ts/deployment/initCodes.ts",
 			"default": "./js/deployment/initCodes.js"
+		},
+		"./deployment/runtimeCodeHashes": {
+			"types": "./ts/deployment/runtimeCodeHashes.generated.ts",
+			"bun": "./ts/deployment/runtimeCodeHashes.generated.ts",
+			"default": "./js/deployment/runtimeCodeHashes.generated.js"
 		}
 	},
 	"files": [
