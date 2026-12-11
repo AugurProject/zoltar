@@ -4,7 +4,8 @@
 
 This is a partial checkpoint for permanently locked liquidity. It checks the
 complete current inherited ERC-20 `_update` body and its actual internal-call
-execution, with mint, burn and transfer storage readback. The ordinary lock
+execution, the complete `_mint`, `_burn` and `_transfer` wrappers, and the
+complete public `transfer` entrypoint, with mint, burn and transfer storage readback. The ordinary lock
 history and finite storage history are proved separately. The complete public
 initializer and approval/spend/permit history lift remain open, so this
 checkpoint does not increase catalogue coverage.
@@ -18,6 +19,18 @@ checkpoint does not increase catalogue coverage.
   represented account balances and total supply. Their successful current
   generated calls produce the corresponding physical books. Self-transfers use
   the debit-before-credit source order.
+- `Motion.movement` and `Motion.call` execute the complete current inherited
+  wrappers at `fuel+12` and `fuel+13`. `wrappedMint`, `wrappedBurn` and
+  `wrappedTransfer` derive their successful physical books from the same finite
+  separation and represented-balance premises as the primitive update proofs.
+- `Transfer.publicTransfer` executes the complete current public `transfer`
+  function by name at fuel 50,000, including its direct `msg.sender` read,
+  parameter cleanup, `_transfer` call and Boolean return. The public entrypoint's context
+  uses the current pair's layouts and event declarations.
+- `Transfer.publicLock` derives the nondecreasing physical lock balance,
+  retention of the minimum and unchanged total supply for a complete successful
+  public transfer by an ordinary caller. Its lock minimum is physical readback
+  from the pre-state, not an assumed postcondition.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -32,13 +45,17 @@ checkpoint does not increase catalogue coverage.
 
 The native audit checks the actual pair's complete inherited update body,
 parameter and return bindings, balance/supply layouts and `Transfer` declaration.
-The 11 fixtures execute the generated helper and public selectors: distinct and
+The original 11 fixtures execute the generated helper and public selectors: distinct and
 coincident mint recipients, a lock donation, a self-transfer, full circulating
 burn, excess-burn rejection, checked mint overflow, permitted zero-value and
 rejected positive lock spending, and reinitialization rejection after a burn or
 coincident mints. Rejections preserve the observed LP fields and entry flag.
 The fixture seed is represented state; it does not assert execution of the
-complete initial-liquidity transaction.
+complete initial-liquidity transaction. Fourteen additional fixtures execute
+complete inherited wrappers and the current `transfer(address,uint256)` selector
+`0xa9059cbb`: successful mints, donation, self-transfer and burn, the four
+wrapper zero-address rejections, checked overflow, and public success and
+rejection paths. The original fixtures and counterexamples remain unchanged.
 
 ## Domain and remaining boundary
 

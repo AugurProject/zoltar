@@ -1,4 +1,5 @@
-import Trading38ActualUpdates
+import Trading38TransferLock
+import Trading38MotionFixtures
 import Trading38StorageHistory
 import Trading38Fixtures
 
@@ -14,7 +15,9 @@ open Lean in
 run_cmd
   let allowed := #[``propext,``Classical.choice,``Quot.sound]
   for name in #[``Trading38.updateLinked,``Trading38.Update.updateExecution,``Trading38.Update.updateCall,
-      ``Trading38.actualMint,``Trading38.actualBurn,``Trading38.actualTransfer,``Trading38.boundaries] do
+      ``Trading38.Motion.linked,``Trading38.Motion.movement,``Trading38.Motion.call,
+      ``Trading38.wrappedMint,``Trading38.wrappedBurn,``Trading38.wrappedTransfer,
+      ``Trading38.Transfer.publicTransfer,``Trading38.Transfer.publicLock,``Trading38.Motion.wrapperBoundaries,``Trading38.Motion.publicBoundaries,``Trading38.actualMint,``Trading38.actualBurn,``Trading38.actualTransfer,``Trading38.boundaries] do
     for dep in ← collectAxioms name do
       unless allowed.contains dep || nativeDecideAxiom (← getEnv) dep do
         throwError "Unexpected current LP ledger axiom {dep}"
@@ -34,3 +37,11 @@ run_cmd
 #print axioms Trading38.actualTransfer
 #print axioms Trading38.physicalPermanent
 #print axioms Trading38.boundaries
+
+#print axioms Trading38.wrappedMint
+#print axioms Trading38.Transfer.publicTransfer
+#print axioms Trading38.Motion.wrapperBoundaries
+
+#print axioms Trading38.Motion.publicBoundaries
+
+#print axioms Trading38.Transfer.publicLock
