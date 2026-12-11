@@ -94,7 +94,6 @@ contract EscalationGame is IEscalationGameEvents {
 	}
 
 	constructor() {
-		// The factory, the only owner, creates this implementation.
 		owner = msg.sender;
 	}
 
@@ -134,12 +133,6 @@ contract EscalationGame is IEscalationGameEvents {
 	}
 
 	// Curve pricing and finality
-	// Attrition cost = startBondAttoRep * exp( ln(ratio) * t / T ) where ratio = nonDecisionThresholdAttoRep / startBondAttoRep.
-	// Uses fixed-point with SCALE=1e6. ln(ratio) is cached at start to avoid recomputing it on every read.
-	// Series iterate until convergence (max iterations: atanh=MAX_ATANH_ITERATIONS, exp=MAX_EXP_ITERATIONS). Guarantees:
-	// - f(0) = startBondAttoRep, f(T) = nonDecisionThresholdAttoRep
-	// - f(t) monotonic increasing for t in (0,T)
-	// - f(t) <= nonDecisionThresholdAttoRep
 	function computeIterativeAttritionCostAttoRep(uint256 timeSinceStart) public view returns (uint256) {
 		return
 			EscalationGameMath.computeIterativeAttritionCostAttoRep(startBondAttoRep, nonDecisionThresholdAttoRep, lnRatioScaled, timeSinceStart, ESCALATION_TIME_LENGTH);
@@ -181,8 +174,7 @@ contract EscalationGame is IEscalationGameEvents {
 		return startTime + cachedFinalityElapsed;
 	}
 
-	/// @dev Resolves the fork coordinator once: the question ledger, its security pool and the coordinator are
-	/// each an external read.
+	/// @dev Resolve the coordinator and universe once for callers to reuse across external reads.
 	function _clock() internal view returns (ISecurityPoolForkCoordinator clock, uint248 universe) {
 		IQuestionLedger ledger = questionLedger();
 		clock = ISecurityPool(EscalationGameRepCustody.securityPool(address(ledger))).forkController();
@@ -216,8 +208,6 @@ contract EscalationGame is IEscalationGameEvents {
 		return _totalCostAt(clock.securityPoolTime(universe));
 	}
 
-	/// @dev Each external reader takes the security pool clock once and passes it down: a clock read crosses the
-	/// question ledger, the security pool and the fork coordinator.
 	function _totalCostAt(uint256 current) private view returns (uint256) {
 		if (current <= startTime) return 0;
 		uint256 elapsed = current - startTime;
@@ -344,11 +334,8 @@ contract EscalationGame is IEscalationGameEvents {
 		return consumedDeposits[depositId];
 	}
 
-	/// @dev Reads `originGame`'s deposit after proving this game carries it: `originGame` must be this
-	/// continuation's source or a game that source continues, transitively. Only continuations have a
-	/// source, so the walk stops at the first ordinary game. Every visited address was installed by the
-	/// canonical forker, and their universes have forked, so the deposit lists read here are complete
-	/// and immutable. Consumption is recorded here, so sibling continuations claim independently.
+	/// @dev Proves `originGame` is on the canonical forker-installed source chain, stopping at the first ordinary game.
+	/// Forked ancestors have immutable deposit lists. Consumption is local so sibling continuations claim independently.
 	function _consumeCarriedDeposit(uint8 outcomeIndex, address originGame, uint256 depositIndex) internal returns (Deposit memory deposit, uint256 depositId) {
 		address game = sourceGame;
 		while (game != originGame) {
@@ -411,10 +398,8 @@ contract EscalationGame is IEscalationGameEvents {
 		return amount;
 	}
 
-	/// @dev Copies the per-outcome carried principal and resolution balances of `sourceGame`, the game this fork
-	/// continuation continues. The source's universe has forked, so its deposits, and those of every game it
-	/// continues, are complete; claims read them from those games. The forker names the source from the security
-	/// pool reporter ledger.
+	/// @dev Copies per-outcome carry and resolution balances from the source named by the forker's reporter ledger lookup.
+	/// The source and its ancestors are frozen by their universe forks; claims read deposits from those games.
 	function _installForkCarry() internal {
 		address source = sourceGame;
 		uint256[3] memory carryTotalsAttoRep = IEscalationGameCarrySource(source).getCarryTotalsAttoRep();
@@ -432,9 +417,8 @@ contract EscalationGame is IEscalationGameEvents {
 		}
 	}
 
-	/// @dev Records the deposit of `amountAttoRep` the question ledger already moved into the game for `depositor`
-	/// on `outcome` and returns its deposit id. The question ledger previews this exact deposit earlier in the same
-	/// call; the preview enforces the open game, its start bond, the room left and the tie trim.
+	/// @dev The question ledger has transferred the REP and previewed this exact deposit in the same call,
+	/// enforcing the open game, start bond, remaining room and tie trim. Records it and returns its id.
 	function _recordDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) internal returns (uint256 depositId) {
 		address ledger = address(questionLedger());
 		// Indexing outcomeState panics for None.
@@ -484,11 +468,8 @@ contract EscalationGame is IEscalationGameEvents {
 		}
 	}
 
-	/// @dev In an ordinary game the minimum outcome balance is lost whichever outcome wins, so it is
-	/// burned as it grows (#1824). Ordinary balances only rise, each deposit raises one outcome and every
-	/// deposit runs this burn, so the minimum before the deposit is exactly what earlier deposits already
-	/// burned. Fork continuations skip it: a fork-fixed outcome can win holding the minimum balance, and
-	/// the other outcomes' escrow repays the principal the parent game already burned.
+	/// @dev The minimum balance is lost whichever outcome wins. Ordinary balances only rise, so burn each increase once (#1824).
+	/// Continuations skip this: a fork-fixed outcome can win at the minimum, and the other outcomes repay principal burned in the parent.
 	function _accrueOrdinarySurplus(address ledger, uint256 minimumBefore) private {
 		if (forkContinuation) return;
 		uint256 minimumBalance = _minimumOutcomeBalance();
@@ -512,10 +493,8 @@ contract EscalationGame is IEscalationGameEvents {
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
 	}
 
-	/// @dev Resumes a paused fork-continuation game. The forker starts the continuation, with its carry, and resumes
-	/// it in one transaction, and nothing moves the question's reporter escrow in between, so the inherited backing
-	/// is still in custody. The ledger resumes only in an operational branch, whose clock already runs on the
-	/// continued timeline.
+	/// @dev The forker installs carry and resumes the continuation atomically, so inherited backing remains in custody.
+	/// Its ledger must be in an operational branch whose clock continues the source timeline.
 	function _resumeFromFork() internal {
 		require(forkContinuation, 'No fork mode');
 		require(!forkResumed, 'Fork resumed');
@@ -686,8 +665,8 @@ contract EscalationGame is IEscalationGameEvents {
 
 	function _initializeStartParams(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) private {
 		if (owner != msg.sender) revert('Only owner');
-		// Both start paths set a positive start bond, so a zero bond marks an unstarted game; the game refuses a
-		// second start of either kind. Reading the bound ledger rejects the shared implementation.
+		// A zero start bond marks an unstarted game; both start paths must set a positive bond.
+		// Reading the bound ledger rejects the shared implementation.
 		questionLedger();
 		require(startBondAttoRep == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
 		startBondAttoRep = _startBondAttoRep;

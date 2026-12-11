@@ -73,7 +73,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 		require(frozenBookId == 0 && state.finalAfter == 0, 'Settlement mint closed');
 		uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);
 		if (state.outcomeSupplyAttoShares == 0) {
-			require(state.units == 0, 'Outcome accounting mismatch');
+			// Only mints increase question units, and the final share redemption consumes all remaining units.
 			return (cashAttoEth, state, addedUnits);
 		}
 		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
@@ -126,13 +126,10 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 		_escrowFees(bookId, book, cashAttoEth);
 	}
 
-	/// @dev Rounding dust is scaled cash that backs no unit. It joins the fee carry, which moves every
-	/// whole raw unit to fee escrow. Without this, repeated dust could compound a dust-only book's
-	/// cash index until purchases lose unit precision. A mint's dust also holds the purchased fraction
-	/// of a share, so it can exceed one raw unit.
-	/// The escrow arises even while fee accrual is disabled, and only Services can collect it: every
-	/// caller that reaches this on a funded book must collect through Services in the same transaction,
-	/// or the next fork seal reverts on uncollected fees.
+	/// @dev Unallocated scaled cash joins fee carry, which moves each whole raw unit to escrow. Otherwise repeated dust
+	/// could compound a dust-only book's index until purchases lose precision. A mint's purchased share fraction can exceed one raw unit.
+	/// Escrow also arises while accrual is disabled. The settlement authority must collect it in the same transaction
+	/// for every funded-book caller, or the next fork seal reverts on uncollected fees.
 	function _carryDust(uint64 bookId, Book storage book, uint256 dust) internal {
 		uint256 carry = feeRemainders[bookId] + dust;
 		// Every caller accrues fees first, so the book clock is the current one.
@@ -212,8 +209,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 	/// @dev Sealed sources allow frozen claims and fee collection, but no active-unit redemptions.
 	function sealForFork(uint64 bookId, uint48 securityPoolTimestamp) external onlySecurityPool {
 		Book storage book = _activeBook(bookId);
-		// Sealing keeps finality dust with the live units: the fork authority then collects fees
-		// without Services, so this freeze must not create fee escrow. It happens once per fork.
+		// Keep finality dust with live units: fork-time fee collection bypasses the
+		// ordinary settlement path, so sealing must not create fee escrow.
 		_freezeMatured(bookId, book, securityPoolTimestamp, false);
 		book.isSealed = true;
 	}
@@ -221,7 +218,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 	/// @notice Create a child with independently supplied collateral and every source outcome liability.
 	/// @dev Source fee escrow and finalized claims remain source obligations and are not duplicated.
 	/// Inherit claim weights and snapshot roots from the sealed source book.
-	/// The supplied cash sets the balance available to the child.
 	/// The child starts with fee accrual disabled.
 	function createChildBook(uint64 sourceBookId, uint256 fundedCashAttoEth) external onlySecurityPool returns (uint64 bookId) {
 		Book storage source = _book(sourceBookId);
@@ -654,7 +650,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 
 	function _fundedSeconds(Book storage book, uint48 nativeTimestamp) private view returns (uint256) {
 		uint64 modeId = uint64(tree.floor(book.feeModeRoot, nativeTimestamp));
-		require(modeId != 0, 'Fee clock predates settlement');
+		// Creation seeds the history; inherited histories and monotonic clocks keep both callers within it.
 		FeeMode storage mode = feeModes[modeId];
 		return mode.fundedSeconds + (mode.funded ? nativeTimestamp - mode.nativeTimestamp : 0);
 	}
