@@ -522,28 +522,31 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 			uint48 end = uint48(Math.min(nextFeeTime, state.feeEnd));
 			if (end > previousFeeTime) state.units -= state.feeRateAttoEthPerSecond * (end - previousFeeTime);
 		}
-		if (state.outcomeSupplyAttoShares == 0) return (0, 0);
-		require(outcomeShares <= state.outcomeSupplyAttoShares, 'Invalid outcome burn');
-		uint256 burned = SettlementMath.unitsForRedeemedShares(state.units, state.outcomeSupplyAttoShares, outcomeShares);
-		return (
-			_redemptionCash(cash, units, remainder, state.units, burned, _isMature(book, state.finalAfter, securityPoolTimestamp)),
-			_descaled(burned)
-		);
+		return
+			_quotePricedRedemption(cash, units, remainder, state, outcomeShares, _isMature(book, state.finalAfter, securityPoolTimestamp));
 	}
 
 	function _quoteRedemption(uint64 bookId, Book storage book, Question memory state, uint64 frozenBookId, uint256 outcomeShares, uint48 securityPoolTimestamp) private view returns (uint256 cashAttoEth, uint256 unitsBurned) {
-		// Losing outcome tokens may remain after every payable claim is burned.
-		if (state.outcomeSupplyAttoShares == 0) return (0, 0);
-		require(outcomeShares <= state.outcomeSupplyAttoShares, 'Invalid outcome burn');
-		if (outcomeShares == 0) return (0, 0);
-		unitsBurned = SettlementMath.unitsForRedeemedShares(state.units, state.outcomeSupplyAttoShares, outcomeShares);
-		if (frozenBookId == 0) {
-			cashAttoEth = _redemptionCash(book.cashAttoEth, book.units, feeRemainders[bookId], state.units, unitsBurned, !book.isSealed && _isMature(book, state.finalAfter, securityPoolTimestamp));
-			return (cashAttoEth, _descaled(unitsBurned));
-		}
+		if (frozenBookId == 0)
+			return
+				_quotePricedRedemption(book.cashAttoEth, book.units, feeRemainders[bookId], state, outcomeShares, !book.isSealed && _isMature(book, state.finalAfter, securityPoolTimestamp));
+		uint256 burned = _redemptionUnits(state, outcomeShares);
 		FrozenBook storage frozen = frozenBooks[frozenBookId];
 		if (frozen.sourceBookId != bookId) return (0, 0);
-		return (SettlementMath.cashForUnits(frozen.cashAttoEth, frozen.units, 0, unitsBurned), _descaled(unitsBurned));
+		return (SettlementMath.cashForUnits(frozen.cashAttoEth, frozen.units, 0, burned), _descaled(burned));
+	}
+
+	function _quotePricedRedemption(uint256 cash, uint256 units, uint256 remainder, Question memory state, uint256 outcomeShares, bool mature) private pure returns (uint256 cashAttoEth, uint256 unitsBurned) {
+		uint256 burned = _redemptionUnits(state, outcomeShares);
+		if (burned == 0) return (0, 0);
+		return (_redemptionCash(cash, units, remainder, state.units, burned, mature), _descaled(burned));
+	}
+
+	function _redemptionUnits(Question memory state, uint256 outcomeShares) private pure returns (uint256) {
+		// Losing outcome tokens may remain after every payable claim is burned.
+		if (state.outcomeSupplyAttoShares == 0) return 0;
+		require(outcomeShares <= state.outcomeSupplyAttoShares, 'Invalid outcome burn');
+		return SettlementMath.unitsForRedeemedShares(state.units, state.outcomeSupplyAttoShares, outcomeShares);
 	}
 
 	/// @dev Mature questions reserve their backing before an individual burn is priced.
