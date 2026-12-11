@@ -452,6 +452,13 @@ describe('Statoblast: central internal settlement units', () => {
 		expect(await quote(1n, 1n, 100n)).toEqual([0n, 0n])
 		await expect(redeem(1n, 1n, 100n)).rejects.toThrow('Invalid outcome burn')
 		expect(await quote(1n, 2n, 200n)).toEqual([200n, 200n])
+		const [empty] = await client.readContract({ ...target(), functionName: 'scaledQuestion', args: [1n, 1n] })
+		expect(empty.units).toBe(0n)
+		expect(empty.outcomeSupplyAttoShares).toBe(0n)
+		await mint(1n, 1n, 17n)
+		expect(await quote(1n, 1n, 17n)).toEqual([17n, 17n])
+		await redeem(1n, 1n, 17n)
+		expect(await quote(1n, 2n, 200n)).toEqual([200n, 200n])
 	})
 
 	test('partial burns of nearly exhausted ETH units round down and the last burn clears the book', async () => {

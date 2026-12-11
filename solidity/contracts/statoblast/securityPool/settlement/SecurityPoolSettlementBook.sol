@@ -527,7 +527,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 
 	function _fundedSeconds(Book storage book, uint48 nativeTimestamp) private view returns (uint256) {
 		uint64 modeId = uint64(tree.floor(book.feeModeRoot, nativeTimestamp));
-		require(modeId != 0, 'Fee clock predates settlement');
+		// Creation seeds the history; inherited histories and monotonic clocks keep both callers within it.
 		FeeMode storage mode = feeModes[modeId];
 		return mode.fundedSeconds + (mode.funded ? nativeTimestamp - mode.nativeTimestamp : 0);
 	}

@@ -102,6 +102,20 @@ describe('Escalation Game: lifecycle and guards', () => {
 		assert.strictEqual(outcomeBalancesAfterDeposit.invalid, 0n, 'invalid stake')
 	})
 
+	test('#1357 both start paths reject zero, inverted and equal logarithm inputs before evaluating the logarithm', async () => {
+		const game = await deployEscalationGameWithProofPool()
+		const target = { abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: game.escalationGameAddress, gas: 200_000n }
+		const invalidInputs: Array<[bigint, bigint]> = [
+			[0n, 1n],
+			[2n, 1n],
+			[1n, 1n],
+		]
+		for (const [bond, threshold] of invalidInputs) {
+			await assert.rejects(client.simulateContract({ ...target, functionName: 'start', args: [bond, threshold] }), /Invalid game start/)
+			await assert.rejects(client.simulateContract({ ...target, functionName: 'startFromFork', args: [bond, threshold, QuestionOutcome.None, false, zeroAddress] }), /Invalid game start/)
+		}
+	})
+
 	test('start and fork-resume lifecycle guards report every reachable failure reason', async () => {
 		const attacker = createWriteClient(mockWindow, TEST_ADDRESSES[1])
 		const unauthorized = await deployEscalationGameWithProofPool()
