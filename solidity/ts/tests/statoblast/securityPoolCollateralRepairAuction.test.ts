@@ -4,15 +4,15 @@ import { prepareSecurityPoolCollateralRepairAuction } from './securityPoolCollat
 import { parseAbi, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { boundCloneRuntimeCode, buildSecurityPoolAuctionBidRequest, buildSecurityPoolAuctionOpenRequest, loadSecurityPoolAuctionSnapshot, MAX_REPAIR_AUCTION_CLAIM_BATCH, quoteSecurityPoolAuctionBid, repairAuctionCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
-	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolRepairAuction } from '../SecurityPoolRepairAuction.sol';
+import { SecurityPoolRepairAuction } from '../securityPool/repair/SecurityPoolRepairAuction.sol';
 
 /// @notice A security pool's per-universe clocks, branch readiness and fork state.
 /// @dev Security pool time freezes at a universe's native fork and each child branch's

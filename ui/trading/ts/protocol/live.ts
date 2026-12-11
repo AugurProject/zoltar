@@ -1,5 +1,5 @@
 import { routerEthValue, loadTradingCollateralAsset } from './collateral.js'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { loadBudgetMint, loadMintFees, requireTokenMintFunding } from './minting.js'
 import { loadCentralSecurityPoolQuestion } from '@zoltar/ui-statoblast-shared/protocol/securityPoolState.js'
 import { requireCanonicalSecurityPoolOf } from '@zoltar/ui-statoblast-shared/protocol/trading.js'
@@ -10,7 +10,7 @@ import { formatQuestionIdHex } from '@zoltar/ui-core-shared/lib/questionId.js'
 import { estimateMintCheckpoint } from '@zoltar/ui-statoblast-shared/features/markets/lib/trading.js'
 import { bigintToSafeNumber, getAddress, zeroAddress, type Address, type Hash, type PublicClient, type WalletClient } from '@zoltar/core-shared/evm/ethereum'
 import { tradingContracts } from '../generated/contractArtifact.js'
-import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_questions_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { ZoltarQuestionData_ZoltarQuestionData, Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import type { DeploymentConfiguration } from './config.js'
 import { getActiveBackend } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
@@ -31,7 +31,7 @@ import { isRecoverableContractReadError } from '@zoltar/ui-core-shared/lib/error
 export { forkMigrationSettled, liveBalancesForMarket, lockedSourceBalance, marketAcceptsNewRisk, marketNewRiskBlocker, marketSettlementPath, OUTCOME_BALANCE_KEYS, shareBalanceScope, type LiveBalances, type LiveMarket } from './liveMarket.js'
 
 const securityPoolFactoryAbi = statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi
-const questionLedgerAbi = statoblast_QuestionLedger_QuestionLedger.abi
+const questionLedgerAbi = statoblast_questions_QuestionLedger_QuestionLedger.abi
 const zoltarAbi = Zoltar_Zoltar.abi
 const questionDataAbi = ZoltarQuestionData_ZoltarQuestionData.abi
 const pair = tradingContracts['contracts/trading/TwoWayConstantProductPair.sol'].TwoWayConstantProductPair

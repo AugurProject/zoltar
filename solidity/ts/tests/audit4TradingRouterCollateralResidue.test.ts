@@ -12,8 +12,8 @@ import {
 	trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory as factoryArtifact,
 	trading_TwoWayConstantProductRouter_TwoWayConstantProductRouter as routerArtifact,
 	trading_TwoWayConstantProductPair_TwoWayConstantProductPair as pairArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_tokens_ShareToken_ShareToken as sharesArtifact,
 } from '../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'

@@ -2,13 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { buildSecurityPoolAddQuestionRequest } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_QuestionForker_QuestionForker as nativeForkArtifact,
-	statoblast_QuestionLedger_QuestionLedger as ledgerArtifact,
-	statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact,
-	statoblast_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as nativeForkArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact,
+	statoblast_securityPool_admission_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact,
+	statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact,
 	test_statoblast_QuestionAdmissionPolicyHarness_QuestionAdmissionPolicyHarness as policyArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
@@ -116,6 +116,12 @@ describe('Statoblast: pluggable question admission', () => {
 		await expect(deployFixed([])).rejects.toThrow('Question list empty')
 		await expect(deployFixed([fixture.base.questionId, fixture.base.questionId])).rejects.toThrow('Choose increasing unique questions')
 		await expect(fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [3n, 1n] })).rejects.toThrow('Invalid page')
+		for (const { start, count } of [
+			{ start: 0n, count: 0n },
+			{ start: 2n, count: 1n },
+		])
+			expect(await fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [start, count] })).toEqual([])
+		await expect(fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [0n, 65n] })).rejects.toThrow('Invalid page')
 		await expect(fixture.deploySecurityPool(zeroAddress)).rejects.toThrow()
 	})
 

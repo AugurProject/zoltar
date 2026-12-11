@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
-import { statoblast_SecurityPool_SecurityPool as poolArtifact, statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as poolArtifact, statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact } from '../../types/contractArtifact'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'

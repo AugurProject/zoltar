@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeAbiParameters, encodeDeployData, encodeFunctionData, parseAbi, getAddress, parseAbiParameters, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
 	ReputationToken_ReputationToken as repArtifact,
 	statoblast_tokens_ShareToken_ShareToken as shareArtifact,
 } from '../../types/contractArtifact'
@@ -133,6 +133,13 @@ describe('Statoblast: central security pool and native question integration', ()
 		await fixture.register(secondQuestionId)
 		expect(await owner().readContract({ ...securityPool(), functionName: 'questionCount' })).toBe(2n)
 		expect(await owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [0n, 10n] })).toEqual([base.questionId, secondQuestionId])
+		expect(await owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [1n, (1n << 256n) - 1n] })).toEqual([secondQuestionId])
+		for (const { start, count } of [
+			{ start: 0n, count: 0n },
+			{ start: 2n, count: 10n },
+		])
+			expect(await owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [start, count] })).toEqual([])
+		await expect(owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [3n, 1n] })).rejects.toThrow('Invalid question page')
 		expect(poolFor(base.questionId).shareToken).not.toBe(poolFor(secondQuestionId).shareToken)
 		for (const question of [base.questionId, secondQuestionId]) {
 			const pool = poolFor(question).questionLedger

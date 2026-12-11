@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact, test_statoblast_ForkerSourceSpoof_ForkerSourceSpoof as spoofArtifact } from '../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame as gameArtifact, statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact, statoblast_questions_QuestionForker_QuestionForker as forkerArtifact, test_statoblast_ForkerSourceSpoof_ForkerSourceSpoof as spoofArtifact } from '../types/contractArtifact'
 import { deployContract } from '../testSupport/deployContract'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'

@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { EscalationGameBindings } from '../../statoblast/bindings/EscalationGameBindings.sol';
-import { QuestionLedgerBindings } from '../../statoblast/bindings/QuestionLedgerBindings.sol';
-import { SecurityPoolBindings } from '../../statoblast/bindings/SecurityPoolBindings.sol';
-import { SecurityPoolCapitalBindings } from '../../statoblast/bindings/SecurityPoolCapitalBindings.sol';
-import { SecurityPoolCapitalFeeStreamsBindings } from '../../statoblast/bindings/SecurityPoolCapitalFeeStreamsBindings.sol';
-import { SecurityPoolCommitmentIndexBindings } from '../../statoblast/bindings/SecurityPoolCommitmentIndexBindings.sol';
-import { SecurityPoolForkCoordinatorBindings } from '../../statoblast/bindings/SecurityPoolForkCoordinatorBindings.sol';
-import { SecurityPoolRepairAuctionBindings } from '../../statoblast/bindings/SecurityPoolRepairAuctionBindings.sol';
-import { SecurityPoolReporterLedgerBindings } from '../../statoblast/bindings/SecurityPoolReporterLedgerBindings.sol';
-import { SecurityPoolSettlementBindings } from '../../statoblast/bindings/SecurityPoolSettlementBindings.sol';
-import { SecurityPoolSettlementBookBindings } from '../../statoblast/bindings/SecurityPoolSettlementBookBindings.sol';
-import { SharedPoolPriceFeedBindings } from '../../statoblast/bindings/SharedPoolPriceFeedBindings.sol';
+import { EscalationGameBindings } from '../../statoblast/libraries/bindings/EscalationGameBindings.sol';
+import { QuestionLedgerBindings } from '../../statoblast/libraries/bindings/QuestionLedgerBindings.sol';
+import { SecurityPoolBindings } from '../../statoblast/libraries/bindings/SecurityPoolBindings.sol';
+import { SecurityPoolCapitalBindings } from '../../statoblast/libraries/bindings/SecurityPoolCapitalBindings.sol';
+import { SecurityPoolCapitalFeeStreamsBindings } from '../../statoblast/libraries/bindings/SecurityPoolCapitalFeeStreamsBindings.sol';
+import { SecurityPoolCommitmentIndexBindings } from '../../statoblast/libraries/bindings/SecurityPoolCommitmentIndexBindings.sol';
+import { SecurityPoolForkCoordinatorBindings } from '../../statoblast/libraries/bindings/SecurityPoolForkCoordinatorBindings.sol';
+import { SecurityPoolRepairAuctionBindings } from '../../statoblast/libraries/bindings/SecurityPoolRepairAuctionBindings.sol';
+import { SecurityPoolReporterLedgerBindings } from '../../statoblast/libraries/bindings/SecurityPoolReporterLedgerBindings.sol';
+import { SecurityPoolSettlementBindings } from '../../statoblast/libraries/bindings/SecurityPoolSettlementBindings.sol';
+import { SecurityPoolSettlementBookBindings } from '../../statoblast/libraries/bindings/SecurityPoolSettlementBookBindings.sol';
+import { SharedPoolPriceFeedBindings } from '../../statoblast/libraries/bindings/SharedPoolPriceFeedBindings.sol';
 
 contract TypedBindingsHarness {
 	function encodeEscalationGame(EscalationGameBindings.Config memory config) external pure returns (bytes memory) {

@@ -12,11 +12,11 @@ import { WETH9 } from '../../statoblast/WETH9.sol';
 import { ReputationToken } from '../../ReputationToken.sol';
 import { Zoltar } from '../../Zoltar.sol';
 import { IQuestionLedger } from '../../statoblast/interfaces/IQuestionLedger.sol';
-import { SecurityPoolCapitalLedger } from '../../statoblast/SecurityPoolCapitalLedger.sol';
+import { SecurityPoolCapitalLedger } from '../../statoblast/securityPool/capital/SecurityPoolCapitalLedger.sol';
 import { ICapitalFeeStreams } from '../../statoblast/interfaces/ICapitalAccounting.sol';
 import { SecurityPoolSettlementHarness as SecurityPoolSettlement } from './SecurityPoolSettlementHarness.sol';
-import { SecurityPoolSettlementBook } from '../../statoblast/SecurityPoolSettlementBook.sol';
-import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
+import { SecurityPoolSettlementBook } from '../../statoblast/securityPool/settlement/SecurityPoolSettlementBook.sol';
+import { SecurityPoolReporterLedger } from '../../statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol';
 import { CapitalLedgerTestComponents } from './CapitalLedgerHarness.sol';
 
 /// @dev Native migration is independently tested against Zoltar. This substitute

@@ -7,7 +7,7 @@ import { decodeStoredValue } from '@zoltar/ui-core-shared/lib/storedValueReader.
 import type { ReportingOutcomeKey, WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { getInfraContractAddresses } from './deploymentHelpers.js'
-import { statoblast_QuestionLedger_QuestionLedger as ledgerArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../contractArtifact.js'
+import { statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../contractArtifact.js'
 
 const depositEvent = parseAbiItem('event DepositOnOutcome(address indexed depositor, uint8 indexed outcome, uint256 amountAttoRep, uint256 depositIndex, uint256 cumulativeRepAmountAttoRep, uint256 resultingVaultDisputeStakedAttoRep)')
 const depositEventSelector = toEventSelector(depositEvent)

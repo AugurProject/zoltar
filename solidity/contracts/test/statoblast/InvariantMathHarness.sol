@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolSettlementMath } from '../../statoblast/SecurityPoolSettlementMath.sol';
-import { OraclePriceMath } from '../../statoblast/OraclePriceMath.sol';
+import { SecurityPoolSettlementMath } from '../../statoblast/securityPool/settlement/SecurityPoolSettlementMath.sol';
+import { OraclePriceMath } from '../../statoblast/oracle/OraclePriceMath.sol';
 import { TwoWayConstantProductMath } from '../../trading/TwoWayConstantProductMath.sol';
 
 contract InvariantMathHarness {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolPersistentMap } from '../../statoblast/SecurityPoolPersistentMap.sol';
-import { SecurityPoolFrozenHistory } from '../../statoblast/SecurityPoolFrozenHistory.sol';
+import { SecurityPoolPersistentMap } from '../../statoblast/securityPool/commitments/SecurityPoolPersistentMap.sol';
+import { SecurityPoolFrozenHistory } from '../../statoblast/securityPool/commitments/SecurityPoolFrozenHistory.sol';
 
 contract SettlementPersistentMapHarness {
 	using SecurityPoolPersistentMap for SecurityPoolPersistentMap.Store;

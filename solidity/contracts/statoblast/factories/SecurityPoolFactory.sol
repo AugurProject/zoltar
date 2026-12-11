@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolBindings } from '../bindings/SecurityPoolBindings.sol';
-import { SharedPoolPriceFeedBindings } from '../bindings/SharedPoolPriceFeedBindings.sol';
-import { QuestionLedgerBindings } from '../bindings/QuestionLedgerBindings.sol';
+import { SecurityPoolBindings } from '../libraries/bindings/SecurityPoolBindings.sol';
+import { SharedPoolPriceFeedBindings } from '../libraries/bindings/SharedPoolPriceFeedBindings.sol';
+import { QuestionLedgerBindings } from '../libraries/bindings/QuestionLedgerBindings.sol';
 import { ZoltarQuestionData } from '../../ZoltarQuestionData.sol';
 import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
 import { IQuestionLedger, ISecurityPoolFactory } from '../interfaces/IQuestionLedger.sol';
@@ -10,13 +10,13 @@ import { OpenOracle } from '../openOracle/OpenOracle.sol';
 import { Zoltar } from '../../Zoltar.sol';
 import { ShareTokenFactory } from './ShareTokenFactory.sol';
 import { IShareToken } from '../interfaces/IShareToken.sol';
-import { SharedPoolPriceFeed } from '../SharedPoolPriceFeed.sol';
+import { SharedPoolPriceFeed } from '../oracle/SharedPoolPriceFeed.sol';
 import { EscalationGameFactory } from './EscalationGameFactory.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
-import { QuestionLedger } from '../QuestionLedger.sol';
-import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
-import { SecurityPool } from '../SecurityPool.sol';
-import { SecurityPoolBoundClones } from '../SecurityPoolBoundClones.sol';
+import { QuestionLedger } from '../questions/QuestionLedger.sol';
+import { SecurityPoolUtils } from '../securityPool/SecurityPoolUtils.sol';
+import { SecurityPool } from '../securityPool/SecurityPool.sol';
+import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 contract SecurityPoolFactory is ISecurityPoolFactory {
 	ShareTokenFactory immutable shareTokenFactory;

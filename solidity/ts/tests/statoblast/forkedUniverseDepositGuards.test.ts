@@ -1,7 +1,7 @@
 import { describe, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact, statoblast_QuestionLedger_QuestionLedger as ledgerArtifact } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame as gameArtifact, statoblast_questions_QuestionForker_QuestionForker as forkerArtifact, statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact } from '../../types/contractArtifact'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'

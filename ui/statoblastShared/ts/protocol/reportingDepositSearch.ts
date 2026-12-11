@@ -7,7 +7,7 @@ import { getReportingOutcomeValue } from '@zoltar/ui-core-shared/lib/contractEnu
 import { sameAddress } from '@zoltar/ui-core-shared/lib/address.js'
 import { readRequiredMulticall, readOptionalMulticall } from '@zoltar/ui-zoltar-shared/protocol/core.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact } from '../contractArtifact.js'
+import { statoblast_escalation_EscalationGame_EscalationGame as gameArtifact } from '../contractArtifact.js'
 import { depositSearchLagging } from '../copy/reportingDeposits.js'
 import { locatedDepositKey, type LocatedDeposit } from './reportingDeposits.js'
 import { isHex, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'

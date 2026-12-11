@@ -4,7 +4,7 @@ import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { Zoltar_Zoltar as zoltarArtifact } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { advanceSimulationTime } from '@zoltar/ui-core-shared/simulation/clock.js'
 import { mintSimulationGenesisRep, requireQaAccount, reportBootstrapProgress, type BootstrapScenarioApplyParameters } from '@zoltar/ui-core-shared/simulation/bootstrap.js'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact, statoblast_QuestionForker_QuestionForker as forkerArtifact } from '../contractArtifact.js'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact, statoblast_questions_QuestionForker_QuestionForker as forkerArtifact } from '../contractArtifact.js'
 import { getInfraContractAddresses } from '../protocol/deploymentHelpers.js'
 import { sendSecurityPoolTransaction } from '../protocol/securityPool.js'
 

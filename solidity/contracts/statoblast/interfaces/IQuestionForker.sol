@@ -2,7 +2,7 @@
 pragma solidity 0.8.39;
 
 import { IQuestionLedger } from './IQuestionLedger.sol';
-import { BinaryOutcomes } from '../BinaryOutcomes.sol';
+import { BinaryOutcomes } from '../libraries/BinaryOutcomes.sol';
 interface IQuestionForker {
 	function initiateQuestionLedgerFork(IQuestionLedger questionLedger) external;
 	function materialize(IQuestionLedger questionLedger, uint248 targetUniverse, bool requireActivation) external returns (IQuestionLedger child);

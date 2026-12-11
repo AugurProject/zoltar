@@ -1,6 +1,6 @@
 import { encodeFunctionData, decodeFunctionResult, keccak256, parseAbi, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { isObjectRecord } from '@zoltar/core-shared/validation/guards'
-import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_SecurityPool_SecurityPool } from '../../types/contractArtifact'
+import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_securityPool_SecurityPool_SecurityPool } from '../../types/contractArtifact'
 import { verifyRuntimeIdentity } from '../../../../bots/shared/src/monitoring/runtime-identity'
 import { requireAddress } from './manifest'
 
@@ -44,5 +44,5 @@ export async function requireCoreFactoryRuntime(manifest: unknown, code: unknown
 	if ((await callFactory(rpc, factory, 'zoltar')).toLowerCase() !== protocol.toLowerCase()) throw new Error('SecurityPoolFactory belongs to another protocol generation')
 	// The factory's constructor created the security pool implementation every pool clones; its runtime pins the generation.
 	const implementation = await callFactory(rpc, factory, 'securityPoolImplementation')
-	verifyCompiledRuntime(await rpc('eth_getCode', [implementation, 'latest']), statoblast_SecurityPool_SecurityPool.evm.deployedBytecode, 'SecurityPool implementation')
+	verifyCompiledRuntime(await rpc('eth_getCode', [implementation, 'latest']), statoblast_securityPool_SecurityPool_SecurityPool.evm.deployedBytecode, 'SecurityPool implementation')
 }
