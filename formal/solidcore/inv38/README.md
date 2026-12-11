@@ -5,9 +5,10 @@
 This is a partial checkpoint for permanently locked liquidity. It checks the
 complete current inherited ERC-20 `_update` body and its actual internal-call
 execution, the complete `_mint`, `_burn` and `_transfer` wrappers, and the
-complete public `transfer` entrypoint, with mint, burn and transfer storage readback. The ordinary lock
+complete public `transfer` entrypoint and successful public `approve` calls,
+with mint, burn, transfer and allowance storage readback. The ordinary lock
 history and finite storage history are proved separately. The complete public
-initializer and approval/spend/permit history lift remain open, so this
+initializer and spending/permit history lift remain open, so this
 checkpoint does not increase catalogue coverage.
 
 ## Checked results
@@ -25,12 +26,28 @@ checkpoint does not increase catalogue coverage.
   separation and represented-balance premises as the primitive update proofs.
 - `Transfer.publicTransfer` executes the complete current public `transfer`
   function by name at fuel 50,000, including its direct `msg.sender` read,
-  parameter cleanup, `_transfer` call and Boolean return. The public entrypoint's context
-  uses the current pair's layouts and event declarations.
+  parameter cleanup, `_transfer` call and Boolean return. The public entrypoint's
+  context uses the current pair's layouts and event declarations.
 - `Transfer.publicLock` derives the nondecreasing physical lock balance,
   retention of the minimum and unchanged total supply for a complete successful
   public transfer by an ordinary caller. Its lock minimum is physical readback
   from the pre-state, not an assumed postcondition.
+- `Allowance.approveCall` executes the complete current four-argument `_approve`
+  at `fuel+6`; `approve3Call` executes its event-enabling three-argument wrapper
+  at `fuel+11`. Zero-owner and zero-spender rejection paths remain checked.
+  The internal allowance getter executes at `fuel+4`, with its existing fitting
+  stored-word premise.
+- `Allowance.actualApproval` derives the exact nested allowance write from any
+  successful current public `approve` call in the valid-word domain. The public
+  body reads `msg.sender` directly. Its source semantics also admit ordinary
+  approvals before initialization.
+- `Allowance.PublicApprovals.preserves` derives allowance readback, preserved LP
+  books and the ordinary authorization history from actual successful public
+  approvals. One admitted-pair separation premise and foreign-key separation
+  cover the trace; intermediate readbacks are conclusions. Its `locked` theorem
+  preserves the physical lock balance and total supply, and keeps represented
+  lock-owned allowances zero. Initial physical readback and an ordinary initial
+  authorization history are explicit.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -45,8 +62,11 @@ checkpoint does not increase catalogue coverage.
 
 The native audit checks the actual pair's complete inherited update body,
 parameter and return bindings, balance/supply layouts and `Transfer` declaration.
-The original 11 fixtures execute the generated helper and public selectors: distinct and
-coincident mint recipients, a lock donation, a self-transfer, full circulating
+It also checks the allowance getter, both approval wrappers, public `approve`,
+spending-helper and `transferFrom` body shapes, allowance layout and `Approval`
+declaration. Spending execution and its history correspondence remain open.
+The original 11 fixtures execute the generated helper and public selectors:
+distinct and coincident mint recipients, a lock donation, a self-transfer, full circulating
 burn, excess-burn rejection, checked mint overflow, permitted zero-value and
 rejected positive lock spending, and reinitialization rejection after a burn or
 coincident mints. Rejections preserve the observed LP fields and entry flag.
@@ -56,6 +76,13 @@ complete inherited wrappers and the current `transfer(address,uint256)` selector
 `0xa9059cbb`: successful mints, donation, self-transfer and burn, the four
 wrapper zero-address rejections, checked overflow, and public success and
 rejection paths. The original fixtures and counterexamples remain unchanged.
+Ten further public approval fixtures cover ordinary writes, maximum and zero values, replacement,
+zero-address rejections, pre-initialization approvals and retention of an
+existing lock-owned allowance. Two of those ten are deliberate outside-domain
+witnesses: the unrestricted source adapter accepts an approval from caller 1,
+and an operator can then debit its locked LP. They retain the existing ordinary
+caller restriction rather than inventing a contract guard against caller 1.
+There are 35 fixtures in total.
 
 ## Domain and remaining boundary
 
@@ -69,8 +96,9 @@ injectivity.
 
 The final logical balances must be shared by the ordinary call history and the
 concrete-write history. Their correspondence is not yet derived from complete
-public initializer, approval, permit and spending executions. Initial physical
-zero/readback and foreign-slot separation are explicit. The generated primitive
+public initializer, permit and spending executions. The ordinary public-approval
+history segment now derives its physical correspondence from actual calls.
+Initial physical zero/readback and foreign-slot separation are explicit. The generated primitive
 refinement does not silently turn the source census into that missing history
 lift. No calldata-decoder, EVM bytecode or gas theorem is claimed.
 
