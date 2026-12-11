@@ -1,0 +1,95 @@
+# Trading INV-38: current LP ledger refinement
+
+[Catalogue claim](../../../docs/reference/trading/invariants.html#invariant-38) · [Proof entrypoint](Trading38Proved.lean)
+
+This is a partial checkpoint for permanently locked liquidity. It checks the
+complete current inherited ERC-20 `_update` body and its actual internal-call
+execution, with mint, burn and transfer storage readback. The ordinary lock
+history and finite storage history are proved separately. The complete public
+initializer and approval/spend/permit history lift remain open, so this
+checkpoint does not increase catalogue coverage.
+
+## Checked results
+
+- `Update.updateExecution` executes the complete generated body at `fuel+7`.
+  `Update.updateCall` executes its actual pair-table entry at `fuel+8`, restores
+  caller locals and preserves the exact storage-write result through logging.
+- `actualMint`, `actualBurn` and `actualTransfer` derive arithmetic readiness from
+  represented account balances and total supply. Their successful current
+  generated calls produce the corresponding physical books. Self-transfers use
+  the debit-before-credit source order.
+- `initializedBooks` and `physicalInitialization` prove both primitive mint
+  writes, including a recipient equal to the lock. The logical supply is the
+  scale, and both mints to the lock increase its balance by that full scale.
+- `permanentlyLocked` proves the 1,000-unit minimum, nonzero supply and word bound
+  over ordinary authorization and ledger histories. Zero-value `transferFrom`
+  calls naming the lock remain admitted. Additional transfers to the lock
+  increase its balance by the transferred amount.
+- `StorageRun.preserves` proves physical readback for concrete primitive writes
+  and foreign-slot writes under one finite trace-footprint separation premise.
+  It does not exclude positive lock debits. `physicalPermanent` combines that
+  readback with the separately derived ordinary history.
+
+The native audit checks the actual pair's complete inherited update body,
+parameter and return bindings, balance/supply layouts and `Transfer` declaration.
+The 11 fixtures execute the generated helper and public selectors: distinct and
+coincident mint recipients, a lock donation, a self-transfer, full circulating
+burn, excess-burn rejection, checked mint overflow, permitted zero-value and
+rejected positive lock spending, and reinitialization rejection after a burn or
+coincident mints. Rejections preserve the observed LP fields and entry flag.
+The fixture seed is represented state; it does not assert execution of the
+complete initial-liquidity transaction.
+
+## Domain and remaining boundary
+
+The logical histories use the source's successful arithmetic guards and valid
+ABI words. The ordinary authorization model assumes that callers do not
+originate from address 1 and that no successful LP permit is signed by address 1.
+It proves that lock-owned allowances remain zero, hence successful spending from
+the lock has amount zero. Pre-initialization approvals by other owners need not
+be empty. Physical proofs use finite account/key separation, not global hash
+injectivity.
+
+The final logical balances must be shared by the ordinary call history and the
+concrete-write history. Their correspondence is not yet derived from complete
+public initializer, approval, permit and spending executions. Initial physical
+zero/readback and foreign-slot separation are explicit. The generated primitive
+refinement does not silently turn the source census into that missing history
+lift. No calldata-decoder, EVM bytecode or gas theorem is claimed.
+
+## Source correspondence and replay
+
+The baseline remains main `4e35331bcc`, native solc `0.8.39+commit.ce47f2c8`,
+SolidCore `e35dfa436c3855f16a9ed15d251ec5c640dd4399` and Lean 4.36.0.
+[Current/check.py](Current/check.py) compiles the canonical main profile, checks
+89 import-closure inputs (83 raw source pins plus vendor aliases), and verifies
+43 inherited function/modifier bodies and their 19 storage writes. Only
+`ERC20._update` writes LP balances or supply. The pair's mint sites are exactly
+the two initializer mints and one addition mint; the sole burn site is removal.
+The checker rejects update overrides, runtime assembly, storage aliases,
+delegatecalls, extra writers, changed layouts and changed selectors.
+
+```sh
+python3 -B formal/solidcore/inv38/Current/check.py "$PWD" "$SOLC_039"
+python3 -B formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-lp-ledger
+SOLC_039="$SOLC_039" python3 -B -m unittest discover \
+  -s formal/solidcore/inv38/Current -p test_check.py
+```
+
+The models must include the current pair and mandatory trading math harness.
+Shared balance helpers are staged without requesting the REP-token model.
+An explicit `--with-pair` still requires the existing reserve-backing refinement.
+The root audit allows only standard axioms for the pure histories/readback, and
+standard axioms plus Boolean native-evaluator facts for current generated checks
+and fixtures.
+
+Existing compiled owner coverage includes the minimum lock after all circulating
+LP exits, direct/router initialization with distinct or coincident recipients,
+LP transfers, dust exits and permit/allowance replay and deadline boundaries:
+
+```sh
+bun run ensure-contract-artifacts
+bun ./tooling/testing/bun-test.mts --preload ./bun-test-setup-ui.ts \
+  --test-name-pattern '100,000-raw-share seed|initialization separates minted liquidity|transferring LP tokens|dust LP position exit|enforces LP deadlines' \
+  ./solidity/ts/tests/trading/pairRouter.integration.test.ts
+```

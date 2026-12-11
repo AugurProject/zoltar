@@ -73,6 +73,23 @@ class OptionalModels(unittest.TestCase):
                                       with_fork_guards=True, with_universe_id=True)
         self.assertLessEqual({'Uni02Proved', 'Uni04Proved', 'Uni04Internal', 'Uni04Fixtures'}, compiled)
 
+    def test_lp_ledger_requires_pair_and_shared_balance_helpers_only(self):
+        compiled = self.compile_group([
+            'contracts/trading/TwoWayConstantProductPair.sol/TwoWayConstantProductPair.lean',
+        ], with_lp_ledger=True)
+        self.assertLessEqual({'Trading38Proved', 'Trading38ActualUpdates', 'Trading38StorageHistory',
+                              'Trading38Fixtures', 'Trading38Bindings', 'Inv39Balances',
+                              'Inv39BalanceSlots', 'Inv37PairGenerated'}, compiled)
+        for unrelated in ('Inv37PairSwap', 'Inv39Generated', 'Inv39Model', 'Inv08Generated',
+                          'Inv40MainProved', 'Inv01Generated', 'Inv27Generated'):
+            self.assertNotIn(unrelated, compiled)
+
+    def test_lp_ledger_preserves_explicit_pair_refinement(self):
+        compiled = self.compile_group([
+            'contracts/trading/TwoWayConstantProductPair.sol/TwoWayConstantProductPair.lean',
+        ], with_lp_ledger=True, with_pair=True)
+        self.assertLessEqual({'Trading38Proved', 'Inv37PairSwap', 'Inv37PairCheck'}, compiled)
+
     def test_mask_requires_no_fee_stream_settlement_threshold_or_index_model(self):
         self.check_isolated_group('contracts/DeploymentStatusOracle.sol/DeploymentStatusOracle.lean',
                                   'with_mask', 'Inv44Proved')
@@ -246,6 +263,7 @@ class OptionalModels(unittest.TestCase):
 
     def test_explicit_streams_retains_all_requested_endpoints(self):
         models = [
+            'contracts/trading/TwoWayConstantProductPair.sol/TwoWayConstantProductPair.lean',
             'contracts/Zoltar.sol/Zoltar.lean',
             'contracts/statoblast/SecurityPoolUtils.sol/SecurityPoolUtils.lean',
             'contracts/statoblast/SecurityPoolCommitmentIndex.sol/SecurityPoolCommitmentIndex.lean',
@@ -265,7 +283,8 @@ class OptionalModels(unittest.TestCase):
                      'with_stream_history': 'Inv08MainHistoryProved',
                      'with_stream_funded_history': 'Inv08MainFundedProved',
                      'with_universe_id': 'Uni04Proved',
-                     'with_fork_guards': 'Uni02Proved'}
+                     'with_fork_guards': 'Uni02Proved',
+                     'with_lp_ledger': 'Trading38Proved'}
         for helpers in ((), ('with_stream_search',), ('with_stream_integral',), ('with_stream_preview',),
                         ('with_stream_release',), ('with_stream_checkpoint',), ('with_stream_initialize',), ('with_stream_funding',), ('with_stream_history',), ('with_stream_funded_history',), tuple(endpoints)):
             with self.subTest(helpers=helpers):

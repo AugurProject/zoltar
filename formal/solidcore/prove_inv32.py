@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from replay_inv39 import stage as stage_reputation
 
 
-def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False, with_scalar_core=False, with_stream_search=False, with_stream_integral=False, with_stream_preview=False, with_stream_release=False, with_stream_checkpoint=False, with_stream_initialize=False, with_stream_funding=False, with_stream_history=False, with_stream_funded_history=False, with_universe_id=False, with_fork_guards=False):
+def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False, with_scalar_core=False, with_stream_search=False, with_stream_integral=False, with_stream_preview=False, with_stream_release=False, with_stream_checkpoint=False, with_stream_initialize=False, with_stream_funding=False, with_stream_history=False, with_stream_funded_history=False, with_universe_id=False, with_fork_guards=False, with_lp_ledger=False):
     harness = 'TwoWayConstantProductMathHarness'
     model = models / 'contracts/trading/test' / (harness + '.sol') / (harness + '.lean')
     here = Path(__file__).parent
@@ -24,6 +24,8 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         # are built only when a required trading module imports them.
         entries = [(32, 'Inv32MainProved.lean'), (33, 'Inv33Main.lean'), (35, 'Inv35Proved.lean'),
                    (36, 'Inv36Proved.lean'), (37, 'Inv37MainGenerated.lean')]
+        if with_lp_ledger:
+            entries.append((38, 'Trading38Proved.lean'))
         roots = set()
         optional = set()
         if with_thresholds or with_streams or with_universe_id or with_fork_guards:
@@ -101,7 +103,7 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
             eager.discard('08')
         if (with_universe_id or with_fork_guards) and not with_thresholds and not with_streams:
             eager.discard('40')
-        directories = selected | {'03', '08', '40'}
+        directories = selected | {'03', '08', '40'} | ({'39'} if with_lp_ledger else set())
         for number in directories:
             for source in (here / f'inv{number}').glob('*.lean'):
                 shutil.copyfile(source, work / source.name)
@@ -115,10 +117,11 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         # The current pair mathematics is an optional dependency of the history lift.
         shutil.copyfile(here / 'inv08/Current/Inv08Current.lean', work / 'Inv08Current.lean')
         optional.add('Inv08Current')
-        if with_pair:
+        if with_pair or with_lp_ledger:
             pair = 'TwoWayConstantProductPair'
             pair_model = models / 'contracts/trading' / (pair + '.sol') / (pair + '.lean')
             shutil.copyfile(pair_model, work / 'Inv37PairGenerated.lean')
+        if with_pair:
             if not (here / 'pair/Inv37PairSwap.lean').is_file():
                 raise FileNotFoundError(here / 'pair/Inv37PairSwap.lean')
             roots.update(('Inv37PairGenerated', 'Inv37PairSwap'))
@@ -190,5 +193,6 @@ if __name__ == '__main__':
     cli.add_argument('--with-stream-funded-history', action='store_true', help='check the complete current initialized funding/checkpoint history refinement and INV-08 frequency, balances, vesting and remainder')
     cli.add_argument('--with-universe-id', action='store_true', help='prove UNI-04 from the complete current public and internal child-universe ID getters')
     cli.add_argument('--with-fork-guards', action='store_true', help='check current fork registration guards and counterexamples; not the full UNI-02 catalogue wording')
+    cli.add_argument('--with-lp-ledger', action='store_true', help='check the current inherited LP ledger and represented lock history; not the complete trading INV-38 public API lift')
     args = cli.parse_args()
-    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core, args.with_stream_search, args.with_stream_integral, args.with_stream_preview, args.with_stream_release, args.with_stream_checkpoint, args.with_stream_initialize, args.with_stream_funding, args.with_stream_history, args.with_stream_funded_history, args.with_universe_id, args.with_fork_guards)
+    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core, args.with_stream_search, args.with_stream_integral, args.with_stream_preview, args.with_stream_release, args.with_stream_checkpoint, args.with_stream_initialize, args.with_stream_funding, args.with_stream_history, args.with_stream_funded_history, args.with_universe_id, args.with_fork_guards, args.with_lp_ledger)
