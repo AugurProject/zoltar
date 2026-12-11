@@ -48,7 +48,8 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @notice The period over which every stream of schedule `kind` vests.
 	function rewardDuration(uint8 kind) public view returns (uint48) {
-		require(kind <= RESOLUTION_FEES, 'Module requires a clone');
+		// Keep the checked uint8 overflow diagnostic for unsupported kind 255.
+		require(kind + 1 <= RESOLUTION_FEES + 1, 'Module requires a clone');
 		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
 		return kind == PURCHASE_FEES ? config.purchaseFeePeriod : config.resolutionFeePeriod;
 	}
