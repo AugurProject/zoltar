@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Unlicense
+// SPDX-License-Identifier: Unlicense AND MIT
 pragma solidity 0.8.39;
 
 import { BinaryOutcomes } from '../statoblast/libraries/BinaryOutcomes.sol';
@@ -9,11 +9,18 @@ import { IERC1155Receiver } from '../statoblast/interfaces/IERC1155Receiver.sol'
 import { Math } from '../statoblast/openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { ITradingShareToken } from './interfaces/ITradingShareToken.sol';
 import { ITwoWayConstantProductPair } from './interfaces/ITwoWayConstantProductPair.sol';
-import { TradingLiquidityToken } from './TradingLiquidityToken.sol';
+import { ERC20 } from '../ERC20.sol';
+import { AuthorizationSignatures } from '../vendor/authorization/AuthorizationSignatures.sol';
 import { TwoWayConstantProductMath } from './TwoWayConstantProductMath.sol';
 import { TokenId } from '../statoblast/tokens/TokenId.sol';
 
-contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
+contract TwoWayConstantProductPair is ERC20, IERC1155Receiver {
+	string private constant NAME = 'Zoltar Two-Way LP';
+	bytes32 private constant NAME_HASH = keccak256(bytes(NAME));
+	bytes32 private constant VERSION_HASH = keccak256('1');
+	bytes32 private constant PERMIT_TYPEHASH = keccak256('Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)');
+	mapping(address => uint256) public nonces;
+
 	uint256 public constant MINIMUM_LIQUIDITY = 1_000;
 	address public constant MINIMUM_LIQUIDITY_LOCK = address(1);
 
@@ -48,7 +55,7 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		_;
 	}
 
-	constructor(IQuestionLedger _questionLedger, uint256 _feeBps, address predeploymentShareSink) {
+	constructor(IQuestionLedger _questionLedger, uint256 _feeBps, address predeploymentShareSink) ERC20(NAME, 'Z2LP') {
 		factory = msg.sender;
 		questionLedger = _questionLedger;
 		shareToken = ITradingShareToken(address(_questionLedger.shareToken()));
@@ -59,6 +66,20 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		noTokenId = TokenId.getTokenId(universeId, BinaryOutcomes.BinaryOutcome.No);
 		feeBps = _feeBps;
 		_quarantinePredeploymentShares(predeploymentShareSink);
+	}
+
+	/// @dev ERC-2612 support adapted from MIT-licensed OpenZeppelin Contracts v5.2.0 ERC20Permit.
+	/// AuthorizationSignatures supplies the OpenZeppelin-derived EIP-712 and ECDSA operations.
+	function DOMAIN_SEPARATOR() public view returns (bytes32) {
+		return AuthorizationSignatures.domainSeparator(NAME_HASH, VERSION_HASH, address(this));
+	}
+
+	function permit(address owner, address spender, uint256 value, uint256 deadline, uint8 v, bytes32 r, bytes32 s) external {
+		require(block.timestamp <= deadline, 'ERC2612 permit expired');
+		uint256 nonce = nonces[owner]++;
+		bytes32 structHash = keccak256(abi.encode(PERMIT_TYPEHASH, owner, spender, value, nonce, deadline));
+		require(AuthorizationSignatures.recover(AuthorizationSignatures.hashTypedData(DOMAIN_SEPARATOR(), structHash), v, r, s) == owner, 'ERC2612 invalid signer');
+		_approve(owner, spender, value);
 	}
 
 	function _quarantinePredeploymentShares(address sink) private {
