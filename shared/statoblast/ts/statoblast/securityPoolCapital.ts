@@ -311,22 +311,34 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	if (!Number.isSafeInteger(chainId) || chainId <= 0 || block.number === undefined || block.hash === undefined) throw new Error('A confirmed block is required for capital accounting.')
 	const blockNumber = block.number
 	const read = (target: Address, functionName: string, args: readonly AbiValue[] = []) => client.readContract({ address: target, abi, functionName, args, blockNumber })
-	const universeId = decodeUint(parameters.universeId ?? (await read(securityPool, 'originUniverseId')), 'Universe ID', 248)
-
-	const capitalLedger = decodeAddress(await read(securityPool, 'capitalLedger', [universeId]), 'Capital contract')
+	const universe = parameters.universeId === undefined ? read(securityPool, 'originUniverseId').then(value => decodeUint(value, 'Universe ID', 248)) : Promise.resolve(decodeUint(parameters.universeId, 'Universe ID', 248))
 	const readStates = async () => {
+		const universeId = await universe
+		const capitalLedger = decodeAddress(await read(securityPool, 'capitalLedger', [universeId]), 'Capital contract')
 		const lens = decodeAddress(await read(capitalLedger, 'lens'), 'Capital lens')
-		return Promise.all([read(lens, 'poolState', [capitalLedger]), owner === undefined ? undefined : read(lens, 'ownerState', [capitalLedger, owner])])
+		const states = await Promise.all([read(lens, 'poolState', [capitalLedger]), owner === undefined ? undefined : read(lens, 'ownerState', [capitalLedger, owner])])
+		return { universeId, capitalLedger, states }
 	}
-	const [states, settlementValue, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod, feedValue] = await Promise.all([
+	const readOutcomeRate = async () => {
+		const settlement = decodeAddress(await read(securityPool, 'settlement'), 'Settlement contract')
+		const book = decodeAddress(await read(settlement, 'ledger'), 'Payout records')
+		return read(book, 'minimumOutcomeExchangeRate')
+	}
+	const readOracle = async () => {
+		const feedValue = await read(securityPool, 'priceFeed', [await universe])
+		const exposureLimit = feedValue === zeroAddress ? 0n : await read(decodeAddress(feedValue, 'Shared price feed'), 'acceptedExposureLimitAttoEth')
+		return { feedValue, exposureLimit }
+	}
+	// Attach every branch to one aggregate immediately. Only canonical address dependencies serialize reads.
+	const [{ universeId, capitalLedger, states }, minimumOutcomeRate, { feedValue, exposureLimit }, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod] = await Promise.all([
 		readStates(),
-		read(securityPool, 'settlement'),
+		readOutcomeRate(),
+		readOracle(),
 		read(securityPool, 'annualFeeBps'),
 		read(securityPool, 'minimumPurchaseFeeAttoEth'),
 		read(securityPool, 'minimumCommitmentAttoEth'),
 		read(securityPool, 'purchaseFeePeriod'),
 		read(securityPool, 'resolutionFeePeriod'),
-		read(securityPool, 'priceFeed', [universeId]),
 	])
 	const [poolValue, ownerStateValue] = states
 	const [
@@ -359,8 +371,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	] = decodeFields(poolValue, POOL_FIELDS, 'Invalid capital pool snapshot.')
 	if (decodeAddress(pool, 'Security pool') !== securityPool || decodeUint(poolUniverse, 'Universe ID', 248) !== universeId) throw new Error('Capital pool snapshot identity mismatch.')
 	const commitmentIndex = decodeAddress(indexValue, 'Pool capacity contract')
-	const [bookValue, exposureLimit] = await Promise.all([read(decodeAddress(settlementValue, 'Settlement contract'), 'ledger'), feedValue === zeroAddress ? 0n : read(decodeAddress(feedValue, 'Shared price feed'), 'acceptedExposureLimitAttoEth')])
-	const minimumOutcomeRate = await read(decodeAddress(bookValue, 'Payout records'), 'minimumOutcomeExchangeRate')
+
 	let account: SecurityPoolCapitalOwner = { freeAttoRep: 0n, feesAttoEth: 0n, targetHealthFactorBps: 0n, positionId: 0n }
 	let principal: unknown = 0n
 	let commitment: unknown = 0n

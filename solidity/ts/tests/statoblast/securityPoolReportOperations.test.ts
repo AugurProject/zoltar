@@ -295,7 +295,7 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 		if (report === undefined) throw new Error('Missing accepted funding report')
 		const data = encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'setCommitmentWithReport', args: [report, 100n * unit] })
 		expect((await run(context, [{ gasLimit: 1_000_000n, data }])).map(event => event.success)).toEqual([true])
-		expect((await context.sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [context.sponsor.account.address] })).slice(0, 2)).toEqual([3000n * unit, 100n * unit])
+		expect((await readOwnerCollateral(context.sponsor, capital().address, context.sponsor.account.address)).slice(0, 2)).toEqual([3000n * unit, 100n * unit])
 	})
 
 	test('report dispatch decodes permissionless operations and isolates malformed arguments', async () => {

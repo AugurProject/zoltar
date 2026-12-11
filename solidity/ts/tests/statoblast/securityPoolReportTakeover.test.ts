@@ -138,7 +138,7 @@ describe('Statoblast: report sponsor takeover priority', () => {
 		await expect(sponsor.writeContract({ ...capital(), functionName: 'takeOverWithBounds', args })).rejects.toThrow('Takeover price epoch changed')
 		const epoch = await sponsor.readContract({ ...capital(), functionName: 'acceptedPriceEpoch' })
 		await writeContractAndWait(sponsor, () => sponsor.writeContract({ ...capital(), functionName: 'takeOverWithBounds', args: [intent.positionId, intent.commitment, intent.minimumTakeoverReward, intent.maximumOwnRep, { ...bounds, expectedAcceptedPriceEpoch: epoch }] }))
-		expect((await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [sponsor.account.address] }))[1]).toBe(intent.commitment)
+		expect((await readOwnerCollateral(sponsor, capital().address, sponsor.account.address))[1]).toBe(intent.commitment)
 	})
 
 	test('only the canonical feed can execute a sponsor intent', async () => {

@@ -175,6 +175,30 @@ describe('personal security pool capital SDK', () => {
 		expect(calls.length).toBeLessThan(20)
 	})
 
+	test('independent economics, oracle and payout reads progress while capital discovery is blocked', async () => {
+		const { client } = fixture()
+		const originalRead = client.readContract
+		const started: string[] = []
+		let release: (() => void) | undefined
+		const gate = new Promise<void>(resolve => {
+			release = resolve
+		})
+		client.readContract = async parameters => {
+			started.push(parameters.functionName)
+			if (parameters.functionName === 'capitalLedger') await gate
+			return originalRead(parameters)
+		}
+		const loading = loadSecurityPoolCapitalSnapshot({ client, securityPool, owner })
+		for (let turn = 0; turn < 30; turn++) await Promise.resolve()
+		const beforeRelease = [...started]
+		if (release === undefined) throw new Error('Capital discovery gate was not initialized')
+		release()
+		await loading
+		expect(beforeRelease).toContain('annualFeeBps')
+		expect(beforeRelease).toContain('minimumOutcomeExchangeRate')
+		expect(beforeRelease).toContain('acceptedExposureLimitAttoEth')
+	})
+
 	test('public capital reads preserve pool totals without loading a position', async () => {
 		const { client, calls } = fixture()
 		const snapshot = await loadSecurityPoolCapitalSnapshot({
@@ -275,13 +299,14 @@ test('#1683 reports the unclaimed repair auction bid count of the owner from the
 	expect((await loadSecurityPoolCapitalSnapshot({ client: fixture().client, securityPool, owner })).unclaimedRepairAuctionBids).toBe(0n)
 })
 
-test('a rejected capital RPC is handled while lens discovery remains pending', async () => {
-	const source = new URL('./securityPoolCapital.ts', import.meta.url).href
-	const child = Bun.spawn(
-		[
-			process.execPath,
-			'--eval',
-			`
+for (const rejectedRead of ['annualFeeBps', 'minimumOutcomeExchangeRate', 'acceptedExposureLimitAttoEth']) {
+	test(`a rejected ${rejectedRead} RPC is handled while lens discovery remains pending`, async () => {
+		const source = new URL('./securityPoolCapital.ts', import.meta.url).href
+		const child = Bun.spawn(
+			[
+				process.execPath,
+				'--eval',
+				`
  const { loadSecurityPoolCapitalSnapshot } = await import(${JSON.stringify(source)})
  const address = '0x0000000000000000000000000000000000000001'
  process.on('unhandledRejection', () => console.log('unhandled'))
@@ -290,17 +315,18 @@ test('a rejected capital RPC is handled while lens discovery remains pending', a
   getChainId: async () => 1,
   getBlock: async () => ({ number: 42n, hash: '0x' + '11'.repeat(32), timestamp: 1000n }),
   readContract: async ({ functionName }) => {
-   if (functionName === 'annualFeeBps') throw new Error('RPC failed')
+   if (functionName === ${JSON.stringify(rejectedRead)}) throw new Error('RPC failed')
    if (functionName === 'lens') return new Promise(resolve => setTimeout(() => resolve(address), 30))
-   return ['capitalLedger', 'zoltar', 'forkController', 'settlement', 'priceFeed'].includes(functionName) ? address : 1n
+   return ['capitalLedger', 'zoltar', 'forkController', 'settlement', 'priceFeed', 'ledger'].includes(functionName) ? address : 1n
   },
  }
  try { await loadSecurityPoolCapitalSnapshot({ client, securityPool: address, owner: address }) }
  catch (error) { console.log(error.message) }
  `,
-		],
-		{ stdout: 'pipe', stderr: 'pipe' },
-	)
-	const [output, errors, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
-	expect({ output: output.trim(), errors: errors.trim(), exitCode }).toEqual({ output: 'RPC failed', errors: '', exitCode: 0 })
-})
+			],
+			{ stdout: 'pipe', stderr: 'pipe' },
+		)
+		const [output, errors, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+		expect({ output: output.trim(), errors: errors.trim(), exitCode }).toEqual({ output: 'RPC failed', errors: '', exitCode: 0 })
+	})
+}

@@ -1,4 +1,3 @@
-import { capitalOwnerStateFixture, capitalPoolStateFixture } from '../../../../../tooling/testing/capitalLensFixture.js'
 import { expect, test } from 'bun:test'
 import { keccak256, zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
 import { createBlockWithTimestamp, createMulticallStub } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
@@ -102,36 +101,15 @@ test('saved questions and pools share a block-pinned fork read before reading ea
 	expect(decodeWatchlistRows(rows)?.[0]).toMatchObject({ forkChoiceOutcome: 'No', forkChildUniverse: 7n, forkBranchStarted: false })
 })
 
-for (const state of ['fresh', 'stale', 'owner-failed', 'public'] as const) {
-	test(`pool watchlist uses pinned lens snapshots with ${state} state`, async () => {
+for (const state of ['fresh', 'stale', 'owner-failed', 'public', 'idle', 'position-failed', 'pool-partial', 'rounding'] as const) {
+	test(`pool watchlist uses lean pinned capital reads with ${state} state`, async () => {
 		const calls: string[] = []
-		const values = {
-			securityPool: pool,
-			universeId: 0n,
-			commitmentIndex: otherLedger,
-			repToken: foreign,
-			securityMultiplierBps: 10000n,
-			acceptedPrice: 10n ** 18n,
-			conservativePrice: 10n ** 18n,
-			liquidationPrice: 10n ** 18n,
-			ownerConservativePrice: 10n ** 18n,
-			priceValidUntil: 1000n,
-			isPriceValid: state !== 'stale',
-			demandAttoEth: 30n,
-			totalFreeAttoRep: 0n,
-			totals: [40n, 20n, 50n],
-			getForkTime: 0n,
-			frozen: false,
-			importing: false,
-			exported: false,
-			ownerAccount: [0n, 3n, 10000n, 1n],
-			ownerCollateral: [40n, 20n, 20n],
-			accountOf: [owner, 0n, 40n, 20n, 0n, 0n, 5n, 0n],
-		}
+		const batches: string[][] = []
 		const client = testDouble<Parameters<typeof loadWatchlistRows>[0]>({
 			getBlock: async () => ({ ...createBlockWithTimestamp(10n), number: 15n, hash }),
 			multicall: createMulticallStub(({ blockNumber, contracts }) => {
 				expect(blockNumber).toBe(15n)
+				batches.push(contracts.map(call => call.functionName))
 				return contracts.map(call => {
 					calls.push(call.functionName)
 					const success = (result: unknown) => ({ status: 'success', result })
@@ -140,17 +118,25 @@ for (const state of ['fresh', 'stale', 'owner-failed', 'public'] as const) {
 							return success(true)
 						case 'capitalLedger':
 							return success(ledger)
-						case 'lens':
-							expect(call.address).toBe(ledger)
-							return success(controller)
-						case 'poolState':
-							expect(call.address).toBe(controller)
-							expect(call.args).toEqual([ledger])
-							return success(capitalPoolStateFixture(values))
-						case 'ownerState':
-							expect(call.address).toBe(controller)
-							expect(call.args).toEqual([ledger, owner])
-							return state === 'owner-failed' ? { status: 'failure', error: new Error('RPC failed') } : success(capitalOwnerStateFixture(values))
+						case 'ownerAccount':
+							return state === 'owner-failed' ? { status: 'failure', error: new Error('RPC failed') } : success({ freeAttoRep: 0n, feesAttoEth: 3n, targetHealthFactorBps: 10000n, positionId: state === 'idle' ? 0n : 1n })
+						case 'commitmentIndex':
+							return success(otherLedger)
+						case 'accountOf':
+							expect(call.address).toBe(otherLedger)
+							expect(call.args).toEqual([1n])
+							return state === 'position-failed' ? { status: 'failure', error: new Error('RPC failed') } : success({ owner, rep: state === 'rounding' ? 20n : 40n, commitment: state === 'rounding' ? 4n : 20n, releasedRep: 60n })
+						case 'ownerConservativePrice':
+							expect(call.args).toEqual([owner])
+							return success(state === 'rounding' ? 10n ** 18n / 3n + 1n : 10n ** 18n)
+						case 'securityMultiplierBps':
+							return success(state === 'rounding' ? 10500n : 10000n)
+						case 'totals':
+							return success([40n, 20n, 50n])
+						case 'demandAttoEth':
+							return success(30n)
+						case 'isPriceValid':
+							return state === 'pool-partial' ? { status: 'failure', error: new Error('RPC failed') } : success(state !== 'stale')
 						case 'universes':
 							return success([0n, 0n, 0n, zeroAddress, 0n])
 						default:
@@ -160,15 +146,26 @@ for (const state of ['fresh', 'stale', 'owner-failed', 'public'] as const) {
 			}),
 		})
 		const [row] = await loadWatchlistRows(client, [{ kind: 'pool', id: pool, pool }], 0n, state === 'public' ? undefined : owner, MAINNET_NETWORK_PROFILE)
-		expect(row).toMatchObject({ capacity: 50n, demand: 30n, priceValid: state !== 'stale' })
-		if (state === 'public' || state === 'owner-failed') expect(row?.commitment).toBeUndefined()
+		expect(row).toMatchObject({ capacity: 50n, demand: 30n })
+		expect(row?.priceValid).toBe(state === 'pool-partial' ? undefined : state !== 'stale')
+		if (state === 'public' || state === 'owner-failed' || state === 'position-failed') expect(row?.commitment).toBeUndefined()
+		else if (state === 'idle') expect(row).toMatchObject({ earnedCollateral: 3n, commitment: 0n, pledged: 0n })
+		else if (state === 'rounding') expect(row).toMatchObject({ earnedCollateral: 3n, commitment: 4n, pledged: 20n, healthBps: 66666n })
 		else {
 			expect(row).toMatchObject({ earnedCollateral: 3n, commitment: 20n, pledged: 40n })
-			expect(row?.healthBps).toBe(state === 'stale' ? undefined : 20000n)
+			expect(row?.healthBps).toBe(state === 'stale' || state === 'pool-partial' ? undefined : 20000n)
 		}
-		expect(calls.filter(name => name === 'poolState')).toHaveLength(1)
-		expect(calls.filter(name => name === 'ownerState')).toHaveLength(state === 'public' ? 0 : 1)
-		expect(calls).not.toContain('accountOf')
-		expect(calls).not.toContain('totals')
+		expect(calls).not.toContain('lens')
+		expect(calls).not.toContain('poolState')
+		expect(calls).not.toContain('ownerState')
+		expect(calls).not.toContain('ownerCollateral')
+		expect(calls.filter(name => name === 'totals')).toHaveLength(1)
+		const capitalBatch = batches.find(batch => batch.includes('totals'))
+		expect(capitalBatch).toHaveLength(state === 'public' ? 3 : 5)
+		expect(capitalBatch?.includes('ownerAccount')).toBe(state !== 'public')
+		const needsHealth = state === 'fresh' || state === 'rounding' || state === 'position-failed'
+		expect(calls.filter(name => name === 'ownerConservativePrice')).toHaveLength(needsHealth ? 1 : 0)
+		expect(calls.filter(name => name === 'securityMultiplierBps')).toHaveLength(needsHealth ? 1 : 0)
+		expect(calls.filter(name => name === 'accountOf')).toHaveLength(state === 'public' || state === 'owner-failed' || state === 'idle' ? 0 : 1)
 	})
 }
