@@ -134,13 +134,36 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		// Holding fees change the principal basis between the quote and mined purchase.
 		await paidFor(await quote(), unit / 100_000_000n)
 	})
-	test('recipient callbacks observe the completed purchase fee funding', async () => {
+	test('recipient callbacks observe complete purchase accounting and fee funding', async () => {
 		await fixture.prepare()
 		const receiver = await deployContract(fixture.owner(), encodeDeployData({ abi: receiverArtifact.abi, bytecode: `0x${receiverArtifact.evm.bytecode.object}`, args: [(await streams()).address] }))
 		await fixture.mint(10n * unit, fixture.base.questionId, { recipient: receiver })
 		const observed = await fixture.owner().readContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'observedFeeBudget' })
 		expect(observed).toBeGreaterThan(0n)
 		expect(observed).toBe(await outstanding('purchase'))
+		expect(await fixture.owner().readContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'observedCompleteAccounting' })).toBe(true)
+	})
+	test('recipient rejection rolls back purchase books, local accounting, fees and buyer funds', async () => {
+		await fixture.prepare()
+		const owner = fixture.owner()
+		const receiver = await deployContract(owner, encodeDeployData({ abi: receiverArtifact.abi, bytecode: `0x${receiverArtifact.evm.bytecode.object}`, args: [(await streams()).address] }))
+		await writeContractAndWait(owner, () => owner.writeContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'setRejectPurchase', args: [true] }))
+		const state = async () => ({
+			snapshot: await owner.readContract({ ...(await service()), functionName: 'snapshotQuestion', args: [pool().address] }),
+			localSupply: await owner.readContract({ ...pool(), functionName: 'shareTokenSupplyAttoShares' }),
+			localCash: await owner.readContract({ ...pool(), functionName: 'settlementCollateralAttoEth' }),
+			localTime: await owner.readContract({ ...pool(), functionName: 'lastSettlementSecurityPoolTime' }),
+			demand: await owner.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'demandAttoEth' }),
+			fees: await outstanding('purchase'),
+			buyer: await collateralBalance(owner, fixture.securityPool, fixture.other().account.address),
+			custody: await collateralBalance(owner, fixture.securityPool, (await service()).address),
+			capital: await collateralBalance(owner, fixture.securityPool, fixture.capitalLedger),
+		})
+		const before = await state()
+		await expect(fixture.mint(10n * unit, fixture.base.questionId, { recipient: receiver })).rejects.toThrow('ERC1155: receiver rejected tokens during batch-transfer acceptance check')
+		expect(await state()).toEqual(before)
+		expect(await owner.readContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'observedCompleteAccounting' })).toBe(false)
+		await fixture.mint(unit)
 	})
 	test('#1536 mints directly to the recipient without temporary Services custody', async () => {
 		await fixture.prepare()

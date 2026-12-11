@@ -24,12 +24,6 @@ contract SecurityPoolSettlement {
 	/// @dev Each settlement clone binds its security pool and that pool's collateral token as ABI words.
 	uint256 private constant BINDING_WORDS = 2;
 	bool private operationEntered;
-	struct Purchase {
-		address pool;
-		uint256 cash;
-		uint256 fee;
-	}
-	Purchase private currentPurchase;
 	event ResolutionFeeCharged(uint248 indexed universeId, uint256 indexed questionId, uint256 amountAttoEth);
 	modifier nonReentrantOperation() {
 		require(!operationEntered, 'Settlement operation active');
@@ -112,9 +106,7 @@ contract SecurityPoolSettlement {
 		questions[pool] = QuestionSource({universeId: universeId, questionId: questionId, registered: true});
 	}
 
-	/// @notice Purchase funds `cash` collateral to this custody before the native pool callback;
-	/// the native question ledger enforces the buyer's share slippage bound.
-
+	/// @dev Adds funded purchase cash to the central book; the purchase coordinator enforces share slippage before delivery.
 	function _mint(address pool, uint256 cash, uint48 timestamp) internal nonReentrant returns (uint256 shares, Snapshot memory snapshot) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
 		shares = ledger.mint(bookId, source.questionId, cash, timestamp);
@@ -412,43 +404,29 @@ contract SecurityPoolSettlement {
 	}
 	function purchase(address trader, uint248 universeId, uint256 questionId, uint256 cash, address recipient, uint256 minimumShares, uint256 maximumFee) external onlySecurityPool nonReentrantOperation returns (uint256 minted, uint256 fee) {
 		require(cash != 0, 'Purchase amount zero');
-		IQuestionLedger pool = securityPool().prepareSettlementPurchase(universeId, questionId);
-		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
+		ISecurityPool poolRoot = securityPool();
+		IQuestionLedger pool = poolRoot.prepareSettlementPurchase(universeId, questionId);
+		SecurityPoolCapitalLedger capital = poolRoot.capitalLedger(universeId);
 		capital.checkpoint();
 		fee = purchaseQuote(universeId, questionId, cash);
 		require(fee <= maximumFee, 'Purchase fee exceeds budget');
-		IERC20 collateral = securityPool().collateralToken();
+		IERC20 collateral = collateralToken();
 		Collateral.pull(collateral, trader, address(this), cash);
 		Collateral.pull(collateral, trader, address(capital), fee);
 		require(cash <= availableMintCapacity(universeId), 'Purchase exceeds healthy capacity');
 		require(recipient != address(0) && recipient != address(this), 'Invalid share recipient');
-		currentPurchase = Purchase(address(pool), cash, fee);
-		minted = pool.createCompleteSet(cash, recipient, minimumShares);
-		require(currentPurchase.pool == address(0), 'Purchase funding incomplete');
-	}
-	/// @dev The canonical ledger calls back after its accounting and fee stream are complete,
-	/// but before minting shares to an untrusted recipient. `purchase` already paid the fee to capital,
-	/// and the stored amount, not anything the caller supplies, is what capital vests.
-	function completePurchaseFunding() external {
-		require(msg.sender == currentPurchase.pool && currentPurchase.cash == 0, 'No prepared purchase');
-		uint256 fee = currentPurchase.fee;
-		delete currentPurchase;
-		if (fee == 0) return;
-		securityPool().capitalLedger(IQuestionLedger(payable(msg.sender)).universeId()).fundVestedFees(fee);
-	}
-
-	/// @notice The calling question ledger's share of a purchase this contract is funding.
-	function mintQuestionSettlement(uint256 cash) external returns (uint256, uint256, uint256) {
-		uint248 universeId = _registeredLedger();
-		Purchase memory active = currentPurchase;
-		require(msg.sender == active.pool && cash != 0 && cash == active.cash, 'No authorized security pool purchase');
-		// Consume mint authorization before calling custody or capital accounting.
-		currentPurchase.cash = 0;
-		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		capital.setDemand(capital.demandAttoEth() + cash);
-		(uint256 minted, Snapshot memory snapshot) = _mint(msg.sender, cash, _clock().securityPoolTime(universeId));
+		Snapshot memory snapshot;
+		uint48 timestamp = _clock().securityPoolTime(universeId);
+		(minted, snapshot) = _mint(address(pool), cash, timestamp);
 		_creditSnapshot(universeId, snapshot);
-		return (minted, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth);
+		require(minted > 0 && minted >= minimumShares, 'Minimum shares not met');
+		capital.checkpoint();
+		snapshot = _refreshQuestionSettlement(address(pool), universeId, capital, timestamp, true);
+		pool.applyPurchase(cash, minted, snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth, snapshot.timestamp);
+		if (fee != 0) capital.fundVestedFees(fee);
+		// Every book, local snapshot and fee allocation is complete before recipient callbacks.
+		pool.mintPurchasedShares(recipient, minted);
 	}
 	/// @notice Pay `recipient` for `shares` the calling question ledger has already burned.
 	function redeemQuestionSettlement(address recipient, uint256 shares) external nonReentrantOperation returns (uint256, uint256, uint256) {
@@ -463,16 +441,18 @@ contract SecurityPoolSettlement {
 		uint248 universeId = _registeredLedger();
 		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
 		capital.checkpoint();
-		uint48 timestamp = _clock().securityPoolTime(universeId);
-		Snapshot memory snapshot;
-		if (!refresh || capital.zoltar().getForkTime(universeId) != 0 || isQuestionScheduled(msg.sender))
-			snapshot = _checkpointQuestion(msg.sender, timestamp);
+		Snapshot memory snapshot = _refreshQuestionSettlement(msg.sender, universeId, capital, _clock().securityPoolTime(universeId), refresh);
+		return (snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth, snapshot.timestamp);
+	}
+	/// @dev Callers checkpoint capital first; purchases reuse their mint clock within the same transaction.
+	function _refreshQuestionSettlement(address pool, uint248 universeId, SecurityPoolCapitalLedger capital, uint48 timestamp, bool refresh) private returns (Snapshot memory snapshot) {
+		if (!refresh || capital.zoltar().getForkTime(universeId) != 0 || isQuestionScheduled(pool))
+			snapshot = _checkpointQuestion(pool, timestamp);
 		else {
-			(uint128 rate, uint48 end) = feeStream(IQuestionLedger(payable(msg.sender)));
-			snapshot = _replaceFeeStream(msg.sender, rate, end, timestamp);
+			(uint128 rate, uint48 end) = feeStream(IQuestionLedger(payable(pool)));
+			snapshot = _replaceFeeStream(pool, rate, end, timestamp);
 		}
 		_creditSnapshot(universeId, snapshot);
-		return (snapshot.outcomeSupplyAttoShares, snapshot.questionCashAttoEth, snapshot.timestamp);
 	}
 	/// @dev Authenticates the caller as a question ledger the security pool registered: settlement's
 	/// registry holds exactly those ledgers, each with the universe it was registered in.

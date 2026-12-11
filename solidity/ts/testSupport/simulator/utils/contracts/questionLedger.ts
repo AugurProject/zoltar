@@ -33,13 +33,13 @@ export const withdrawFromEscalationGame = async (client: WriteClient, questionLe
 	return hash
 }
 
-export const createCompleteSet = async (client: WriteClient, questionLedgerAddress: Address, settlementCollateralAttoEth: bigint) => {
+export const mintPurchasedShares = async (client: WriteClient, questionLedgerAddress: Address, shares: bigint) => {
 	return await writeContractAndWait(client, () =>
 		client.writeContract({
 			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
-			functionName: 'createCompleteSet',
+			functionName: 'mintPurchasedShares',
 			address: questionLedgerAddress,
-			args: [settlementCollateralAttoEth, client.account.address, 0n],
+			args: [client.account.address, shares],
 			value: 0n,
 			gas: HIGH_GAS_SIMULATOR_WRITE_GAS,
 		}),

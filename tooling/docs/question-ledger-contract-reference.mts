@@ -1,6 +1,6 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: 'd925ef92f19133a20282a0c6fb3895b28ac0ed0e569f21973d6d0022c040a355',
+	compiledAbiFingerprint: '753673dd174315db89e3aa7a50db63b5cdb8437b6bd3db3a7891057d0597b1d6',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
@@ -146,16 +146,20 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`createCompleteSet(cash, recipient, minimumShares)`',
-			caller: 'The registered security pool purchase route',
-			effect: 'Completes central settlement and purchase-fee funding, then mints question complete sets directly to the recipient.',
-			declarations: [
-				{
-					name: 'createCompleteSet',
-				},
-			],
-			preconditions: 'Operational unforked universe, reporting not started, question not ended, authenticated purchase and sufficient healthy backing.',
-			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
+			call: '`applyPurchase(cash, minted, supply, collateral, timestamp)`',
+			caller: 'The bound settlement module',
+			effect: 'Applies the funded purchase’s final supply, collateral and settlement-time snapshot and emits the purchase accounting events.',
+			declarations: [{ name: 'applyPurchase' }],
+			preconditions: 'Operational unforked universe, reporting not started, question not ended and no inherited fork outcome. Settlement has updated backing and refreshed holding fees.',
+			signals: 'CompleteSetCreated and QuestionAccountingCheckpoint.',
+		},
+		{
+			call: '`mintPurchasedShares(recipient, minted)`',
+			caller: 'The bound settlement module',
+			effect: 'Mints complete sets directly to the recipient, invoking its ERC-1155 callback after settlement has applied question accounting and funded purchase fees.',
+			declarations: [{ name: 'mintPurchasedShares' }],
+			preconditions: 'Settlement invokes this final step of its funded purchase; the share token requires a positive mint amount and a valid recipient.',
+			signals: 'Share-token mint events and recipient acceptance callback.',
 		},
 		{
 			call: '`redeemCompleteSet(amountAttoShares)`',
