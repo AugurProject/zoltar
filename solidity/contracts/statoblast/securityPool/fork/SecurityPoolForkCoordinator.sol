@@ -38,6 +38,9 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 
 	/// @dev Each coordinator clone binds its security pool, Zoltar and the origin universe as ABI words.
 	uint256 private constant BINDING_WORDS = 3;
+	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
+	uint256 private constant ZOLTAR_BINDING_INDEX = 1;
+	uint256 private constant ORIGIN_UNIVERSE_ID_BINDING_INDEX = 2;
 	bool private entered;
 	/// @dev Security pool time is the one clock reporting, settlement and finality use. The origin's equals
 	/// native time. Every universe's clock stops at its native fork. A child starts at its parent's
@@ -98,13 +101,13 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 	event NeutralCashRecovered(uint248 indexed universeId, uint256 indexed questionId, address indexed owner, uint256 shares, uint256 cash);
 
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS));
+		return ISecurityPool(SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS));
 	}
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return Zoltar(SecurityPoolBoundClones.boundAddress(ZOLTAR_BINDING_INDEX, BINDING_WORDS));
 	}
 	function originUniverseId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(2, BINDING_WORDS));
+		return uint248(SecurityPoolBoundClones.word(ORIGIN_UNIVERSE_ID_BINDING_INDEX, BINDING_WORDS));
 	}
 	modifier nonReentrant() {
 		require(!entered, 'Fork operation active');

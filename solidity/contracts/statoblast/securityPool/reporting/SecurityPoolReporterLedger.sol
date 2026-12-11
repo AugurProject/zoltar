@@ -53,6 +53,8 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 
 	/// @dev Each reporter ledger clone binds its security pool and Zoltar as ABI words.
 	uint256 private constant BINDING_WORDS = 2;
+	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
+	uint256 private constant ZOLTAR_BINDING_INDEX = 1;
 	SecurityPoolMaturityMap.Store private tree;
 	SecurityPoolQuestionMap.Store private questionMap;
 	SecurityPoolFrozenHistory.Store private frozenHistory;
@@ -69,11 +71,11 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	event ReporterFinalityScheduled(address indexed game, uint48 finalAfter);
 
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
+		return SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS);
 	}
 
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return Zoltar(SecurityPoolBoundClones.boundAddress(ZOLTAR_BINDING_INDEX, BINDING_WORDS));
 	}
 
 	modifier onlySecurityPool() {
