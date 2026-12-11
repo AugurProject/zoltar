@@ -1,3 +1,4 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { describe, expect, test } from 'bun:test'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
@@ -83,7 +84,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const token = getRepTokenAddress(fixture.base.genesisUniverse)
 		const keeperWallet = await getERC20Balance(owner, token, owner.account.address)
 		expect(before[1]).toBe(200n * unit)
-		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'takeOver', args: [target.positionId, 100n * unit, 0n, 0n] }))
+		await writeContractAndWait(owner, async () => owner.sendTransaction(await takeoverRequest(owner, capital.address, target.positionId, 100n * unit, 0n, 0n)))
 		const after = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
 		// A fully elapsed auction transfers half the pledged principal for this half-commitment fill.
 		expect(after[0]).toBe(before[0] / 2n)
@@ -133,7 +134,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const keeperPrincipal = (await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]
 		const keeperWallet = await getERC20Balance(owner, token, owner.account.address)
 		expect(before[1]).toBe(200n * unit)
-		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'takeOver', args: [target.positionId, 100n * unit, 0n, 0n] }))
+		await writeContractAndWait(owner, async () => owner.sendTransaction(await takeoverRequest(owner, capital.address, target.positionId, 100n * unit, 0n, 0n)))
 		const after = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
 		expect(after[0]).toBe(before[0] / 2n)
 		expect(after[1]).toBe(100n * unit)

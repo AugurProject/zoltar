@@ -1,3 +1,4 @@
+import { takeoverRequest } from '../testSupport/simulator/utils/contracts/takeover'
 import { describe, expect, test } from 'bun:test'
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { capitalUnit as E, useCapitalTestFixture } from './statoblast/securityPoolCapitalTestFixture'
@@ -13,7 +14,7 @@ describe('audit: a curable target no longer blocks every takeover', () => {
 	const bob = 1
 	const keeper = 2
 	const setDemand = (amount: bigint) => writeContractAndWait(fixture.client(), () => fixture.client().writeContract({ ...fixture.harness, functionName: 'setDemand', args: [amount] }))
-	const takeOver = (id: bigint, commitment: bigint) => writeContractAndWait(fixture.client(keeper), () => fixture.client(keeper).writeContract({ ...fixture.capital, functionName: 'takeOver', args: [id, commitment, 0n, 10_000n * E] }))
+	const takeOver = (id: bigint, commitment: bigint) => writeContractAndWait(fixture.client(keeper), async () => fixture.client(keeper).sendTransaction(await takeoverRequest(fixture.client(keeper), fixture.capital.address, id, commitment, 0n, 10_000n * E)))
 	const totals = () => fixture.client().readContract({ ...fixture.capital, functionName: 'totals' })
 	const started = (id: bigint) => fixture.client().readContract({ ...fixture.capital, functionName: 'liquidationStarted', args: [id] })
 

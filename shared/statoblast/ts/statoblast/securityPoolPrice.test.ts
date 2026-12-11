@@ -236,6 +236,8 @@ test('#1637 explicit funding below the minimum is rejected by both request build
 test('#1705 unsupported sponsored operations are rejected before funding', async () => {
 	const snapshot = await load(fixture().client)
 	expect(() => buildSecurityPoolPriceOperationsRequest(snapshot, unit, 2n * unit, { gasLimit: 200_000n, minimumPrice: unit, maximumPrice: unit, deadline: 2000n, operations: [{ gasLimit: 100_000n, data: '0x12345678' }] })).toThrow('Unsupported report operation')
+	const data = encodeFunctionData({ abi: parseAbi(['function takeOver(uint96,uint256,uint256,uint256)']), functionName: 'takeOver', args: [1n, unit, 0n, unit] })
+	expect(() => buildSecurityPoolPriceOperationsRequest(snapshot, unit, 2n * unit, { gasLimit: 200_000n, minimumPrice: unit, maximumPrice: unit, deadline: 2000n, operations: [{ gasLimit: 100_000n, data }] })).toThrow('Unsupported report operation')
 })
 
 test('#1756 report funding enforces the oracle dispute limit uint128 bound', async () => {

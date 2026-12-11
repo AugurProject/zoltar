@@ -377,7 +377,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		if (book.isSealed && frozenBookId == 0) return (0, 0);
 		if (frozenBookId != 0)
 			return _quoteRedemption(bookId, book, state, frozenBookId, outcomeShares, securityPoolTimestamp);
-		require(securityPoolTimestamp >= book.securityPoolTimestamp && securityPoolTimestamp <= block.timestamp, 'Invalid settlement clock');
+		_validateClock(book, securityPoolTimestamp);
 		uint256 cash = book.cashAttoEth;
 		uint256 units = book.units;
 		uint256 remainder = feeRemainders[bookId];
@@ -385,8 +385,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		uint48 nextFeeTime =
 			uint48(Math.max(book.securityPoolTimestamp, Math.min(securityPoolTimestamp, feeThrough))) +
 				book.feeTimeOffset;
-		if (feeModes[uint64(tree.floor(book.feeModeRoot, previousFeeTime))].funded && nextFeeTime > previousFeeTime) {
-			uint256 fees = _feeIntegral(book, nextFeeTime) - _feeIntegral(book, previousFeeTime);
+		(bool accruing, uint256 fees) = _feesThrough(book, previousFeeTime, nextFeeTime);
+		if (accruing) {
 			(uint256 cashFees, uint256 nextRemainder) = SettlementMath.feeCash(fees, _netCash(bookId, book), units, remainder);
 			cash -= cashFees;
 			units -= fees;
@@ -427,15 +427,22 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		return SettlementMath.cashForUnits(cash, units, remainder, burned);
 	}
 
+	function _validateClock(Book storage book, uint48 timestamp) private view {
+		require(timestamp >= book.securityPoolTimestamp && timestamp <= block.timestamp, 'Invalid settlement clock');
+	}
+
+	function _feesThrough(Book storage book, uint48 previousFeeTime, uint48 nextFeeTime) private view returns (bool accruing, uint256 fees) {
+		if (nextFeeTime <= previousFeeTime || !feeModes[uint64(tree.floor(book.feeModeRoot, previousFeeTime))].funded)
+			return (false, 0);
+		return (true, _feeIntegral(book, nextFeeTime) - _feeIntegral(book, previousFeeTime));
+	}
+
 	function _accrueFees(uint64 bookId, Book storage book, uint48 securityPoolTimestamp) private {
-		require(securityPoolTimestamp >= book.securityPoolTimestamp && securityPoolTimestamp <= block.timestamp, 'Invalid settlement clock');
-		uint48 previousFeeTime = _feeTimestamp(book);
-		uint48 nextFeeTime = securityPoolTimestamp + book.feeTimeOffset;
-		// The escrow reports at the book clock, so advance it first.
+		_validateClock(book, securityPoolTimestamp);
+		(bool accruing, uint256 fees) = _feesThrough(book, _feeTimestamp(book), securityPoolTimestamp + book.feeTimeOffset);
+		// The escrow reports at the book clock, so advance it before charging.
 		book.securityPoolTimestamp = securityPoolTimestamp;
-		if (feeModes[uint64(tree.floor(book.feeModeRoot, previousFeeTime))].funded && nextFeeTime > previousFeeTime) {
-			_chargeFees(bookId, book, _feeIntegral(book, nextFeeTime) - _feeIntegral(book, previousFeeTime));
-		}
+		if (accruing) _chargeFees(bookId, book, fees);
 	}
 
 	function _isMature(Book storage book, uint48 deadline, uint48 securityPoolTimestamp) private view returns (bool) {
