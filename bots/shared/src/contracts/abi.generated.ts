@@ -1062,6 +1062,7 @@ export const questionForkerAbi = [
 ] as const
 
 export const escalationGameAbi = [
+	{ type: 'constructor', stateMutability: 'nonpayable', inputs: [] },
 	{
 		type: 'event',
 		name: 'ClaimDeposit',
@@ -4766,7 +4767,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0x4ef9a7779cf9b6d44cb5c7f3ab648905dc34df45a9d3dbb9827f3d5c5fee1173',
 		runtimeCodeLength: 14883,
 		immutableReferences: {
-			'29213': [
+			'29118': [
 				{ length: 32, start: 2206 },
 				{ length: 32, start: 2337 },
 				{ length: 32, start: 4341 },
@@ -4774,7 +4775,7 @@ export const securityPoolRuntimeIdentities = {
 				{ length: 32, start: 11333 },
 				{ length: 32, start: 12177 },
 			],
-			'29216': [
+			'29121': [
 				{ length: 32, start: 2431 },
 				{ length: 32, start: 5136 },
 				{ length: 32, start: 9304 },
@@ -4782,43 +4783,43 @@ export const securityPoolRuntimeIdentities = {
 				{ length: 32, start: 12300 },
 				{ length: 32, start: 12994 },
 			],
-			'29240': [
+			'29145': [
 				{ length: 32, start: 8054 },
 				{ length: 32, start: 9642 },
 			],
-			'29242': [
+			'29147': [
 				{ length: 32, start: 4808 },
 				{ length: 32, start: 13279 },
 			],
-			'29244': [
+			'29149': [
 				{ length: 32, start: 8390 },
 				{ length: 32, start: 13151 },
 			],
-			'29246': [
+			'29151': [
 				{ length: 32, start: 8348 },
 				{ length: 32, start: 13191 },
 			],
-			'29248': [
+			'29153': [
 				{ length: 32, start: 8306 },
 				{ length: 32, start: 13356 },
 			],
-			'29250': [
+			'29155': [
 				{ length: 32, start: 8264 },
 				{ length: 32, start: 13476 },
 			],
-			'29252': [
+			'29157': [
 				{ length: 32, start: 5952 },
 				{ length: 32, start: 8222 },
 			],
-			'29254': [
+			'29159': [
 				{ length: 32, start: 5632 },
 				{ length: 32, start: 8180 },
 			],
-			'29256': [
+			'29161': [
 				{ length: 32, start: 5730 },
 				{ length: 32, start: 8138 },
 			],
-			'29258': [
+			'29163': [
 				{ length: 32, start: 5843 },
 				{ length: 32, start: 8096 },
 			],
@@ -4829,20 +4830,20 @@ export const securityPoolRuntimeIdentities = {
 	SecurityPoolCapitalFeeStreams: { runtimeCodeHash: '0x3ef5c563cd0c9fbc1cd31a7cbaee63ec2690ee1a015380f75a9ebda3bd7619d6', runtimeCodeLength: 3345, immutableReferences: {} },
 	SecurityPoolSettlement: { runtimeCodeHash: '0xadeafe53a608e649ef0f21eb65c1757fc5c9a71873920bfc26b1befdcaad1487', runtimeCodeLength: 23356, immutableReferences: {} },
 	SecurityPoolSettlementBook: {
-		runtimeCodeHash: '0xb7787e0d2e6989a6bdeb41988f60de2af26c00f928fce28f4eb63d66a2281599',
-		runtimeCodeLength: 21607,
+		runtimeCodeHash: '0x45d9d4cc7d87c5d1e44e3de968102320fe1e217186cff0af5ba094fca9355f60',
+		runtimeCodeLength: 20678,
 		immutableReferences: {
-			'53830': [
-				{ length: 32, start: 13205 },
-				{ length: 32, start: 16498 },
+			'54478': [
+				{ length: 32, start: 11383 },
+				{ length: 32, start: 15569 },
 			],
-			'53833': [
+			'54481': [
 				{ length: 32, start: 2874 },
-				{ length: 32, start: 10772 },
-				{ length: 32, start: 17478 },
-				{ length: 32, start: 17627 },
-				{ length: 32, start: 17767 },
-				{ length: 32, start: 20498 },
+				{ length: 32, start: 8950 },
+				{ length: 32, start: 16549 },
+				{ length: 32, start: 16698 },
+				{ length: 32, start: 16838 },
+				{ length: 32, start: 19569 },
 			],
 		},
 	},
@@ -4852,7 +4853,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0x2c44f6f5495a111543917651e5daaff05fd0fd8db2385d1f34f2b6f9809474e5',
 		runtimeCodeLength: 15880,
 		immutableReferences: {
-			'37513': [
+			'37418': [
 				{ length: 32, start: 552 },
 				{ length: 32, start: 1165 },
 				{ length: 32, start: 1979 },
@@ -4873,7 +4874,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0xbe19dcc0a4c8a6d1eacb5d45d70e518288f21d595fd36b9781dcd5c9b4e2727c',
 		runtimeCodeLength: 9993,
 		immutableReferences: {
-			'37513': [
+			'37418': [
 				{ length: 32, start: 2666 },
 				{ length: 32, start: 3056 },
 				{ length: 32, start: 3205 },

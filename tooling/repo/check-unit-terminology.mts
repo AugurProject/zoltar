@@ -68,7 +68,6 @@ const legacyLiquidatorCoverageModel = /\b(?:coverageCommitment|CoverageCommitmen
 const uiLegacyDisputeStakeCopy = /\b(?:Total side stake|Your side stake|Total stake|Your stake|current stakes|escrow attributed to this vault)\b/i
 const pathSpecificForbidden = new Map<string, RegExp>([
 	['bots/shared/src/monitoring/market-consensus.ts', /\bminimum(?:Ask|Bid)DepthEthPerSource\b/],
-	['solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol', /\battritionCost\b/],
 	['shared/statoblast/ts/escalationGame/escalationMath.ts', /\b(?:balances|bindingCapital|depositAmount|depositEnd|depositStart|cumulativeAmount|postDepositCumulativeAmount|winningOutcomeBalance|attritionCost|acceptedAmount|projectedBalances)\b/],
 	['docs/charts/chartModels.ts', /\b(?:[A-Za-z_$][A-Za-z0-9_$]*(?:AttoEth|AttoRep|AttoShares)[A-Za-z0-9_$]*\??:\s*number|[A-Za-z_$][A-Za-z0-9_$]*Atomic[A-Za-z0-9_$]*)\b/],
 	['docs/charts/chartRuntime.ts', /\b[A-Za-z_$][A-Za-z0-9_$]*Atomic[A-Za-z0-9_$]*\b/],
@@ -80,7 +79,7 @@ const pathSpecificForbidden = new Map<string, RegExp>([
 	['docs/explanation/escalation-game.html', /\b(?:currentCarryTotal|effectiveInheritedUnresolvedTotal|localUnresolvedTotal)\b/],
 	['docs/explanation/liquidations.html', /\bbonusRepQuote\b/],
 	['docs/explanation/collateral-repair-auctions.html', /\b(?:postAuctionEffectiveOutcomeBalance|preAuctionOutcomeBalance)\b/],
-	['solidity/contracts/statoblast/escalation/EscalationGameCarry.sol', /\b(?:forkCarryInitialBacking|minimumBacking|sourceRetainedAmount|inheritedUnresolvedTotal|directlyClaimedPrincipal|_getEffectiveInheritedUnresolvedTotal)\b/],
+	['solidity/contracts/statoblast/escalation/EscalationGame.sol', /\b(?:attritionCost|forkCarryInitialBacking|minimumBacking|sourceRetainedAmount|inheritedUnresolvedTotal|directlyClaimedPrincipal|_getEffectiveInheritedUnresolvedTotal)\b/],
 	['bots/shared/src/monitoring/constant-product-markets.ts', /\bethReceived\b/],
 	['ui/zoltarShared/ts/features/types.ts', /\bonRepRedeemedFromVault\b/],
 	['tooling/docs/check-docs-reference-values.mts', /poolHeldVaultRepBackingValueAttoRep/],
