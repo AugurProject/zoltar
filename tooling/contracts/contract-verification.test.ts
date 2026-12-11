@@ -678,7 +678,6 @@ test('sourcify verification classifies undeployed contracts and bytecode mismatc
 	expect(noMatchOutcomes[0]?.detail).toContain('no_match')
 })
 
-
 test('settlement verification selects the isolated profile and excludes unrelated sources', async () => {
 	const inputs = await buildStandardJsonInputs()
 	const input: unknown = JSON.parse(inputs.settlementBook.inputJson)

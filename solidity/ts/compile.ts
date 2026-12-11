@@ -1,3 +1,4 @@
+import { buildSourceObject, collectCompilerSources, CompilationError } from './compilerSources.js'
 import { isContractProjectSource, parseContractProject, type ContractProject } from './contractProjects.js'
 import { NATIVE_SOLC_PATH_VARIABLE, selectMainCompiler } from './nativeSolc.js'
 import { createHash } from 'node:crypto'
@@ -147,21 +148,6 @@ type SolcCompiler = {
 	version(): string
 }
 
-class CompilationError extends Error {
-	errors: string[]
-
-	constructor(errors: string[]) {
-		super('compilation error')
-		this.name = 'CompilationError'
-		this.errors = errors
-	}
-
-	override toString() {
-		const unescapeWhitespace = (str: string) => str.replace(/\\n/g, '\n').replace(/\\t/g, '\t')
-		return `${this.name}: ${this.message}\n errors:\n${this.errors.map((error, index) => `  [${index}] ${unescapeWhitespace(error)}`).join('\n')}`
-	}
-}
-
 async function exists(filePath: string) {
 	try {
 		await fs.stat(filePath)
@@ -210,6 +196,8 @@ export function loadOpenOracleCompiler(): SolcCompiler {
 
 async function computeContractHash(sourceFiles: Map<string, string>, openOracleCompiler: SolcCompiler): Promise<string> {
 	const hasher = createHash('sha256')
+	hasher.update(await fs.readFile(path.join(directoryOfThisFile, '..', 'ts', 'compilerSources.ts')))
+	hasher.update('\n')
 
 	hasher.update(getCompilerVersion(solc))
 	hasher.update('\n')
@@ -330,14 +318,6 @@ const copySolidityContractArtifact = async (contractLocation: string) => {
 	await fs.writeFile(CONTRACT_PATH_APP, typescriptString)
 }
 
-function buildSourceObject(sources: Map<string, string>) {
-	const sourceObject: { [key: string]: { content: string } } = {}
-	for (const [sourcePath, content] of sources) {
-		sourceObject[sourcePath] = { content }
-	}
-	return sourceObject
-}
-
 function addOpenOracleImportAliases(targetSources: Map<string, string>, sourceFiles: Map<string, string>) {
 	for (const [sourcePath, content] of sourceFiles) {
 		if (!sourcePath.startsWith(OPEN_ORACLE_LOCAL_VENDOR_PREFIX)) continue
@@ -369,28 +349,7 @@ export const settlementBookSourcePath = 'contracts/statoblast/securityPool/settl
 export const settlementStateSourcePath = 'contracts/statoblast/securityPool/settlement/SecurityPoolSettlementState.sol'
 
 export function createSettlementBookCompilerSources(sourceFiles: Map<string, string>) {
-	const sources = createMainCompilerSources(sourceFiles)
-	const rootSource = sources.get(settlementBookSourcePath)
-	if (rootSource === undefined) throw new Error(`Missing ${settlementBookSourcePath}`)
-	// Let the pinned Solidity compiler resolve imports, including aliases and cycles.
-	// Unrelated files never enter this compilation unit or its AST id allocation.
-	const parsed: unknown = JSON.parse(solc.compile(JSON.stringify({
-		language: 'Solidity',
-		sources: { [settlementBookSourcePath]: { content: rootSource } },
-		settings: { outputSelection: { '*': { '': ['ast'] } } },
-	}), { import: sourcePath => {
-		const content = sources.get(sourcePath)
-		return content === undefined ? { error: `Missing compiler source ${sourcePath}` } : { contents: content }
-	} }))
-	if (!isObjectRecord(parsed)) throw new Error('Invalid settlement source parser output')
-	const errors = Array.isArray(parsed['errors']) ? parsed['errors'].filter(isCompileError).filter(error => error.severity === 'error') : []
-	if (errors.length > 0) throw new CompilationError(errors.map(error => error.formattedMessage))
-	if (!isObjectRecord(parsed['sources'])) throw new Error('Settlement compiler sources are missing')
-	return new Map(Object.keys(parsed['sources']).sort().map(sourcePath => {
-		const content = sources.get(sourcePath)
-		if (content === undefined) throw new Error(`Missing compiler source ${sourcePath}`)
-		return [sourcePath, content]
-	}))
+	return collectCompilerSources(createMainCompilerSources(sourceFiles), settlementBookSourcePath)
 }
 
 export function createOpenOracleCompilerSources(sourceFiles: Map<string, string>) {
