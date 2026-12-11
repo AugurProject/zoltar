@@ -651,6 +651,9 @@ describe('Contract Test Suite', () => {
 		assert.ok(childTotalSupply <= childTheoreticalSupply, 'child REP total supply must not exceed the child theoretical maximum')
 		strictEqualTypeSafe(await getTotalTheoreticalSupply(client, childRepToken), childTheoreticalSupply, 'the REP token and universe should expose the same theoretical supply')
 
+		// Burning child REP must not reopen already-spent parent migration credit.
+		const burned = firstMint / 2n
+		await writeContractAndWait(client, () => client.writeContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'burnRep', args: [childUniverseId, burned] }))
 		await splitMigrationRep(client, GENESIS_UNIVERSE, firstMigrationCredit - firstMint, [childOutcome])
 		const finalChildTotalSupply = await client.readContract({
 			abi: ReputationToken_ReputationToken.abi,
@@ -658,9 +661,10 @@ describe('Contract Test Suite', () => {
 			address: childRepToken,
 			args: [],
 		})
-		strictEqualTypeSafe(finalChildTotalSupply, firstMigrationCredit + secondMigrationCredit, 'later migration should increase supply by exactly the newly minted balance')
-		assert.ok(finalChildTotalSupply <= childTheoreticalSupply, 'later migration must preserve the child theoretical maximum')
-		strictEqualTypeSafe(await getUniverseTheoreticalSupplyAttoRep(client, childUniverseId), childTheoreticalSupply, 'minting migration REP must not change the child theoretical maximum')
+		strictEqualTypeSafe(finalChildTotalSupply, firstMigrationCredit + secondMigrationCredit - burned, 'later migration should increase supply by exactly the newly minted balance')
+		assert.ok(finalChildTotalSupply <= childTheoreticalSupply - burned, 'later migration must preserve the child theoretical maximum')
+		strictEqualTypeSafe(await getUniverseTheoreticalSupplyAttoRep(client, childUniverseId), childTheoreticalSupply - burned, 'minting migration REP must not change the child theoretical maximum')
+		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [childOutcome]), /Cannot migrate more than internal balance/)
 	})
 
 	test('ensureChild creates a child universe without requiring migration balance', async () => {
