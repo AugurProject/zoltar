@@ -34,7 +34,7 @@ function getExpectedRuntimeCodeHash(id: string) {
 	return hash
 }
 
-function getTradingDeploymentSteps(profile: NetworkProfile) {
+export function getTradingDeploymentSteps(profile: NetworkProfile) {
 	const { securityPoolFactory } = getInfraContractAddresses(profile)
 	const { factoryAddress, factoryData, routerAddress, routerData } = tradingDeploymentData(
 		PROXY_DEPLOYER_ADDRESS,
@@ -70,7 +70,8 @@ export function getPinnedTradingDeploymentSteps(profile: NetworkProfile, hashPro
 	})
 }
 
-export function createCompleteDeploymentPlan(profile: NetworkProfile, uniswap: UniswapDeployment) {
+/** Construct deployment calls and dependencies without requiring every generated pin to exist. */
+export function createDeploymentPlanSteps(profile: NetworkProfile, uniswap: UniswapDeployment) {
 	const [create2DeployerStep, permit2Step, ...uniswapQuoteSteps] = uniswap.steps
 	if (create2DeployerStep === undefined || create2DeployerStep.id !== 'arachnidCreate2Deployer') throw new Error('Uniswap deployment plan must begin with the canonical CREATE2 deployer')
 	if (permit2Step === undefined || permit2Step.id !== 'permit2') throw new Error('Uniswap deployment plan must deploy Permit2 after the canonical CREATE2 deployer')
@@ -80,15 +81,23 @@ export function createCompleteDeploymentPlan(profile: NetworkProfile, uniswap: U
 	if (zoltarOracle === undefined) throw new Error('Zoltar deployment plan is missing its deployment status oracle')
 	const zoltarOracleStep = { ...zoltarOracle, id: 'zoltarDeploymentStatusOracle', label: 'Zoltar Deployment Status Oracle' }
 	const protocolStepsWithExternalDependencies = protocolSteps.map(step => (step.id === 'openOracle' ? { ...step, dependencies: [...step.dependencies, 'permit2'] } : step))
+	return [create2DeployerStep, permit2Step, proxyDeployerStep, ...uniswapQuoteSteps, zoltarOracleStep, ...protocolStepsWithExternalDependencies, ...getTradingDeploymentSteps(profile)]
+}
+
+/** Preserve explicit runtime verifiers and pin every remaining deployment step. */
+export function withDeploymentRuntimeCodeHashes(steps: readonly DeploymentPlanStep<WriteClient>[], profile: NetworkProfile, hashProfile: BootstrapDescendantHashProfile) {
+	const hashes = deploymentRuntimeCodeHashes[hashProfile][profile.genesisOutcome]
+	return steps.map(step => {
+		if (step.verifyRuntimeCode !== undefined) return step
+		const expectedRuntimeCodeHash = hashes.statoblast[step.id] ?? hashes.trading[step.id] ?? step.expectedRuntimeCodeHash ?? getExpectedRuntimeCodeHash(step.id)
+		return { ...step, expectedRuntimeCodeHash }
+	})
+}
+
+export function createCompleteDeploymentPlan(profile: NetworkProfile, uniswap: UniswapDeployment) {
 	const networkHashProfile = profile.id === 'mainnet' ? 'mainnet' : 'sepolia'
 	const hashProfile = uniswap.kind === 'deterministic' ? 'deterministic' : networkHashProfile
-	return [create2DeployerStep, permit2Step, proxyDeployerStep, ...uniswapQuoteSteps, zoltarOracleStep, ...protocolStepsWithExternalDependencies, ...getPinnedTradingDeploymentSteps(profile, hashProfile)].map(step => {
-		const deterministicHash = uniswap.kind === 'deterministic' ? deploymentRuntimeCodeHashes.deterministic[profile.genesisOutcome].statoblast[step.id] : undefined
-		if (deterministicHash !== undefined) return { ...step, expectedRuntimeCodeHash: deterministicHash }
-		if ('verifyRuntimeCode' in step && step.verifyRuntimeCode !== undefined) return step
-		if ('expectedRuntimeCodeHash' in step && step.expectedRuntimeCodeHash !== undefined) return step
-		return { ...step, expectedRuntimeCodeHash: getExpectedRuntimeCodeHash(step.id) }
-	})
+	return withDeploymentRuntimeCodeHashes(createDeploymentPlanSteps(profile, uniswap), profile, hashProfile)
 }
 
 /** Deploy both canonical roots once, sharing contracts whose CREATE2 address is identical. */
