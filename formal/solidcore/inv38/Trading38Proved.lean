@@ -1,3 +1,4 @@
+import Trading38SpendProved
 import Trading38AllowanceProved
 import Trading38TransferLock
 import Trading38MotionFixtures

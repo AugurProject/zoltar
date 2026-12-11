@@ -6,7 +6,9 @@ This is a partial checkpoint for permanently locked liquidity. It checks the
 complete current inherited ERC-20 `_update` body and its actual internal-call
 execution, the complete `_mint`, `_burn` and `_transfer` wrappers, and the
 complete public `transfer` entrypoint and successful public `approve` calls,
-with mint, burn, transfer and allowance storage readback. The ordinary lock
+with mint, burn, transfer and allowance storage readback. It also checks actual
+internal spending and complete public rejection of positive lock debits after
+ordinary approval histories. The ordinary lock
 history and finite storage history are proved separately. The complete public
 initializer and spending/permit history lift remain open, so this
 checkpoint does not increase catalogue coverage.
@@ -48,6 +50,19 @@ checkpoint does not increase catalogue coverage.
   preserves the physical lock balance and total supply, and keeps represented
   lock-owned allowances zero. Initial physical readback and an ordinary initial
   authorization history are explicit.
+- `AuthorizationHistory.fits` derives every allowance word bound from the
+  existing ordinary authorization history. `Allowance.spendCall` executes the
+  complete current spending helper at `fuel+15`, including finite allowance
+  charges, maximum-allowance no-write behavior and rejection paths.
+  `actualSpend` derives physical allowance readback from initial readback,
+  history-derived word bounds and the source's successful spending guards.
+- `Allowance.publicLockDebitDenied` executes the complete current public
+  `transferFrom` rejection when a positive lock debit has zero allowance. It
+  reverts before the transfer and restores the original public-call state.
+  `PublicApprovals.noPositiveLockDebit` derives that final physical zero
+  allowance from actual ordinary approval histories, initial authorization
+  readback and one admitted-pair separation premise. It requires no LP-balance
+  premise. The existing zero-value spending cases remain admitted.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -64,7 +79,9 @@ The native audit checks the actual pair's complete inherited update body,
 parameter and return bindings, balance/supply layouts and `Transfer` declaration.
 It also checks the allowance getter, both approval wrappers, public `approve`,
 spending-helper and `transferFrom` body shapes, allowance layout and `Approval`
-declaration. Spending execution and its history correspondence remain open.
+declaration. Internal spending and the public lock-debit refusal are now
+refined; complete successful public spending and its history correspondence
+remain open.
 The original 11 fixtures execute the generated helper and public selectors:
 distinct and coincident mint recipients, a lock donation, a self-transfer, full circulating
 burn, excess-burn rejection, checked mint overflow, permitted zero-value and
@@ -82,7 +99,11 @@ existing lock-owned allowance. Two of those ten are deliberate outside-domain
 witnesses: the unrestricted source adapter accepts an approval from caller 1,
 and an operator can then debit its locked LP. They retain the existing ordinary
 caller restriction rather than inventing a contract guard against caller 1.
-There are 35 fixtures in total.
+Eight spending fixtures additionally cover finite and maximum allowances,
+self-transfers, insufficient allowance, balance and zero-recipient failures
+that roll back a preceding allowance charge, successful zero-value lock
+spending, and positive lock-debit rejection after an actual ordinary approval.
+All earlier 35 fixtures remain unchanged. There are 43 fixtures in total.
 
 ## Domain and remaining boundary
 
