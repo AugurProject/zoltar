@@ -24,6 +24,9 @@ import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.so
 /// commitment. Retirement never leaves a sibling position with stale health.
 /// Index paths, not the number of owners or questions, bound work.
 contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
+	uint256 private constant LIFECYCLE_DELEGATE_BINDING_INDEX = 6;
+	uint256 private constant REPAIR_AUCTION_DELEGATE_BINDING_INDEX = 7;
+
 	using SafeERC20Ops for IERC20;
 	bool private constant USE_FUNDED_REPORT = true;
 	bool private constant USE_ACCEPTED_PRICE = false;
@@ -36,10 +39,12 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	event UnassignedFeesBurned(uint256 ethAmount);
 
 	function lifecycleDelegate() public view returns (SecurityPoolCapitalLifecycleDelegate) {
-		return SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(6, CAPITAL_BINDING_WORDS));
+		return
+			SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(LIFECYCLE_DELEGATE_BINDING_INDEX, CAPITAL_BINDING_WORDS));
 	}
 	function repairAuctionDelegate() public view returns (SecurityPoolCapitalRepairAuctionDelegate) {
-		return SecurityPoolCapitalRepairAuctionDelegate(SecurityPoolBoundClones.boundAddress(7, CAPITAL_BINDING_WORDS));
+		return
+			SecurityPoolCapitalRepairAuctionDelegate(SecurityPoolBoundClones.boundAddress(REPAIR_AUCTION_DELEGATE_BINDING_INDEX, CAPITAL_BINDING_WORDS));
 	}
 
 	function _requireInitialized() private view {
