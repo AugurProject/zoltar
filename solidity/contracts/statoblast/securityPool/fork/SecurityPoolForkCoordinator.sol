@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { PoolBindings } from '../../libraries/bindings/PoolBindings.sol';
 
 import { CheckedCast } from '../../../CheckedCast.sol';
 
@@ -37,10 +38,6 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 	uint256 private constant FORK_RECAPITALIZATION_TIME = 1 weeks;
 
 	/// @dev Each coordinator clone binds its security pool, Zoltar and the origin universe as ABI words.
-	uint256 private constant BINDING_WORDS = 3;
-	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
-	uint256 private constant ZOLTAR_BINDING_INDEX = 1;
-	uint256 private constant ORIGIN_UNIVERSE_ID_BINDING_INDEX = 2;
 	bool private entered;
 	/// @dev Security pool time is the one clock reporting, settlement and finality use. The origin's equals
 	/// native time. Every universe's clock stops at its native fork. A child starts at its parent's
@@ -101,13 +98,13 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 	event NeutralCashRecovered(uint248 indexed universeId, uint256 indexed questionId, address indexed owner, uint256 shares, uint256 cash);
 
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS));
+		return ISecurityPool(PoolBindings.readFork().securityPool);
 	}
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(ZOLTAR_BINDING_INDEX, BINDING_WORDS));
+		return Zoltar(PoolBindings.readFork().zoltar);
 	}
 	function originUniverseId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(ORIGIN_UNIVERSE_ID_BINDING_INDEX, BINDING_WORDS));
+		return PoolBindings.readFork().originUniverseId;
 	}
 	modifier nonReentrant() {
 		require(!entered, 'Fork operation active');
@@ -365,13 +362,25 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		}
 	}
 
-	/// @dev Binds the auction's configuration in `SecurityPoolRepairAuction`'s binding order.
+	/// @dev Binds the auction's named pool-domain configuration.
 	function _createRepairAuction(uint248 child, uint256 closesAt, uint256 inventoryAttoRep, uint256 shortfallAttoEth) private returns (SecurityPoolRepairAuction) {
 		ISecurityPool pool = securityPool();
 		SecurityPoolCapitalLedger capital = pool.capitalLedger(child);
 		uint256 multiplier = capital.securityMultiplierBps();
+		PoolBindings.RepairAuctionConfig memory auctionConfig;
+		auctionConfig.forkAuthority = address(this);
+		auctionConfig.securityPool = address(pool);
+		auctionConfig.universeId = child;
+		auctionConfig.closesAt = closesAt;
+		auctionConfig.inventoryAttoRep = inventoryAttoRep;
+		auctionConfig.shortfallAttoEth = shortfallAttoEth;
+		auctionConfig.capital = address(capital);
+		auctionConfig.collateralToken = address(pool.collateralToken());
+		auctionConfig.minimumLotAttoEth = pool.minimumCommitmentAttoEth();
+		auctionConfig.securityMultiplierBps = multiplier;
+		auctionConfig.repGrid = SecurityPoolUtils.repairRepGrid(multiplier);
 		return
-			SecurityPoolRepairAuction(SecurityPoolBoundClones.create(pool.repairAuctionImplementation(), abi.encode(address(this), pool, child, closesAt, inventoryAttoRep, shortfallAttoEth, capital, pool.collateralToken(), pool.minimumCommitmentAttoEth(), multiplier, SecurityPoolUtils.repairRepGrid(multiplier))));
+			SecurityPoolRepairAuction(SecurityPoolBoundClones.create(pool.repairAuctionImplementation(), PoolBindings.encodeRepairAuction(auctionConfig)));
 	}
 
 	function finalizeBranch(uint248 child) external nonReentrant {

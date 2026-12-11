@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { PoolBindings } from '../../statoblast/libraries/bindings/PoolBindings.sol';
 
 import { Zoltar } from '../../Zoltar.sol';
 import { EscalationGameProofTestQuestionLedger } from './EscalationGameProofTestQuestionLedger.sol';
@@ -16,7 +17,7 @@ contract EscalationGameSecurityPoolClockHarness is EscalationGameProofTestQuesti
 	constructor(Zoltar protocol, uint48 activation, uint48 inherited) EscalationGameProofTestQuestionLedger(protocol, 0) {
 		activatedAt = activation;
 		inheritedTime = inherited;
-		reporterLedger = SecurityPoolReporterLedger(SecurityPoolBoundClones.create(address(new SecurityPoolReporterLedger()), abi.encode(address(this), protocol)));
+		reporterLedger = SecurityPoolReporterLedger(SecurityPoolBoundClones.create(address(new SecurityPoolReporterLedger()), PoolBindings.encodeReporter(PoolBindings.ReporterConfig({securityPool: address(this), zoltar: address(protocol)}))));
 		reporterLedger.initialize(0);
 	}
 

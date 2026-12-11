@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { SettlementBindings } from '../../libraries/bindings/SettlementBindings.sol';
 
 import { SecurityPoolReporterLedger } from '../reporting/SecurityPoolReporterLedger.sol';
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
@@ -11,7 +12,6 @@ import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolFork
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';
-import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 
 /// @notice Actual ERC20 custody for the security pool's virtual question and branch settlement books.
 /// @dev The bound security pool authenticates native callbacks, decides fee policy and supplies
@@ -22,9 +22,6 @@ contract SecurityPoolSettlement {
 	/// @dev The basis-point denominator over one year in seconds.
 	uint256 private constant RESOLUTION_FEE_DENOMINATOR = 10_000 * 365 days;
 	/// @dev Each settlement clone binds its security pool and that pool's collateral token as ABI words.
-	uint256 private constant BINDING_WORDS = 2;
-	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
-	uint256 private constant COLLATERAL_TOKEN_BINDING_INDEX = 1;
 	bool private operationEntered;
 	struct Purchase {
 		address pool;
@@ -75,16 +72,20 @@ contract SecurityPoolSettlement {
 
 	/// @notice The security pool that created this custody and authenticates its callbacks.
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS));
+		return ISecurityPool(SettlementBindings.readCustody().securityPool);
 	}
 
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(COLLATERAL_TOKEN_BINDING_INDEX, BINDING_WORDS));
+		return IERC20(SettlementBindings.readCustody().collateralToken);
 	}
 
 	modifier onlySecurityPool() {
-		require(msg.sender == address(securityPool()), 'Only security pool');
+		_requireSecurityPool();
 		_;
+	}
+
+	function _requireSecurityPool() private view {
+		require(msg.sender == address(securityPool()), 'Only security pool');
 	}
 
 	modifier onlyForkAuthority() {
@@ -101,8 +102,7 @@ contract SecurityPoolSettlement {
 
 	/// @notice Installs the book, then opens the origin universe's book with fee accrual disabled.
 	/// @dev The security pool creates `book` with this settlement as its authority.
-	function initialize(SecurityPoolSettlementBook book, uint248 originUniverseId, uint48 timestamp) external {
-		require(msg.sender == address(securityPool()), 'Only security pool');
+	function initialize(SecurityPoolSettlementBook book, uint248 originUniverseId, uint48 timestamp) external onlySecurityPool {
 		require(address(ledger) == address(0) && address(book) != address(0), 'Settlement ledger initialized');
 		ledger = book;
 		universes[originUniverseId].bookId = book.createBook(timestamp);

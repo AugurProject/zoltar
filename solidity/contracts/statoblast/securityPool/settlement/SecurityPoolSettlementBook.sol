@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { SettlementBindings } from '../../libraries/bindings/SettlementBindings.sol';
 
 import { SecurityPoolSettlementState, SecurityPoolSettlementWriter } from './SecurityPoolSettlementState.sol';
 import { SecurityPoolSettlementMath as SettlementMath } from './SecurityPoolSettlementMath.sol';
@@ -8,7 +9,6 @@ import { SecurityPoolQuestionMap } from '../commitments/SecurityPoolQuestionMap.
 import { SecurityPoolPersistentMap } from '../commitments/SecurityPoolPersistentMap.sol';
 import { SecurityPoolMaturityMap } from '../commitments/SecurityPoolMaturityMap.sol';
 import { DelegateCall } from '../../libraries/DelegateCall.sol';
-import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { SecurityPoolFrozenHistory } from '../commitments/SecurityPoolFrozenHistory.sol';
 
 /// @notice Settlement book accounting, pricing, and fork snapshots.
@@ -158,9 +158,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 	/// The production daily cadence has at most 17 branch levels.
 	uint48 public immutable feeEndGranularity;
 	/// @dev Each book clone binds its authority and its minimum outcome exchange rate as ABI words.
-	uint256 private constant BINDING_WORDS = 2;
-	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
-	uint256 private constant MINIMUM_OUTCOME_EXCHANGE_RATE_BINDING_INDEX = 1;
 
 	event SettlementBookRepaired(uint64 indexed bookId, uint256 cashAttoEth);
 	event BookCreated(uint64 indexed bookId, uint64 indexed sourceBookId, uint256 cashAttoEth, uint256 units);
@@ -179,12 +176,11 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 
 	/// @notice The settlement custody that authorizes every mutation of this book.
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS);
+		return SettlementBindings.readBook().securityPool;
 	}
 
-	/// @notice The lowest cash value of one complete set, in units of EXCHANGE_RATE_SCALE.
 	function minimumOutcomeExchangeRate() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(MINIMUM_OUTCOME_EXCHANGE_RATE_BINDING_INDEX, BINDING_WORDS);
+		return SettlementBindings.readBook().minimumOutcomeExchangeRate;
 	}
 
 	modifier onlySecurityPool() {

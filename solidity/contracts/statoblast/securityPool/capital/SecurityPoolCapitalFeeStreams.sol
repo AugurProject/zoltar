@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { CapitalBindings } from '../../libraries/bindings/CapitalBindings.sol';
 
 import { CheckedCast } from '../../../CheckedCast.sol';
 
 import { SecurityPoolCapitalModule } from './SecurityPoolCapitalModule.sol';
-import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 
 /// @notice Exact vesting of independently funded collateral fee budgets.
 /// @dev Tracks raw collateral without holding or transferring it. Purchase and resolution schedules each use a fixed
 /// duration and retain exact rate/integral numerators until release. Both share one checkpoint time;
 /// later funding cannot accelerate existing streams, and no operation scans individual streams.
 contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
-	uint256 private constant BINDING_WORDS = 3;
-	uint8 private constant FEE_PERIODS_BINDING_INDEX = 1;
 	uint8 public constant PURCHASE_FEES = 0;
 	uint8 public constant RESOLUTION_FEES = 1;
 	uint256 private constant MAX_TIMESTAMP = type(uint48).max;
@@ -33,23 +31,25 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	}
 	Schedule[2] private schedules;
 
-	/// @dev A fee streams clone binds, as ABI words in this order: its capital ledger, the purchase-fee
-	/// period and the resolution-fee period, which are the security pool's and are validated there.
-	function _bindingWords() internal pure override returns (uint256) {
-		return BINDING_WORDS;
+	/// @dev The pool validates the fee periods in the shared named binding schema.
+	function capitalLedger() public view override returns (address) {
+		return CapitalBindings.readFeeStreams().capitalLedger;
 	}
 
 	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction
 	/// that creates it. Fees accrue from creation.
 	function initialize() external onlyCapitalLedger {
 		require(releasedThrough == 0, 'Fee streams initialized');
-		require(rewardDuration(PURCHASE_FEES) != 0 && rewardDuration(RESOLUTION_FEES) != 0, 'Invalid fee duration');
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
+		require(config.purchaseFeePeriod != 0 && config.resolutionFeePeriod != 0, 'Invalid fee duration');
 		releasedThrough = CheckedCast.toUint48(block.timestamp);
 	}
 
 	/// @notice The period over which every stream of schedule `kind` vests.
 	function rewardDuration(uint8 kind) public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(FEE_PERIODS_BINDING_INDEX + kind, BINDING_WORDS));
+		require(kind <= RESOLUTION_FEES, 'Invalid fee schedule');
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
+		return kind == PURCHASE_FEES ? config.purchaseFeePeriod : config.resolutionFeePeriod;
 	}
 	function outstandingEth(uint8 kind) external view returns (uint256) {
 		return schedules[kind].outstandingEth;
@@ -75,27 +75,35 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @notice Return income both schedules earned since the previous checkpoint.
 	function release(uint48 until) public onlyCapitalLedger returns (uint256 ethAmount) {
+		return _releaseSchedules(until);
+	}
+
+	function _releaseSchedules(uint48 until) private returns (uint256 ethAmount) {
 		require(until <= block.timestamp, 'Future fee checkpoint');
-		ethAmount = _release(PURCHASE_FEES, until) + _release(RESOLUTION_FEES, until);
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
+		ethAmount =
+			_release(PURCHASE_FEES, config.purchaseFeePeriod, until) +
+			_release(RESOLUTION_FEES, config.resolutionFeePeriod, until);
 		releasedThrough = until;
 	}
 
 	/// @notice Checkpoint old eligibility before the authority changes it. Returns
 	/// all income earned since the previous checkpoint for the authority to credit.
 	function checkpoint() external onlyCapitalLedger returns (uint256 ethAmount) {
-		if (block.timestamp > releasedThrough) return release(CheckedCast.toUint48(block.timestamp));
+		if (block.timestamp > releasedThrough) return _releaseSchedules(CheckedCast.toUint48(block.timestamp));
 	}
 
 	/// @dev Future quote times are permitted. They do not release any assets.
 	function preview(uint48 until) external view returns (uint256 ethAmount) {
-		(uint256 purchase, ) = _preview(PURCHASE_FEES, rewardDuration(PURCHASE_FEES), until);
-		(uint256 resolution, ) = _preview(RESOLUTION_FEES, rewardDuration(RESOLUTION_FEES), until);
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
+		(uint256 purchase, ) = _preview(PURCHASE_FEES, config.purchaseFeePeriod, until);
+		(uint256 resolution, ) = _preview(RESOLUTION_FEES, config.resolutionFeePeriod, until);
 		return purchase + resolution;
 	}
 
-	function _release(uint8 kind, uint48 until) private returns (uint256 ethAmount) {
+	/// @dev Both schedules share one configuration read; each keeps its own duration.
+	function _release(uint8 kind, uint48 duration, uint48 until) private returns (uint256 ethAmount) {
 		Schedule storage schedule = schedules[kind];
-		uint48 duration = rewardDuration(kind);
 		uint48 expiredId;
 		(ethAmount, expiredId) = _preview(kind, duration, until);
 		schedule.lastEthIntegralNumerator += ethAmount * duration;

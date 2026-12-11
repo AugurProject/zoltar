@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { OracleBindings } from '../libraries/bindings/OracleBindings.sol';
 
 import { OraclePriceMath } from './OraclePriceMath.sol';
 import { Collateral } from '../../Collateral.sol';
 import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
 import { IERC20 } from '../../IERC20.sol';
 import { SafeERC20Ops } from '../../SafeERC20Ops.sol';
-import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 import { IReportOperations } from '../interfaces/IReportOperations.sol';
 import { IWeth9 } from '../interfaces/IWeth9.sol';
 import { OpenOracle } from '../openOracle/OpenOracle.sol';
@@ -30,6 +30,10 @@ import {
 /// @notice One REP/collateral report and freshness clock for all question ledgers in one pool and universe.
 /// @dev Report sizing reads live aggregate capital, including direct authorizations
 /// that do not touch any question. No question or owner enumeration is required.
+/// Every feed is a clone of one implementation, which holds the oracle configuration
+/// shared by all security pools. Each clone binds, as ABI words, its security pool, universe
+/// and that universe's REP. The security pool supplies its own report configuration. A feed
+/// is canonical only when its factory's `sharedPriceFeeds(securityPool, universeId)` returns it.
 contract SharedPoolPriceFeed {
 	using SafeERC20Ops for IERC20;
 	bool public constant timeType = true;
@@ -44,11 +48,6 @@ contract SharedPoolPriceFeed {
 	/// @dev Upper bound on callback gas, including sponsor operations, so every
 	/// report this feed creates stays settleable within one transaction.
 	uint256 private constant MAXIMUM_REPORT_CALLBACK_GAS = 10_000_000;
-	/// @dev Every feed is a clone of one implementation, which holds the oracle configuration
-	/// shared by all security pools. Each clone binds, as ABI words, its security pool, universe
-	/// and that universe's REP. The security pool supplies its own report configuration. A feed
-	/// is canonical only when its factory's `sharedPriceFeeds(securityPool, universeId)` returns it.
-	uint256 private constant BINDING_WORDS = 3;
 	OpenOracle public immutable openOracle;
 	/// @notice OpenOracle callback contract for every report a clone of this implementation creates.
 	SharedPoolReportCallback public immutable reportCallback;
@@ -138,13 +137,13 @@ contract SharedPoolPriceFeed {
 	}
 
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS));
+		return ISecurityPool(OracleBindings.readFeed().securityPool);
 	}
 	function universeId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(1, BINDING_WORDS));
+		return OracleBindings.readFeed().universeId;
 	}
 	function reputationToken() public view returns (ReputationToken) {
-		return ReputationToken(SecurityPoolBoundClones.boundAddress(2, BINDING_WORDS));
+		return ReputationToken(OracleBindings.readFeed().reputationToken);
 	}
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
 		return securityPool().initialReportPriorityFeeAttoEthPerGas();
@@ -157,7 +156,8 @@ contract SharedPoolPriceFeed {
 	}
 
 	function aggregateExposureAttoEth() public view returns (uint256) {
-		return securityPool().oracleExposure(universeId());
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
+		return ISecurityPool(config.securityPool).oracleExposure(config.universeId);
 	}
 
 	/// @notice Capital may grow only within an already challenged report's budget.
@@ -187,7 +187,9 @@ contract SharedPoolPriceFeed {
 	/// the collateral liability budget. Neither budget may be inferred from the other
 	/// using an unchallenged proposed price.
 	function minimumToken2ReportAttoRep() public view returns (uint256) {
-		return Math.ceilDiv(securityPool().oracleRepExposure(universeId()), OPEN_INTEREST_DIVIDER);
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
+		return
+			Math.ceilDiv(ISecurityPool(config.securityPool).oracleRepExposure(config.universeId), OPEN_INTEREST_DIVIDER);
 	}
 	function minimumToken1ReportAttoEthForPrice(uint256 proposedRepPerEthPrice) public view returns (uint256) {
 		require(proposedRepPerEthPrice != 0, 'Initial oracle price zero');
@@ -263,7 +265,8 @@ contract SharedPoolPriceFeed {
 
 	/// @dev The caller funds the report and becomes its sponsor.
 	function _requestPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth, uint32 callbackGasLimit) private returns (uint256 reportId) {
-		require(securityPool().forkController().isPriceReportingOpen(universeId()), 'Security pool reporting window closed');
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
+		require(ISecurityPool(config.securityPool).forkController().isPriceReportingOpen(config.universeId), 'Security pool reporting window closed');
 		require(bountyAttoEth >= _minimumSettlementBounty(callbackGasLimit), 'Oracle bounty too small');
 		require(msg.value >= bountyAttoEth, 'Not enough ETH for oracle bounty');
 		ReportFundingQuote memory quote = _quoteReportFunding(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth);
@@ -387,7 +390,8 @@ contract SharedPoolPriceFeed {
 		// A failing operation itself consumes only its own allowance and rolls back
 		// only that operation. Later operations are still attempted in order.
 		require(gasleft() > uint256(batch.gasLimit) + REPORT_OPERATION_GAS_OVERHEAD, 'Report operations gas too low');
-		address ledger = address(securityPool().capitalLedger(universeId()));
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
+		address ledger = address(ISecurityPool(config.securityPool).capitalLedger(config.universeId));
 		for (uint256 index = 0; index < batch.operations.length; index++) {
 			IReportOperations.Operation storage operation = batch.operations[index];
 			bool success;
@@ -430,7 +434,8 @@ contract SharedPoolPriceFeed {
 	function _validateSettledReport(uint256 reportId, uint256 amount1, uint256 amount2) private view returns (PriceReportRejectionReason reason, uint256 priceTimestamp, uint256 price) {
 		// Before activation, closing is anchored to the native recap deadline.
 		// A later callback must reject the candidate without replacing its frozen quote.
-		if (!securityPool().forkController().isPriceReportingOpen(universeId()))
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
+		if (!ISecurityPool(config.securityPool).forkController().isPriceReportingOpen(config.universeId))
 			return (PriceReportRejectionReason.ReportingClosed, 0, 0);
 		(, , , uint48 finalReportTimestamp, , , , , , , , , uint24 numReports, , , , , , , ) = openOracle.storedGame(reportId);
 		if (numReports == type(uint24).max) return (PriceReportRejectionReason.CounterSaturated, 0, 0);

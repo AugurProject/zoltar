@@ -12,7 +12,7 @@ The `statoblast` path is canonical because Solidity source paths are embedded in
 - `escalation/`: the escalation game, its storage and types, custody, calculations, carry, deposits, and settlement.
 - `securityPool/`: the pool entry point, module wiring, and pool utilities. Subdirectories group capital accounting, settlement, commitment indexes and persistent maps, reporter accounting, admission policies, fork coordination, and repair auctions.
 - `oracle/`: Statoblast's shared price feed, report callback, and price types and math.
-- `libraries/`: outcome encoding, delegate calls, and bound-clone primitives shared across domains.
+- `libraries/`: outcome encoding, delegate calls, and bound-clone primitives shared across domains; `libraries/bindings/` groups named configuration schemas into capital, question, oracle, pool and settlement domains.
 - `factories/`, `interfaces/`, and `tokens/`: deployment factories, consumer-facing contracts, and share-token implementation and encoding.
 - `openOracle/`: the imported OpenOracle tree; `WETH9.sol` and `Multicall3.sol` also retain their compatibility paths at the root.
 

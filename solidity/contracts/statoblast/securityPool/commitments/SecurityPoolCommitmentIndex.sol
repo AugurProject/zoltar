@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { CapitalBindings } from '../../libraries/bindings/CapitalBindings.sol';
 
 import { CheckedCast } from '../../../CheckedCast.sol';
 
@@ -97,8 +98,8 @@ contract SecurityPoolCommitmentIndex is SecurityPoolCommitmentTree, SecurityPool
 	}
 
 	/// @dev An index clone binds only its capital ledger.
-	function _bindingWords() internal pure override returns (uint256) {
-		return 1;
+	function capitalLedger() public view override returns (address) {
+		return CapitalBindings.readCommitmentIndex().capitalLedger;
 	}
 
 	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction that creates it.

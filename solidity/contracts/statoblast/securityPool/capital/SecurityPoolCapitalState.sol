@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { CapitalBindings } from '../../libraries/bindings/CapitalBindings.sol';
 
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
 import { Collateral } from '../../../Collateral.sol';
@@ -7,7 +8,6 @@ import { ISecurityPool } from '../../interfaces/ISecurityPool.sol';
 import { ICapitalFeeStreams } from '../../interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from '../commitments/SecurityPoolCommitmentIndex.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../interfaces/ISecurityPoolRepairAuctionCapital.sol';
-import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { Zoltar } from '../../../Zoltar.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';
@@ -82,46 +82,35 @@ abstract contract SecurityPoolCapitalState {
 		return owners[owner].exported;
 	}
 
-	/// @dev A ledger clone binds, as ABI words in this order: its universe, that universe's REP, the
-	/// security pool, Zoltar, the security multiplier, the minimum commitment, the lifecycle and repair
-	/// auction delegates, the pool's settlement and its fork coordinator. `SecurityPool._createCapital`
-	/// encodes them. They are read from the clone's code, so the delegates read them directly too.
-	uint256 internal constant CAPITAL_BINDING_WORDS = 10;
-	uint256 internal constant UNIVERSE_ID_BINDING_INDEX = 0;
-	uint256 internal constant REP_TOKEN_BINDING_INDEX = 1;
-	uint256 internal constant SECURITY_POOL_BINDING_INDEX = 2;
-	uint256 internal constant ZOLTAR_BINDING_INDEX = 3;
-	uint256 internal constant SECURITY_MULTIPLIER_BPS_BINDING_INDEX = 4;
-	uint256 internal constant MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX = 5;
-	uint256 internal constant SETTLEMENT_BINDING_INDEX = 8;
-	uint256 internal constant FORK_AUTHORITY_BINDING_INDEX = 9;
+	/// @dev The ledger and its delegates read the same typed configuration from the host clone.
 	function universeId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(UNIVERSE_ID_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return CapitalBindings.readLedger().universeId;
 	}
 	function repToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(REP_TOKEN_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return IERC20(CapitalBindings.readLedger().repToken);
 	}
 	/// @notice The security pool that created this ledger and authorizes its accounting.
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return CapitalBindings.readLedger().securityPool;
 	}
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(ZOLTAR_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return Zoltar(CapitalBindings.readLedger().zoltar);
 	}
 	function securityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(SECURITY_MULTIPLIER_BPS_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return CapitalBindings.readLedger().securityMultiplierBps;
 	}
 	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return CapitalBindings.readLedger().minimumCommitmentAttoEth;
 	}
 	function settlement() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(SETTLEMENT_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return CapitalBindings.readLedger().settlement;
 	}
 	function forkAuthority() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(FORK_AUTHORITY_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return CapitalBindings.readLedger().forkAuthority;
 	}
 	function _requireOpen() internal view {
-		require(!importing && zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
+		require(!importing && Zoltar(config.zoltar).getForkTime(config.universeId) == 0, 'Capital universe inactive');
 	}
 	/// @dev Only an accepted positive price sets a nonzero validity end.
 	function isPriceValid() public view returns (bool) {
@@ -173,8 +162,9 @@ abstract contract SecurityPoolCapitalState {
 	function _sendCollateral(address recipient, uint256 amount) internal {
 		if (amount == 0) return;
 		// Earned timed and resolution fees stay in settlement until a payout needs them.
-		ISecurityPool pool = ISecurityPool(securityPool());
-		pool.settlement().withdrawCapitalFees(universeId());
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
+		ISecurityPool pool = ISecurityPool(config.securityPool);
+		pool.settlement().withdrawCapitalFees(config.universeId);
 		Collateral.send(pool.collateralToken(), recipient, amount);
 	}
 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { PoolBindings } from '../../libraries/bindings/PoolBindings.sol';
 
 import { Zoltar } from '../../../Zoltar.sol';
-import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { SafeERC20Ops } from '../../../SafeERC20Ops.sol';
 import { SecurityPoolQuestionMap } from '../commitments/SecurityPoolQuestionMap.sol';
@@ -52,9 +52,6 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	}
 
 	/// @dev Each reporter ledger clone binds its security pool and Zoltar as ABI words.
-	uint256 private constant BINDING_WORDS = 2;
-	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
-	uint256 private constant ZOLTAR_BINDING_INDEX = 1;
 	SecurityPoolMaturityMap.Store private tree;
 	SecurityPoolQuestionMap.Store private questionMap;
 	SecurityPoolFrozenHistory.Store private frozenHistory;
@@ -71,11 +68,11 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	event ReporterFinalityScheduled(address indexed game, uint48 finalAfter);
 
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS);
+		return PoolBindings.readReporter().securityPool;
 	}
 
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(ZOLTAR_BINDING_INDEX, BINDING_WORDS));
+		return Zoltar(PoolBindings.readReporter().zoltar);
 	}
 
 	modifier onlySecurityPool() {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { CapitalBindings } from '../../libraries/bindings/CapitalBindings.sol';
 
 import {
 	ICapitalFeeStreams,
@@ -11,9 +12,9 @@ import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolFork
 import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCapitalLifecycleDelegate } from './SecurityPoolCapitalLifecycleDelegate.sol';
 import { SecurityPoolCapitalRepairAuctionDelegate } from './SecurityPoolCapitalRepairAuctionDelegate.sol';
-import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { SecurityPoolCapitalLens } from './SecurityPoolCapitalLens.sol';
 import { DelegateCall } from '../../libraries/DelegateCall.sol';
+import { Zoltar } from '../../../Zoltar.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { SafeERC20Ops } from '../../../SafeERC20Ops.sol';
 import { Constants } from '../../../Constants.sol';
@@ -25,9 +26,6 @@ import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.so
 /// commitment. Retirement never leaves a sibling position with stale health.
 /// Index paths, not the number of owners or questions, bound work.
 contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
-	uint256 private constant LIFECYCLE_DELEGATE_BINDING_INDEX = 6;
-	uint256 private constant REPAIR_AUCTION_DELEGATE_BINDING_INDEX = 7;
-
 	using SafeERC20Ops for IERC20;
 	/// @notice Shared stateless reader, deployed once with this implementation.
 	SecurityPoolCapitalLens public immutable lens = new SecurityPoolCapitalLens();
@@ -41,12 +39,10 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	event UnassignedFeesBurned(uint256 ethAmount);
 
 	function lifecycleDelegate() public view returns (SecurityPoolCapitalLifecycleDelegate) {
-		return
-			SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(LIFECYCLE_DELEGATE_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return SecurityPoolCapitalLifecycleDelegate(CapitalBindings.readLedger().lifecycleDelegate);
 	}
 	function repairAuctionDelegate() public view returns (SecurityPoolCapitalRepairAuctionDelegate) {
-		return
-			SecurityPoolCapitalRepairAuctionDelegate(SecurityPoolBoundClones.boundAddress(REPAIR_AUCTION_DELEGATE_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return SecurityPoolCapitalRepairAuctionDelegate(CapitalBindings.readLedger().repairAuctionDelegate);
 	}
 
 	function _requireInitialized() private view {
@@ -55,17 +51,20 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	modifier onlyDemandAccounting() {
 		_requireInitialized();
-		require(msg.sender == securityPool() || msg.sender == settlement() || msg.sender == forkAuthority(), 'Only demand accounting');
+		CapitalBindings.LedgerConfig memory bindings = CapitalBindings.readLedger();
+		require(msg.sender == bindings.securityPool || msg.sender == bindings.settlement || msg.sender == bindings.forkAuthority, 'Only demand accounting');
 		_;
 	}
 	modifier onlyForkAuthority() {
 		_requireInitialized();
-		require(msg.sender == securityPool() || msg.sender == forkAuthority(), 'Only fork authority');
+		CapitalBindings.LedgerConfig memory bindings = CapitalBindings.readLedger();
+		require(msg.sender == bindings.securityPool || msg.sender == bindings.forkAuthority, 'Only fork authority');
 		_;
 	}
 	modifier onlyPriceFeed() {
 		_requireInitialized();
-		require(msg.sender == ISecurityPool(securityPool()).priceFeed(universeId()), 'Only canonical shared feed');
+		CapitalBindings.LedgerConfig memory bindings = CapitalBindings.readLedger();
+		require(msg.sender == ISecurityPool(bindings.securityPool).priceFeed(bindings.universeId), 'Only canonical shared feed');
 		_;
 	}
 	modifier nonReentrant() {
@@ -79,13 +78,14 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// @notice Installs this ledger's commitment index and fee streams, which are bound to it.
 	/// The security pool calls this once, in the transaction that creates the clone.
 	function initialize(SecurityPoolCommitmentIndex index, ICapitalFeeStreams streams) external {
-		require(msg.sender == securityPool(), 'Only security pool');
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
+		require(msg.sender == config.securityPool, 'Only security pool');
 		require(address(commitmentIndex) == address(0), 'Capital already initialized');
 		index.initialize();
 		streams.initialize();
 		commitmentIndex = index;
 		feeStreams = streams;
-		if (universeId() == 0) repToken().safeApprove(address(zoltar()), type(uint256).max);
+		if (config.universeId == 0) IERC20(config.repToken).safeApprove(config.zoltar, type(uint256).max);
 	}
 
 	function ownerAccount(address owner) external view returns (Owner memory) {
@@ -118,8 +118,11 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 			abi.decode(DelegateCall.invoke(address(repairAuctionDelegate()), abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.claimBid, (bidId))), (uint96));
 	}
 	function effectiveTime() public view returns (uint48) {
+		return _effectiveTime(CapitalBindings.readLedger());
+	}
+	function _effectiveTime(CapitalBindings.LedgerConfig memory config) private view returns (uint48) {
 		uint256 timestamp = block.timestamp;
-		uint256 forkTimestamp = zoltar().getForkTime(universeId());
+		uint256 forkTimestamp = Zoltar(config.zoltar).getForkTime(config.universeId);
 		if (forkTimestamp != 0) timestamp = Math.min(timestamp, forkTimestamp);
 		require(timestamp <= type(uint48).max, 'Capital clock exhausted');
 		return uint48(timestamp);
@@ -145,7 +148,8 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 	function _deposit(address owner, uint256 amount) private {
 		_requireOpen();
-		require(owner != forkAuthority() && amount > 0, 'Invalid capital deposit');
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
+		require(owner != config.forkAuthority && amount > 0, 'Invalid capital deposit');
 		_checkpointAccounting();
 		_settleOwner(owner);
 		Owner storage account = owners[owner].account;
@@ -158,11 +162,11 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 			// addresses could. The rescue must hold at the takeover repair price under a fresh price.
 			if (position.maxHealthyPrice < liquidationPrice) {
 				_requireFresh();
-				require(maximumHealthyPriceOf(position.rep + amount, position.commitment, securityMultiplierBps()) >= conservativePrice, 'Deposit must fully rescue the liquidating position');
+				require(maximumHealthyPriceOf(position.rep + amount, position.commitment, config.securityMultiplierBps) >= conservativePrice, 'Deposit must fully rescue the liquidating position');
 			}
 			_replace(account.positionId, position.rep + amount, position.commitment);
 		}
-		repToken().safeTransferFrom(owner, address(this), amount);
+		IERC20(config.repToken).safeTransferFrom(owner, address(this), amount);
 		emit PrincipalDeposited(owner, amount);
 	}
 
@@ -171,8 +175,10 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	}
 	function _withdrawPrincipal(address owner, uint256 amount, address recipient) private {
 		_checkpointAccounting();
-		if (zoltar().getForkTime(universeId()) == 0) _serveRetirement(owners[owner].account.positionId);
-		DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.withdrawPrincipal, (owner, amount, recipient)));
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
+		if (Zoltar(config.zoltar).getForkTime(config.universeId) == 0)
+			_serveRetirement(owners[owner].account.positionId);
+		DelegateCall.invoke(config.lifecycleDelegate, abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.withdrawPrincipal, (owner, amount, recipient)));
 	}
 
 	function setHealthTarget(uint256 targetHealthFactorBps) external nonReentrant {
@@ -284,8 +290,9 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// lets settlement enable fee accrual. All acceptance changes are atomic.
 	function acceptPrice(uint256 price, uint48 validUntil, uint256 epoch, uint256 uncertainty) external onlyPriceFeed {
 		_checkpointAccounting();
-		DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, (price, validUntil, epoch, uncertainty)));
-		ICapitalSettlementAccounting(settlement()).activateFees(universeId());
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
+		DelegateCall.invoke(config.lifecycleDelegate, abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.acceptPrice, (price, validUntil, epoch, uncertainty)));
+		ICapitalSettlementAccounting(config.settlement).activateFees(config.universeId);
 	}
 
 	function checkpoint() external nonReentrant {
@@ -296,7 +303,8 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		if (checkpointing) return;
 		checkpointing = true;
 		// The canonical book pauses cash-funded fees at stale-price boundaries.
-		ICapitalSettlementAccounting(settlement()).checkpointCapitalFees(universeId(), uint48(Math.min(effectiveTime(), priceValidUntil)));
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
+		ICapitalSettlementAccounting(config.settlement).checkpointCapitalFees(config.universeId, uint48(Math.min(_effectiveTime(config), priceValidUntil)));
 		// Purchase and resolution fees keep their original vesting dates after a fork and belong
 		// to the commitments at the last accepted price, including during a price
 		// lapse; without an accepted price, all of them are unassigned and burned.
