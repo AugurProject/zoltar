@@ -78,8 +78,7 @@ and both schedule positions.
 python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-search
 ```
 
-This is a helper refinement, not the complete INV-08 claim. Generated
-correspondence for funding and the public checkpoint remains open. `--with-streams` still requests its original
+This helper refinement is included in the complete initialized-history replay below. `--with-streams` still requests its original
 full endpoint and scenarios; combining it with `--with-stream-search` does not
 suppress that obligation. The earlier bindings retain their original source
 checks. Moved generic midpoint and boundary declarations retain their names,
@@ -108,9 +107,7 @@ checks. The arithmetic and interpreter execution lemmas use only standard
 axioms. The generic member-read extraction preserves the search theorem's
 statement and physical read premises.
 
-This is a helper refinement, not the full INV-08 checkpoint-frequency claim.
-Funding and the public checkpoint, together
-with their reachable storage correspondence, remain open. `--with-streams` still requests the full
+This helper refinement is included in the complete initialized-history replay below. `--with-streams` still requests the full
 original endpoint and scenarios, including when either helper flag is supplied.
 
 ## Current generated preview helper
@@ -130,17 +127,15 @@ python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-pre
 The `Ready` premises state fitting and forward time, ordered released/last IDs
 and funded expiry ends, a released expiry that is zero or already reached,
 ordered rate subtraction, a fitting integral, cursor at most integral and
-positive duration. This helper proof does not yet derive
-those premises from physically stored reachable funding history. The source
-projection already derives the analogous arithmetic bounds from reachability;
-the remaining funding and public-call correspondence must connect those layers.
+positive duration. The complete initialized-history replay below derives these premises from
+physically stored reachable funding history.
 
 Eleven actual-body fixtures cover empty and active schedules, exact expiry,
 rounding, prior cursor, settled history, both schedule bases and the exact
 backwards-time error, division-by-zero panic, cursor-underflow panic and integral
 overflow panic. The entrypoint also retains all fifteen search/integral fixtures
-and their recursive axiom audits. The full INV-08 public checkpoint claim remains
-open, and `--with-streams` still requests its original endpoint and scenarios
+and their recursive axiom audits. The complete initialized-history replay below establishes the public checkpoint
+claim; `--with-streams` still requests its original endpoint and scenarios
 when combined with any helper flags.
 
 ## Current generated public preview
@@ -154,8 +149,8 @@ entry preserves storage and follows the generated entry balance handling.
 
 `--with-stream-preview` requires this public selector proof and retains all
 26 private query fixtures. Its premises require preview readiness for both
-schedules and a fitting sum. Deriving these premises from physically stored
-reachable funding history remains open. Twelve actual selector fixtures cover
+schedules and a fitting sum. The complete initialized-history replay below derives these premises from
+physically stored reachable funding history. Twelve actual selector fixtures cover
 empty schedules, unequal periods, partial and final vesting, future quotes,
 either schedule alone, prior cursors, backwards time, zero duration, sum
 overflow and nonpayable rejection. Recursive axiom audits retain the existing
@@ -193,7 +188,7 @@ last IDs, duration, shared time and header padding. They cover empty history,
 partial and final vesting, rounding, prior releases, both schedule bases,
 nonzero padding, backwards time, zero duration, insufficient outstanding and
 integral overflow. This entrypoint retains all 26 earlier helper fixtures and
-all recursive axiom audits. Funding and the public checkpoint refinements remain open. Catalogue coverage stays 50/74.
+all recursive axiom audits. The complete initialized-history replay below includes this entrypoint.
 
 ## Current generated clone authority
 
@@ -219,7 +214,7 @@ upper padding, maximal addresses, zero binding, historical 65-byte layouts and
 malformed clones. Accepted guard fixtures also check stored state, the caller
 local and the single memory allocation. All 39 prior release/query fixtures
 and their recursive axiom audits remain mandatory. Historical authority
-modules and bindings remain unchanged. Catalogue coverage stays 50/74.
+modules and bindings remain unchanged. The complete initialized-history replay below includes this entrypoint.
 
 ## Current generated public release
 
@@ -251,8 +246,8 @@ earlier helper, preview-selector and authority fixtures and all recursive axiom
 audits. Historical full-stream endpoints remain mandatory when explicitly
 requested with `--with-streams`.
 
-The reachable physical-storage correspondence remains open. These conditional public refinements do not yet
-establish the full catalogue claim; coverage stays 50/74.
+These conditional public refinements are included in the complete
+initialized-history replay below.
 
 ## Current public checkpoint
 
@@ -273,8 +268,8 @@ nonpayable rejection and nonzero ABI padding. Four repeated-call fixtures use
 state and cumulative 21 units. All 95 earlier fixtures and recursive axiom audits
 remain required, for 117 fixtures in total.
 
-The reachable physical-storage correspondence remains open. These conditional generated refinements do not yet establish the full
-INV-08 frequency claim; coverage remains 50/74.
+These conditional generated refinements are included in the complete
+initialized-history replay below.
 
 ## Current public initializer
 
@@ -298,9 +293,8 @@ selector and name adapters. These raw-value fixtures do not claim calldata ABI
 decoder behavior. The entrypoint retains all 117 earlier fixtures and recursive
 axiom audits, for 131 fixtures in total.
 
-The reachable physical-storage correspondence remains open. The
-initializer refinement does not establish the full INV-08 frequency claim;
-coverage remains 50/74.
+The complete initialized-history replay below derives genesis readback from
+this initializer and retains all its fixtures.
 
 ## Current public funding
 
@@ -347,12 +341,45 @@ after both final expiries, both outstanding balances are zero and all funding
 has vested. Equal and older clock calls retain their generated no-op behavior.
 All 151 existing fixtures and recursive axiom audits remain required.
 
-Initial physical readback, reachable mathematical funding history and finite
-storage separation remain explicit premises. Deriving readback through current
-initialization and funding histories remains open. Positive periods must follow
-from initialization history, since the source permits uninitialized funding.
-This conditional history lift does not yet close the full INV-08 claim;
-coverage remains 50/74.
+The represented-state entrypoint retains its explicit readback, reachability
+and finite-separation premises. The initialized-history replay below derives
+readback and mathematical reachability from actual generated calls.
+
+## Complete current initialized funding history
+
+```bash
+python3 formal/solidcore/prove_inv32.py "$MODELS" "$SOLIDCORE" --with-stream-funded-history
+```
+
+This entrypoint proves current INV-08 from generated initialization, purchase
+and resolution funding, and interleaved checkpoint calls. Initialization starts
+with zero deployed storage and derives both positive periods and physical
+readback. Funding snapshots the actual three-field record after the outstanding
+increment, handles append and same-expiry merge, and preserves both schedules.
+Lifetime bounds include budget reuse after releases and derive every checked
+index, rate, weight and cursor premise. Checkpoints include advancing releases
+and authenticated equal/older-clock no-ops.
+
+The history records actual successful selector evaluations and the cumulative
+amount returned by payment selectors. A single finite separation premise on
+the final funded prefixes supplies every earlier prefix; no global mapping-hash
+injectivity is assumed. The clone, nonpayable, clock, horizon, positive funding
+and budget-cap conditions match successful initialized source histories.
+Uninitialized funding remains a retained source counterexample and is not
+silently treated as initialized history.
+
+The exported `checkpointFrequency` theorem proves actual execution for both
+fixed-funding subdivisions, equal aggregate payouts, and equal final
+outstanding balances and cursors. `fullVesting` counts individually successful
+deposits and earlier returned payments, leaving both outstanding balances zero
+after their final expiries. `retainedRemainder` connects each physical cursor
+after an actual advancing selector call to the numerator remainder.
+
+All 151 existing fixtures, historical bindings, earlier entrypoints and
+recursive axiom audits are retained. The pure funding-width and balance
+arithmetic use only standard Lean axioms. The generated refinements retain the
+existing native Boolean-equality audit policy. This closes the current INV-08
+history gap and raises verified catalogue coverage to 51/74.
 
 ## Replay
 

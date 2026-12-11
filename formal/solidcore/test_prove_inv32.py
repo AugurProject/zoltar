@@ -178,6 +178,21 @@ class OptionalModels(unittest.TestCase):
                           'Inv27Generated', 'Inv40MainProved'):
             self.assertNotIn(unrelated, compiled)
 
+    def test_stream_funded_history_requires_initialized_source_execution(self):
+        compiled = self.compile_group([
+            'contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean',
+        ], with_stream_funded_history=True)
+        self.assertLessEqual({'Inv08MainFundedProved', 'Inv08MainFundedFrequency',
+                              'Inv08MainFundedHistory', 'Inv08MainFundedCalls',
+                              'Inv08MainInitializeRepresentation', 'Inv08MainFundingRepresentation',
+                              'Inv08MainFundingPairSelector', 'Inv08MainFundingBounds',
+                              'Inv08MainFundingRecords', 'Inv08MainFundingOther',
+                              'Inv08MainHistoryBalances', 'Inv08MainHistoryProved'}, compiled)
+        for unrelated in ('Inv08Proved', 'Inv08Scenario', 'Inv08FundingHistory',
+                          'Inv08SearchBinding', 'Inv01Generated', 'Inv02Proved',
+                          'Inv27Generated', 'Inv40MainProved'):
+            self.assertNotIn(unrelated, compiled)
+
     def test_partial_scalar_flag_does_not_replace_an_explicit_full_label_request(self):
         compiled = self.compile_group([
             'contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean',
@@ -219,9 +234,10 @@ class OptionalModels(unittest.TestCase):
                      'with_stream_checkpoint': 'Inv08MainCheckpointProved',
                      'with_stream_initialize': 'Inv08MainInitializeProved',
                      'with_stream_funding': 'Inv08MainFundingProved',
-                     'with_stream_history': 'Inv08MainHistoryProved'}
+                     'with_stream_history': 'Inv08MainHistoryProved',
+                     'with_stream_funded_history': 'Inv08MainFundedProved'}
         for helpers in ((), ('with_stream_search',), ('with_stream_integral',), ('with_stream_preview',),
-                        ('with_stream_release',), ('with_stream_checkpoint',), ('with_stream_initialize',), ('with_stream_funding',), ('with_stream_history',), tuple(endpoints)):
+                        ('with_stream_release',), ('with_stream_checkpoint',), ('with_stream_initialize',), ('with_stream_funding',), ('with_stream_history',), ('with_stream_funded_history',), tuple(endpoints)):
             with self.subTest(helpers=helpers):
                 flags = {'with_streams': True, **dict.fromkeys(helpers, True)}
                 compiled = self.compile_group(models, **flags)
