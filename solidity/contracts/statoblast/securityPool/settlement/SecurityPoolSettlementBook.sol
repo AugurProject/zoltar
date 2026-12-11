@@ -12,6 +12,11 @@ import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones
 import { SecurityPoolFrozenHistory } from '../commitments/SecurityPoolFrozenHistory.sol';
 
 /// @notice Settlement book accounting, pricing, and fork snapshots.
+/// @dev This contract records liabilities; its authority holds and transfers the configured ERC-20 collateral.
+/// Every reported funding delta must be atomically backed by that custody. The authority also
+/// authenticates complete-set or winning-outcome burns and supplies irreversible finality.
+/// Finality uses a security pool clock paused during forks; fee deadlines retain native calendar time.
+/// A fork copies immutable roots, including ALL inherited outcome liabilities, in constant work.
 contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 	uint256 internal constant EXCHANGE_RATE_SCALE = 1e18;
 	uint256 internal constant UNIT_SCALE = SettlementMath.SCALE;
