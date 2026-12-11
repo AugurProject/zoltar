@@ -14,7 +14,7 @@ describe('protocol boundary hardening', () => {
 		await fixture.register(fixture.base.questionId)
 		const owner = fixture.owner()
 		const target = { abi: securityPoolArtifact.abi, address: fixture.securityPool }
-		const addresses = [fixture.securityPool, fixture.poolFor(fixture.base.questionId).questionLedger, await owner.readContract({ ...target, functionName: 'forkController' }), await owner.readContract({ ...target, functionName: 'services' })]
+		const addresses = [fixture.securityPool, fixture.poolFor(fixture.base.questionId).questionLedger, await owner.readContract({ ...target, functionName: 'forkController' }), await owner.readContract({ ...target, functionName: 'settlement' })]
 		for (const to of addresses) {
 			const before = await owner.getBalance({ address: to })
 			await expect(writeContractAndWait(owner, () => owner.sendTransaction({ to, value: 1n }))).rejects.toThrow()

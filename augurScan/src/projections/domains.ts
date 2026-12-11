@@ -67,7 +67,7 @@ const eventDomains: Readonly<Record<string, EventDomainDefinition>> = {
 	...definitions('fork', 'security-pool-branch', ['ReporterChildCreated'], ['sourceUniverseId']),
 	// One settlement book contract serves a security pool; each universe owns one numbered book in it.
 	...definitions('risk', 'settlement-book', ['BookCreated', 'SettlementMinted', 'SettlementRedeemed', 'FinalityScheduled', 'FinalClaimsFrozen', 'FeeStreamReplaced', 'AggregateFeesAccrued'], ['bookId']),
-	...definitions('risk', 'security-pool-services', ['ResolutionFeeCharged'], ['universeId']),
+	...definitions('risk', 'security-pool-settlement', ['ResolutionFeeCharged'], ['universeId']),
 	...definitions('risk', 'security-pool-settlement', ['SettlementRepaired'], ['universeId']),
 	...definitions('risk', 'settlement-book', ['SettlementBookRepaired'], ['bookId']),
 	...definitions('trading', 'amm', ['PositionExitedByTransfer', 'PairCreated', 'LiquidityAdded', 'LiquidityInitialized', 'LiquidityRemoved', 'PredeploymentSharesQuarantined', 'Swap', 'Sync', 'Transfer', 'Approval'], ['pair']),
@@ -118,7 +118,7 @@ const unclassifiedEventNames = taxonomyContractKinds.flatMap(kind => {
 if (unclassifiedEventNames.length > 0) throw new Error(`Semantic event taxonomy is missing events emitted by indexed contracts: ${unclassifiedEventNames.join(', ')}`)
 
 // Entities numbered or keyed inside one contract: the identity is the emitter followed by that key.
-const addressScopedEntityTypes: ReadonlySet<string> = new Set(['vault', 'capital-position', 'security-pool-branch', 'settlement-book', 'reporter-ledger', 'security-pool-services', 'security-pool-settlement'])
+const addressScopedEntityTypes: ReadonlySet<string> = new Set(['vault', 'capital-position', 'security-pool-branch', 'settlement-book', 'reporter-ledger', 'security-pool-settlement'])
 
 const domainEntityIdentity = (definition: { readonly domain: string; readonly entityType: string }, address: string, identity: { identitySuffix: string | undefined; reportId: unknown }): string => {
 	if (definition.domain === 'report' && typeof identity.reportId === 'string') return `${address}:${identity.reportId}`

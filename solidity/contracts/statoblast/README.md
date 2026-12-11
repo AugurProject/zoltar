@@ -10,7 +10,7 @@ The `statoblast` path is canonical because Solidity source paths are embedded in
 
 - `questions/`: question ledgers and question-specific fork migration.
 - `escalation/`: the escalation game, its storage and types, custody, calculations, carry, deposits, and settlement.
-- `securityPool/`: the pool entry point, service wiring, and pool utilities. Subdirectories group capital accounting, settlement, commitment indexes and persistent maps, reporter accounting, admission policies, fork coordination, and repair auctions.
+- `securityPool/`: the pool entry point, module wiring, and pool utilities. Subdirectories group capital accounting, settlement, commitment indexes and persistent maps, reporter accounting, admission policies, fork coordination, and repair auctions.
 - `oracle/`: Statoblast's shared price feed, report callback, and price types and math.
 - `libraries/`: outcome encoding, delegate calls, and bound-clone primitives shared across domains.
 - `factories/`, `interfaces/`, and `tokens/`: deployment factories, consumer-facing contracts, and share-token implementation and encoding.

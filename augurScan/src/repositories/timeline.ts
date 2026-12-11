@@ -70,10 +70,10 @@ export const timelineCatalogRows = async (sql: SQL, filters: TimelineFilters) =>
                             (timeline.entity_type = 'price-coordinator' AND pool.coordinator_address = timeline.entity_identity))
                         AND jsonb_typeof(sample.read_result->'collateral') = 'object'
                     ORDER BY sample.block_number DESC, sample.observed_at DESC LIMIT 1)
-                WHEN timeline.entity_type IN ('vault', 'capital-position', 'security-pool', 'security-pool-services', 'settlement-book') THEN (
+                WHEN timeline.entity_type IN ('vault', 'capital-position', 'security-pool', 'security-pool-settlement', 'settlement-book') THEN (
 					SELECT ledger.read_result->'collateral' FROM ledgers ledger
 					WHERE ledger.read_result->'collateral' IS NOT NULL AND lower(split_part(timeline.entity_identity, ':', 1)) IN (
-						ledger.ledger_address, lower(ledger.read_result->>'securityPool'), lower(ledger.read_result->'fees'->>'services'), lower(ledger.read_result->'fees'->>'settlementBook'))
+						ledger.ledger_address, lower(ledger.read_result->>'securityPool'), lower(ledger.read_result->'fees'->>'settlement'), lower(ledger.read_result->'fees'->>'settlementBook'))
 					LIMIT 1) END AS collateral
 			FROM (SELECT timeline.* FROM protocol_timeline_entries timeline ${timelineFilter()}
 			 AND (timeline.block_number, timeline.log_index, timeline.tx_hash, timeline.block_hash, timeline.entity_type, timeline.entity_identity) <

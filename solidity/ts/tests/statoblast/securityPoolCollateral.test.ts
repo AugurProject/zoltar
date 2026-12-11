@@ -7,7 +7,7 @@ import {
 	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_securityPool_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact,
 	trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory as factoryArtifact,
 	trading_TwoWayConstantProductRouter_TwoWayConstantProductRouter as routerArtifact,
 	trading_TwoWayConstantProductPair_TwoWayConstantProductPair as pairArtifact,
@@ -21,7 +21,7 @@ import { approveToken, getChildUniverseId } from '../../testSupport/simulator/ut
 import { ensureChild, forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { openOracleSettle, openOracleSettleWithGasPrice } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('ERC20 security pool collateral', () => {
 	const fixture = useSecurityPoolFixture()
@@ -234,9 +234,9 @@ describe('ERC20 security pool collateral', () => {
 		await openOracleSettle(owner, report)
 		const cash = 3n * 10n ** 27n
 		await fixture.authorize(2n * cash, owner, securityPool)
-		expect(await owner.readContract({ ...(await servicesOf(owner, securityPool)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBeGreaterThanOrEqual(cash)
+		expect(await owner.readContract({ ...(await settlementOf(owner, securityPool)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBeGreaterThanOrEqual(cash)
 		await fixture.mint(cash, fixture.base.questionId, { namespace: securityPool })
-		const services = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'services' })
+		const services = await owner.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'settlement' })
 		const [rate] = await owner.readContract({ abi: servicesArtifact.abi, address: services, functionName: 'feeStream', args: [fixture.poolFor(fixture.base.questionId, undefined, undefined, securityPool).questionLedger] })
 		expect(rate).toBeGreaterThan(2n ** 96n)
 	})
@@ -267,13 +267,13 @@ describe('ERC20 security pool collateral', () => {
 		// Unused accepted capacity does not raise renewal funding in this collateral.
 		expect(await owner.readContract({ abi: feedArtifact.abi, address: feed, functionName: 'minimumToken1ReportAttoEth' })).toBe(floor + 1_000_000n)
 		const cash = 10_000_000n
-		const quote = await buyer.readContract({ ...(await servicesOf(buyer, securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const quote = await buyer.readContract({ ...(await settlementOf(buyer, securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		// Nothing has been minted in this settlement book: the principal basis equals cash.
 		const denominator = 10_000n * 365n * 86_400n
 		const linearFee = (cash * securityPoolEconomics.annualFeeBps * securityPoolEconomics.purchaseFeePeriod + denominator - 1n) / denominator
 		expect(quote).toBe(linearFee > 100n ? linearFee : 100n)
 		expect(quote).toBe(2_740n)
-		expect(await buyer.readContract({ ...(await servicesOf(buyer, securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, 1n] })).toBe(100n)
+		expect(await buyer.readContract({ ...(await settlementOf(buyer, securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, 1n] })).toBe(100n)
 		const balance = () => buyer.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [buyer.account.address] })
 		const snapshot = await fixture.base.mockWindow.anvilSnapshot()
 		try {
@@ -298,11 +298,11 @@ describe('ERC20 security pool collateral', () => {
 				return event.eventName === 'Transfer' ? [event.args] : []
 			})
 		expect(transfers.some(transfer => transfer.from === buyer.account.address && transfer.to === settlement && transfer.amount === cash)).toBe(true)
-		const services = await buyer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'services' })
+		const services = await buyer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'settlement' })
 		const capital = await buyer.readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'capitalLedger', args: [fixture.base.genesisUniverse] })
-		// The purchase fee goes straight to the capital ledger that vests it; services never holds collateral.
+		// The fee goes straight to capital; only purchase cash enters settlement.
 		expect(transfers.some(transfer => transfer.from === buyer.account.address && transfer.to === capital && transfer.amount === quote)).toBe(true)
-		expect(transfers.some(transfer => transfer.from === services || transfer.to === services)).toBe(false)
+		expect(transfers.filter(transfer => transfer.to === settlement)).toHaveLength(1)
 		expect(before - (await balance())).toBe(cash + quote)
 		const pool = fixture.poolFor(fixture.base.questionId, undefined, undefined, securityPool).questionLedger
 		await writeContractAndWait(owner, () => owner.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'setFee', args: [100n] }))

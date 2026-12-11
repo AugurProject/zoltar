@@ -23,7 +23,7 @@ import {
 	test_statoblast_CompleteSetReentrantReceiver_CompleteSetReentrantReceiver as receiverArtifact,
 } from '../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
-import { servicesOf } from '../testSupport/securityPoolModules'
+import { settlementOf } from '../testSupport/securityPoolModules'
 
 describe('security pool security regression coverage', () => {
 	const fixture = useSecurityPoolFixture()
@@ -34,7 +34,7 @@ describe('security pool security regression coverage', () => {
 		await fixture.prepare()
 		const until = await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'priceValidUntil' })
 		await fixture.base.mockWindow.setTime(until)
-		expect(await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(0n)
+		expect(await fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })).toBe(0n)
 		await expect(fixture.mint(unit)).rejects.toThrow('Purchase exceeds healthy capacity')
 		expect(await fixture.owner().readContract({ ...pool(), functionName: 'shareTokenSupplyAttoShares' })).toBe(0n)
 	})

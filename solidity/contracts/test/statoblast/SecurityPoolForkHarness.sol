@@ -14,7 +14,7 @@ import { Zoltar } from '../../Zoltar.sol';
 import { IQuestionLedger } from '../../statoblast/interfaces/IQuestionLedger.sol';
 import { SecurityPoolCapitalLedger } from '../../statoblast/securityPool/capital/SecurityPoolCapitalLedger.sol';
 import { ICapitalFeeStreams } from '../../statoblast/interfaces/ICapitalAccounting.sol';
-import { SecurityPoolSettlement } from '../../statoblast/securityPool/settlement/SecurityPoolSettlement.sol';
+import { SecurityPoolSettlementHarness as SecurityPoolSettlement } from './SecurityPoolSettlementHarness.sol';
 import { SecurityPoolSettlementBook } from '../../statoblast/securityPool/settlement/SecurityPoolSettlementBook.sol';
 import { SecurityPoolReporterLedger } from '../../statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol';
 import { CapitalLedgerTestComponents } from './CapitalLedgerHarness.sol';
@@ -144,7 +144,7 @@ contract SecurityPoolForkHarness {
 		settlement = engine;
 		reporters = reporter;
 		forkController = coordinator;
-		settlement.initialize(book, address(this), 0, uint48(block.timestamp));
+		settlement.initialize(book, 0, uint48(block.timestamp));
 		reporters.initialize(0);
 		_createCapital(0);
 		ITestForkInitializer(coordinator).activateOrigin();
@@ -180,9 +180,6 @@ contract SecurityPoolForkHarness {
 	function validateExposure() external pure {}
 	function acceptedRepExposureLimitAttoRep() external pure returns (uint256) {
 		return type(uint256).max;
-	}
-	function services() external view returns (address) {
-		return address(this);
 	}
 	function setQuestionFee(uint248 u, uint256 q, uint128 rate, uint48 end) external {
 		settlement.setFeesEnabled(u, true, securityPoolTime(u));

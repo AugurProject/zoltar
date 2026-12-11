@@ -24,7 +24,7 @@ import { openOracleSettle, wrapWeth } from '../../testSupport/simulator/utils/co
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { collateralBalance } from './burnEvidence'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 const repairAbi = parseAbi(['function topUp(uint248 universeId,uint256 maximumCashAttoEth) returns (uint256)'])
 describe('Statoblast: permissionless settlement repair', () => {
@@ -119,13 +119,13 @@ describe('Statoblast: permissionless settlement repair', () => {
 		const reportId = await owner.readContract({ ...feed, functionName: 'pendingReportId' })
 		await fixture.base.mockWindow.advanceTime(481n)
 		await openOracleSettle(owner, reportId)
-		const services = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const services = await owner.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		await approveToken(owner, collateral, services)
 		const ownerRep = () => owner.readContract({ ...rep, functionName: 'balanceOf', args: [owner.account.address] })
 		const beforeRep = await ownerRep()
 		expect(await owner.readContract({ ...rep, functionName: 'allowance', args: [owner.account.address, settlement] })).toBe(0n)
 		const buy = async (questionId: bigint) => {
-			const fee = await owner.readContract({ ...(await servicesOf(owner, fixture.securityPool)), functionName: 'purchaseQuote', args: [child, questionId, unit] })
+			const fee = await owner.readContract({ ...(await settlementOf(owner, fixture.securityPool)), functionName: 'purchaseQuote', args: [child, questionId, unit] })
 			return writeContractAndWait(owner, () => owner.writeContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'createCompleteSet', args: [child, questionId, unit, owner.account.address, unit, fee] }))
 		}
 		// Inherited and fresh questions both mint against collateral alone; no REP is approved or pulled.

@@ -1,7 +1,7 @@
 import { auctionErrors } from '../copy/protocolErrors.js'
 import { collateralPresentation } from './collateral.js'
 import { encodeAbiParameters, getAddress, parseAbi, parseAbiParameters, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { addressCloneBindings, boundCloneRuntimeCode, loadSecurityPoolAuctionClaimableBidIds, loadSecurityPoolAuctionSnapshot, repairAuctionCloneBindings, verifyBoundCloneCode, type SecurityPoolAuctionBid } from '@zoltar/statoblast-shared/statoblast/securityPool'
+import { boundCloneRuntimeCode, loadSecurityPoolAuctionClaimableBidIds, loadSecurityPoolAuctionSnapshot, repairAuctionCloneBindings, verifyBoundCloneCode, type SecurityPoolAuctionBid } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import { decodeStoredValue, isStoredRecord } from '@zoltar/ui-core-shared/lib/storedValueReader.js'
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
@@ -15,7 +15,8 @@ const custodyAbi = parseAbi([
 	'function repairAuctionDelegate() view returns (address)',
 	'function commitmentIndex() view returns (address)',
 	'function feeStreams() view returns (address)',
-	'function services() view returns (address)',
+	'function settlement() view returns (address)',
+	'function collateralToken() view returns (address)',
 	'function repairAuctionImplementation() view returns (address)',
 	'function originUniverseId() view returns (uint248)',
 	'function minimumCommitmentAttoEth() view returns (uint256)',
@@ -138,17 +139,17 @@ export function securityPoolAuctionCache(profile: NetworkProfile, pool: Address,
 /** Delegate and accounting contracts can spend or mutate deposited capital. */
 async function verifyAuctionCapitalCustody(client: ReadClient, securityPool: Address, capitalLedger: Address, blockNumber: bigint) {
 	const read = (address: Address, functionName: string) => client.readContract({ abi: custodyAbi, address, functionName, blockNumber })
-	const [lifecycle, repairAuctionDelegate, index, fees, capitalServices, securityPoolServices, auctionImplementation] = await Promise.all([
+	const [lifecycle, repairAuctionDelegate, index, fees, capitalSettlement, poolSettlement, auctionImplementation] = await Promise.all([
 		read(capitalLedger, 'lifecycleDelegate'),
 		read(capitalLedger, 'repairAuctionDelegate'),
 		read(capitalLedger, 'commitmentIndex'),
 		read(capitalLedger, 'feeStreams'),
-		read(capitalLedger, 'services'),
-		read(securityPool, 'services'),
+		read(capitalLedger, 'settlement'),
+		read(securityPool, 'settlement'),
 		read(securityPool, 'repairAuctionImplementation'),
 	])
 	if (
-		getAddress(requireAddressValue(capitalServices, 'pool operations address')) !== getAddress(requireAddressValue(securityPoolServices, 'pool operations contract')) ||
+		getAddress(requireAddressValue(capitalSettlement, 'pool operations address')) !== getAddress(requireAddressValue(poolSettlement, 'pool operations contract')) ||
 		getAddress(requireAddressValue(auctionImplementation, 'auction contract')) !== getAddress(getInfraContractAddresses().securityPoolRepairAuctionImplementation)
 	)
 		throw new Error(auctionErrors.collateralContractMismatch)
@@ -156,9 +157,12 @@ async function verifyAuctionCapitalCustody(client: ReadClient, securityPool: Add
 	// The capital ledger clone binds its delegates, so they must be the shared infrastructure delegates.
 	if (getAddress(requireAddressValue(lifecycle, 'pool setup contract')) !== getAddress(infrastructure.securityPoolCapitalLifecycleDelegate) || getAddress(requireAddressValue(repairAuctionDelegate, 'pool auction contract')) !== getAddress(infrastructure.securityPoolCapitalRepairAuctionDelegate))
 		throw new Error(auctionErrors.collateralContractMismatch)
+	const collateralToken = requireAddressValue(await read(securityPool, 'collateralToken'), 'collateral token')
 	await Promise.all([
 		verifyCapitalModuleClone(client, requireAddressValue(index, 'pool capacity contract'), infrastructure.securityPoolCommitmentIndexImplementation, capitalLedger, 'pool capacity contract', blockNumber),
 		verifyFeeStreamsClone(client, securityPool, requireAddressValue(fees, 'pool fees contract'), capitalLedger, blockNumber),
-		client.getCode({ address: requireAddressValue(securityPoolServices, 'pool operations contract'), blockNumber }).then(code => verifyBoundCloneCode(code, boundCloneRuntimeCode(infrastructure.securityPoolServicesImplementation, addressCloneBindings(securityPool)), 'pool operations contract')),
+		client
+			.getCode({ address: requireAddressValue(poolSettlement, 'pool operations contract'), blockNumber })
+			.then(code => verifyBoundCloneCode(code, boundCloneRuntimeCode(infrastructure.securityPoolSettlementImplementation, encodeAbiParameters(parseAbiParameters('address, address'), [securityPool, collateralToken])), 'pool operations contract')),
 	])
 }

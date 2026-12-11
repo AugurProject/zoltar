@@ -35,7 +35,7 @@ export function addressCloneBindings(binding: Address): Hex {
 }
 
 /** Bindings of a security pool capital ledger clone, as `SecurityPool` appends them. */
-export function capitalCloneBindings(capital: { universeId: bigint; repToken: Address; securityPool: Address; zoltar: Address; securityMultiplierBps: bigint; minimumCommitmentAttoEth: bigint; lifecycleDelegate: Address; repairAuctionDelegate: Address; services: Address; forkAuthority: Address }): Hex {
+export function capitalCloneBindings(capital: { universeId: bigint; repToken: Address; securityPool: Address; zoltar: Address; securityMultiplierBps: bigint; minimumCommitmentAttoEth: bigint; lifecycleDelegate: Address; repairAuctionDelegate: Address; settlementAuthority: Address; forkAuthority: Address }): Hex {
 	return encodeAbiParameters(parseAbiParameters('uint248, address, address, address, uint256, uint256, address, address, address, address'), [
 		capital.universeId,
 		capital.repToken,
@@ -45,7 +45,7 @@ export function capitalCloneBindings(capital: { universeId: bigint; repToken: Ad
 		capital.minimumCommitmentAttoEth,
 		capital.lifecycleDelegate,
 		capital.repairAuctionDelegate,
-		capital.services,
+		capital.settlementAuthority,
 		capital.forkAuthority,
 	])
 }

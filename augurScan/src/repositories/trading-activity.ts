@@ -10,7 +10,7 @@ type TradingLegFilter = {
 }
 
 // One row per trading action in an Augur AMM market. CompleteSetsFunded adds purchase fees and identifies the funded
-// recipient when the pool minted shares through Security Pool Services. The pair's
+// recipient when the pool minted shares through Security Pool Settlement. The pair's
 // Swap or liquidity event in the same transaction, sent by the same minter or redeemer, identifies a router enter,
 // exit, or ETH-funded liquidity action. A minter or redeemer whose share balance is unchanged by the transaction is a
 // pass-through such as the router, so the action belongs to the single account it forwarded shares to or received

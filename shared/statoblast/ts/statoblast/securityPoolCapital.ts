@@ -14,7 +14,7 @@ const abi = parseAbi([
 	'function originUniverseId() view returns (uint248)',
 	'function capitalLedger(uint248 universeId) view returns (address)',
 	'function availableMintCapacity(uint248 universeId) view returns (uint256)',
-	'function services() view returns (address)',
+	'function settlement() view returns (address)',
 	'function zoltar() view returns (address)',
 	'function forkController() view returns (address)',
 	'function getForkTime(uint248 universeId) view returns (uint256)',
@@ -27,7 +27,6 @@ const abi = parseAbi([
 	'function resolutionFeePeriod() view returns (uint48)',
 	'function priceFeed(uint248 universeId) view returns (address)',
 	'function acceptedExposureLimitAttoEth() view returns (uint256)',
-	'function settlement() view returns (address)',
 	'function ledger() view returns (address)',
 	'function minimumOutcomeExchangeRate() view returns (uint256)',
 	'function repToken() view returns (address)',
@@ -312,7 +311,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const blockNumber = block.number
 	const read = (target: Address, functionName: string, args: readonly AbiValue[] = []) => client.readContract({ address: target, abi, functionName, args, blockNumber })
 	const universeId = decodeUint(parameters.universeId ?? (await read(securityPool, 'originUniverseId')), 'Universe ID', 248)
-	const [ledgerValue, zoltarValue, forkControllerValue, settlementValue, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod, feedValue, servicesValue] = await Promise.all([
+	const [ledgerValue, zoltarValue, forkControllerValue, settlementValue, annualFeeBps, minimumFee, minimumCommitment, purchaseFeePeriod, resolutionFeePeriod, feedValue] = await Promise.all([
 		read(securityPool, 'capitalLedger', [universeId]),
 		read(securityPool, 'zoltar'),
 		read(securityPool, 'forkController'),
@@ -323,7 +322,6 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		read(securityPool, 'purchaseFeePeriod'),
 		read(securityPool, 'resolutionFeePeriod'),
 		read(securityPool, 'priceFeed', [universeId]),
-		read(securityPool, 'services'),
 	])
 	const capitalLedger = decodeAddress(ledgerValue, 'Capital contract')
 	const zoltar = decodeAddress(zoltarValue, 'universe contract for the security pool')
@@ -376,7 +374,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		read(capitalLedger, 'liquidationPrice'),
 		feedValue === zeroAddress ? 0n : read(decodeAddress(feedValue, 'Shared price feed'), 'acceptedExposureLimitAttoEth'),
 		owner === undefined ? 0n : read(capitalLedger, 'ownerConservativePrice', [owner]),
-		read(decodeAddress(servicesValue, 'Pool operations contract'), 'availableMintCapacity', [universeId]),
+		read(decodeAddress(settlementValue, 'Settlement contract'), 'availableMintCapacity', [universeId]),
 		owner === undefined ? 0n : read(capitalLedger, 'unclaimedRepairAuctionBids', [owner]),
 	])
 	const commitmentIndex = decodeAddress(indexValue, 'Pool capacity contract')

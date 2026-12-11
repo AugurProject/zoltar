@@ -6,7 +6,7 @@ import {
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamArtifact,
 	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_securityPool_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact,
 	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 } from '../../types/contractArtifact'
 import { loadSecurityPoolCapitalSnapshot, loadSecurityPoolClaimableEarnings } from '@zoltar/statoblast-shared/statoblast/securityPool'
@@ -16,7 +16,7 @@ import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/sta
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: central question fees and vested capital earnings', () => {
 	const fixture = useSecurityPoolFixture()
@@ -33,7 +33,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		await fixture.prepare()
 		await fixture.mint(100n * unit)
 		const state = await question()
-		const services = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const services = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		const [rate, stop] = await fixture.owner().readContract({ abi: servicesArtifact.abi, address: services, functionName: 'feeStream', args: [fixture.poolFor(fixture.base.questionId).questionLedger] })
 		expect([rate, stop]).toEqual([state.feeRateAttoEthPerSecond, BigInt(state.feeEnd)])
 		const settlement = await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
@@ -77,7 +77,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 		// and the cash is the fee basis.
 		expect(principal).toBeGreaterThan(cash)
 		const expected = (cash * 1_000n * purchaseFeePeriod + denominator - 1n) / denominator
-		const fee = await client.readContract({ ...(await servicesOf(client, fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await client.readContract({ ...(await settlementOf(client, fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		expect(fee).toBe(expected)
 	})
 
@@ -95,7 +95,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 
 	test('purchase fees charge the purchase-fee period of holding fee, at least the minimum, and reject insufficient budgets atomically', async () => {
 		await fixture.prepare()
-		const target = await servicesOf(fixture.owner(), fixture.securityPool)
+		const target = await settlementOf(fixture.owner(), fixture.securityPool)
 		const quote = (cash: bigint) => fixture.owner().readContract({ ...target, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		// One day at a 10% annual rate on a fresh question's principal, rounded up.
 		const fee = await quote(10n * unit)
@@ -170,7 +170,7 @@ describe('Statoblast: central question fees and vested capital earnings', () => 
 	test('#1332 prepaid purchase rewards remain earned by the existing backing after price expiry', async () => {
 		await fixture.prepare()
 		const cash = 100n * unit
-		const fee = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		await fixture.mint(cash)
 		await fixture.base.mockWindow.advanceTime(2n * 86_400n)
 		await checkpoint()

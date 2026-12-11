@@ -8,7 +8,7 @@ describe('Statoblast: oracle reports draw on no shared service budget', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const securityPool = () => ({ abi: securityPoolArtifact.abi, address: fixture.securityPool })
 	const feed = async () => ({ abi: feedArtifact.abi, address: await fixture.owner().readContract({ ...securityPool(), functionName: 'priceFeed', args: [fixture.base.genesisUniverse] }) })
-	const servicesCash = async () => collateralBalance(fixture.owner(), fixture.securityPool, await fixture.owner().readContract({ ...securityPool(), functionName: 'services' }))
+	const servicesCash = async () => collateralBalance(fixture.owner(), fixture.securityPool, await fixture.owner().readContract({ ...securityPool(), functionName: 'settlement' }))
 
 	test.each([
 		{ label: 'an accepted', delay: 481n, outcome: 1n },

@@ -181,7 +181,7 @@ contract TradingMockQuestionLedger {
 	TradingMockForker public immutable questionForker;
 	SystemState public systemState = SystemState.Operational;
 	TradingMockWeth public collateralToken = new TradingMockWeth();
-	function services() external view returns (address) {
+	function settlement() external view returns (address) {
 		return address(this);
 	}
 	function weth() external view returns (TradingMockWeth) {
@@ -193,7 +193,7 @@ contract TradingMockQuestionLedger {
 	uint256 public sharesPerEth;
 	uint256 public shareTokenSupplyAttoShares;
 	uint256 public settlementCollateralAttoEth;
-	TradingMockSettlementSender public immutable settlement = new TradingMockSettlementSender();
+	TradingMockSettlementSender public immutable settlementSender = new TradingMockSettlementSender();
 	bool public paysNoCollateral;
 
 	function configureRedemption(bool noCollateral) external {

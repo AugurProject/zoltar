@@ -6,7 +6,7 @@ import {
 	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_escalation_EscalationGame_EscalationGame as gameArtifact,
-	statoblast_securityPool_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	test_statoblast_SecurityPoolPurchaseReceiver_SecurityPoolPurchaseReceiver as receiverArtifact,
@@ -21,13 +21,13 @@ import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/sta
 import { decodeEventLog, zeroAddress, encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
 import { deployContract } from '../../testSupport/deployContract'
 import { loadSecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 describe('Statoblast: reporting and unresolved capital compensation', () => {
 	const fixture = useSecurityPoolFixture({})
 	const securityPool = () => ({ abi: securityPoolArtifact.abi, address: fixture.securityPool })
 	const pool = () => ({ abi: poolArtifact.abi, address: fixture.poolFor(fixture.base.questionId).questionLedger })
-	const service = async () => ({ abi: servicesArtifact.abi, address: await fixture.owner().readContract({ ...securityPool(), functionName: 'services' }) })
+	const service = async () => ({ abi: servicesArtifact.abi, address: await fixture.owner().readContract({ ...securityPool(), functionName: 'settlement' }) })
 	const streams = async () => ({ abi: streamsArtifact.abi, address: await fixture.owner().readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'feeStreams' }) })
 	// The fee streams vest purchase fees in schedule 0 and resolution fees in schedule 1.
 	const schedules = { purchase: 0, resolution: 1 } as const
@@ -53,7 +53,7 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 	test('purchases pay only the purchase fee, with nothing prepaid for reporting', async () => {
 		await fixture.prepare()
 		const cash = 10n * unit
-		const quote = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const quote = await fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), securityPool().address)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		// A fresh question's principal is the minted cash; the purchase-fee period is one day here.
 		expect(quote).toBe((cash * securityPoolEconomics.annualFeeBps * securityPoolEconomics.purchaseFeePeriod + yearBps - 1n) / yearBps)
 		await fixture.mint(cash)
@@ -75,11 +75,11 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 				[1_096n, 4n],
 			]) {
 				if (cash === undefined || expected === undefined) throw new Error('Missing rounding case')
-				const quote = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), created)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+				const quote = await fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), created)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 				expect(quote).toBe(expected > minimum ? expected : minimum)
 			}
 			// These read-only quotes leave the settlement book empty, so basis equals cash.
-			const quoteCash = async (cash: bigint) => fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), created)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+			const quoteCash = async (cash: bigint) => fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), created)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 			for (const [a, b] of [
 				[1n, 1n],
 				[365n, 1n],
@@ -101,7 +101,7 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 	})
 	test('purchases above healthy capacity fail atomically', async () => {
 		await fixture.prepare()
-		const capacity = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
+		const capacity = await fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), securityPool().address)), functionName: 'availableMintCapacity', args: [fixture.base.genesisUniverse] })
 		await expect(fixture.mint(capacity + 1n)).rejects.toThrow('Purchase exceeds healthy capacity')
 		expect((await questionState()).outcomeSupplyAttoShares).toBe(0n)
 		expect(await outstanding('purchase')).toBe(0n)
@@ -109,7 +109,7 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 	test('every purchase pays its whole fee to underwriters', async () => {
 		await fixture.prepare()
 		const amount = 10n * unit
-		const quote = async () => fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), securityPool().address)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, amount] })
+		const quote = async () => fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), securityPool().address)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, amount] })
 		const paidFor = async (expected: bigint, drift = 0n) => {
 			const buyer = fixture.other()
 			const before = await collateralBalance(buyer, fixture.securityPool, buyer.account.address)

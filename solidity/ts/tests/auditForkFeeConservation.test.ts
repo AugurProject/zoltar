@@ -31,7 +31,6 @@ describe('audit: fee conservation at the fork instant', () => {
 		await fixture.mint(10n * unit, fixture.secondQuestionId)
 		const collateral = await owner.readContract({ ...p, functionName: 'collateralToken' })
 		const engine = await owner.readContract({ ...p, functionName: 'settlement' })
-		const services = await owner.readContract({ ...p, functionName: 'services' })
 		const capital = { abi: capitalArtifact.abi, address: fixture.capitalLedger }
 		const book = { abi: bookArtifact.abi, address: await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'ledger' }) }
 		const coordinator = { abi: coordinatorArtifact.abi, address: await owner.readContract({ ...p, functionName: 'forkController' }) }
@@ -50,7 +49,7 @@ describe('audit: fee conservation at the fork instant', () => {
 		const bookId = await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'bookIds', args: [base.genesisUniverse] })
 		const totals = await owner.readContract({ ...book, functionName: 'totals', args: [bookId] })
 		const fork = await owner.readContract({ ...coordinator, functionName: 'forks', args: [base.genesisUniverse] })
-		const after = { engine: await cash(engine), services: await cash(services), securityPool: await cash(fixture.securityPool), coordinator: await cash(coordinator.address) }
+		const after = { engine: await cash(engine), securityPool: await cash(fixture.securityPool), coordinator: await cash(coordinator.address) }
 		const streams = { abi: streamsArtifact.abi, address: await owner.readContract({ ...capital, functionName: 'feeStreams' }) }
 		// Sealing strands nothing in the security pool or the coordinator.
 		expect(after.securityPool).toBe(0n)
@@ -58,13 +57,12 @@ describe('audit: fee conservation at the fork instant', () => {
 		// The sealed book holds no uncollected fee escrow.
 		expect(totals[2]).toBe(0n)
 		// Settlement also retains collected fees, owed to the frozen source universe's capital
-		// ledger, until a payout needs cash; services never holds collateral.
+		// ledger, until a payout needs cash.
 		const owedFees = async () => (await owner.readContract({ abi: settlementArtifact.abi, address: engine, functionName: 'universes', args: [base.genesisUniverse] }))[2]
 		const owedAtFork = await owedFees()
 		expect(owedAtFork).toBeGreaterThan(0n)
 		expect(after.engine).toBe(totals[0] + owedAtFork)
 		expect(fork[2]).toBe(totals[0])
-		expect(after.services).toBe(0n)
 		// A later payout from the frozen ledger drains its owed fees without consuming sealed trader cash.
 		await base.mockWindow.advanceTime(30n * DAY)
 		const capitalBefore = await cash(fixture.capitalLedger)
@@ -72,7 +70,6 @@ describe('audit: fee conservation at the fork instant', () => {
 		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'claimEarnings', args: [owner.account.address] }))
 		expect(await owedFees()).toBe(0n)
 		expect(await cash(engine)).toBe(totals[0])
-		expect(await cash(services)).toBe(0n)
 		expect((await cash(fixture.capitalLedger)) + (await cash(owner.account.address))).toBe(capitalBefore + ownerBefore + owedAtFork)
 		expect(await cash(fixture.securityPool)).toBe(0n)
 		// Vesting purchase fees are fully released (credited or burned) once their duration has passed.

@@ -14,7 +14,6 @@ const contractSourcePaths: Readonly<Record<string, string>> = {
 	SecurityPoolSettlementBook: 'contracts/statoblast/securityPool/settlement/SecurityPoolSettlementBook.sol',
 	SecurityPoolReporterLedger: 'contracts/statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol',
 	SecurityPoolForkCoordinator: 'contracts/statoblast/securityPool/fork/SecurityPoolForkCoordinator.sol',
-	SecurityPoolServices: 'contracts/statoblast/securityPool/SecurityPoolServices.sol',
 	SecurityPoolCapitalLifecycleDelegate: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalLifecycleDelegate.sol',
 	SecurityPoolCapitalRepairAuctionDelegate: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalRepairAuctionDelegate.sol',
 	SecurityPoolRepairAuction: 'contracts/statoblast/securityPool/repair/SecurityPoolRepairAuction.sol',
@@ -34,7 +33,6 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		'SecurityPoolSettlementBook',
 		'SecurityPoolReporterLedger',
 		'SecurityPoolForkCoordinator',
-		'SecurityPoolServices',
 		'SecurityPoolCapitalLifecycleDelegate',
 		'SecurityPoolCapitalRepairAuctionDelegate',
 		'SecurityPoolRepairAuction',
@@ -89,7 +87,7 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 			minimumCommitmentAttoEth: snapshot.economics.minimumCommitmentAttoEth,
 			lifecycleDelegate: module('SecurityPoolCapitalLifecycleDelegate'),
 			repairAuctionDelegate: module('SecurityPoolCapitalRepairAuctionDelegate'),
-			services: module('SecurityPoolServices'),
+			settlementAuthority: module('SecurityPoolSettlement'),
 			forkAuthority: module('SecurityPoolForkCoordinator'),
 		}),
 	)
@@ -101,7 +99,6 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 	setClone(module('SecurityPoolSettlementBook'), implementation(4), `0x${word('address', module('SecurityPoolSettlement'))}${word('uint256', snapshot.economics.minimumOutcomeRate)}`)
 	setClone(module('SecurityPoolReporterLedger'), implementation(5), `0x${word('address', pool)}${word('address', protocol)}`)
 	setClone(module('SecurityPoolForkCoordinator'), implementation(7), `0x${word('address', pool)}${word('address', protocol)}${word('uint248', 0n)}`)
-	setClone(module('SecurityPoolServices'), implementation(8), addressCloneBindings(pool))
 	const auctionTerms = { closesAt: 1_000n, inventoryAttoRep: 2_000n, shortfallAttoEth: 30n }
 	setClone(
 		module('SecurityPoolRepairAuction'),
@@ -134,7 +131,6 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		forkController: module('SecurityPoolForkCoordinator'),
 		forkAuthority: module('SecurityPoolForkCoordinator'),
 		feeStreams: module('SecurityPoolCapitalFeeStreams'),
-		services: module('SecurityPoolServices'),
 		lifecycleDelegate: module('SecurityPoolCapitalLifecycleDelegate'),
 		repairAuctionDelegate: module('SecurityPoolCapitalRepairAuctionDelegate'),
 		repairAuctions: '0x0000000000000000000000000000000000000000',

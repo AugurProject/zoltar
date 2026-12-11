@@ -348,7 +348,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		ISecurityPool securityPool = ISecurityPool(root);
 		uint248 universe = pool.universeId();
 		uint256 questionId = pool.questionId();
-		uint256 fee = securityPool.services().purchaseQuote(universe, questionId, cash);
+		uint256 fee = securityPool.settlement().purchaseQuote(universe, questionId, cash);
 		spent = cash + fee;
 		IERC20 collateral = securityPool.collateralToken();
 		require(spent <= funding.budget, 'Purchase fee exceeds budget');
@@ -358,7 +358,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 			require(address(collateral) == address(pool.priceFeed().weth()), 'Send no ETH for non-WETH collateral');
 			IWeth9(address(collateral)).deposit{value: spent}();
 		}
-		collateral.safeApprove(address(securityPool.services()), spent);
+		collateral.safeApprove(address(securityPool.settlement()), spent);
 		securityPool.createCompleteSet(universe, questionId, cash, address(this), 0, spent - cash);
 		ShareBalances memory afterBalances = _balances();
 		minted = afterBalances.invalidShares - beforeBalances.invalidShares;

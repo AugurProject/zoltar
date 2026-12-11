@@ -19,7 +19,7 @@ import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } f
 import { manipulatePriceOracle } from '../../testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { useSecurityPoolProtocolFixture } from './securityPoolProtocolFixture'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 export const unit = 10n ** 18n
 export const maximumQuestionHorizonSeconds = 20n * 365n * DAY
@@ -89,9 +89,9 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 	const mint = async (amount = 10n * unit, question = base.questionId, options: { sender?: WriteClient; namespace?: Address; minimumShares?: bigint; budget?: bigint; recipient?: Address } = {}) => {
 		const sender = options.sender ?? other()
 		const namespace = options.namespace ?? securityPool
-		const quote = await sender.readContract({ ...(await servicesOf(sender, namespace)), functionName: 'purchaseQuote', args: [base.genesisUniverse, question, amount] })
+		const quote = await sender.readContract({ ...(await settlementOf(sender, namespace)), functionName: 'purchaseQuote', args: [base.genesisUniverse, question, amount] })
 		const token = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'collateralToken' })
-		const services = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'services' })
+		const services = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'settlement' })
 		const allowance = await sender.readContract({ abi: parseAbi(['function allowance(address,address) view returns (uint256)']), address: token, functionName: 'allowance', args: [sender.account.address, services] })
 		if (typeof allowance !== 'bigint') throw new Error('Collateral allowance unavailable')
 		if (allowance < amount + quote) {

@@ -40,7 +40,7 @@
 			</section>
 			<section id="attribution">
 				<h2>Attributing router operations</h2>
-				<p>Immediate-caller fields identify contracts: pair <code>provider</code>/<code>sender</code> and ledger <code>redeemer</code> name the router, while ledger <code>creator</code> names <code>SecurityPoolServices</code>. The router is the <code>recipient</code> in <code>CompleteSetsFunded</code> and in the pair’s entry and exit swaps. Pair <code>recipient</code> names the explicit asset recipient for direct pair calls and router liquidity operations.</p>
+				<p>Immediate-caller fields identify contracts: pair <code>provider</code>/<code>sender</code> and ledger <code>redeemer</code> name the router, while ledger <code>creator</code> names <code>SecurityPoolSettlement</code>. The router is the <code>recipient</code> in <code>CompleteSetsFunded</code> and in the pair’s entry and exit swaps. Pair <code>recipient</code> names the explicit asset recipient for direct pair calls and router liquidity operations.</p>
 				<ul>
 					<li><strong>Insured exit.</strong> Use <code>PositionExitedByTransfer.owner</code>.</li>
 					<li><strong>Complete-set redemption.</strong> Use the ShareToken <code>TransferBatch</code> log’s <code>from</code> field. <code>CompleteSetRedeemedByTransfer</code> carries the ledger and payout recipient.</li>

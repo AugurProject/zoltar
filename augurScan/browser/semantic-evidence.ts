@@ -108,7 +108,7 @@ export const priceDecisionSummary = (record: Readonly<Record<string, unknown>>, 
 }
 
 /** Timeline entities whose attoETH-named amounts are in an auction's or security pool's collateral token, never the chain's native currency. */
-const collateralDenominatedEntityTypes: ReadonlySet<string> = new Set(['price-coordinator', 'price-feed', 'pool', 'security-pool-settlement', 'auction', 'vault', 'capital-position', 'security-pool', 'security-pool-services', 'settlement-book'])
+const collateralDenominatedEntityTypes: ReadonlySet<string> = new Set(['price-coordinator', 'price-feed', 'pool', 'security-pool-settlement', 'auction', 'vault', 'capital-position', 'security-pool', 'settlement-book'])
 
 /** A timeline entry's payload; collateral amounts use the entry's sampled `collateral` token, or raw collateral units without one. */
 export const timelineTransitionSummary = (record: Readonly<Record<string, unknown>>, nativeSymbol: string): string => semanticSummary(record, nativeSymbol, collateralDenominatedEntityTypes.has(String(record['entity_type'])) ? collateralUnit(record) : undefined)

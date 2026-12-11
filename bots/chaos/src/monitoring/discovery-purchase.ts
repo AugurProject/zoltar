@@ -1,4 +1,4 @@
-import { erc20Abi, questionLedgerAbi, securityPoolAbi, securityPoolServicesAbi } from '@zoltar/bot-shared/contracts/abi'
+import { erc20Abi, questionLedgerAbi, securityPoolAbi, securityPoolSettlementAbi } from '@zoltar/bot-shared/contracts/abi'
 import type { PoolSnapshot } from '../operations/types.ts'
 import type { EcosystemDiscoveryContext } from './discovery-context.ts'
 import { contractSimulationReverted } from './discovery-client.ts'
@@ -16,8 +16,8 @@ export async function discoverPurchaseQuote(context: EcosystemDiscoveryContext, 
 		if (collateral.toLowerCase() !== context.deployments.weth.toLowerCase()) return undefined
 		const args = [BigInt(pool.universeId), BigInt(pool.questionId), mint] as const
 		// Services quotes the purchase and spends the approved collateral.
-		const spender = await client.readContract({ abi: securityPoolAbi, address: pool.securityPool, functionName: 'services', blockNumber })
-		const fee = await client.readContract({ abi: securityPoolServicesAbi, address: spender, functionName: 'purchaseQuote', args, blockNumber })
+		const spender = await client.readContract({ abi: securityPoolAbi, address: pool.securityPool, functionName: 'settlement', blockNumber })
+		const fee = await client.readContract({ abi: securityPoolSettlementAbi, address: spender, functionName: 'purchaseQuote', args, blockNumber })
 		const shares = await client.readContract({ abi: questionLedgerAbi, address: pool.address, functionName: 'attoEthToAttoShares', args: [mint], blockNumber })
 		if (shares === 0n) return undefined
 		const approved = await client.readContract({ abi: erc20Abi, address: collateral, functionName: 'allowance', args: [wallet, spender], blockNumber })

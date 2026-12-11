@@ -25,7 +25,7 @@ import { BinaryOutcomes } from '../libraries/BinaryOutcomes.sol';
 import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
 import { ISecurityPoolForkCoordinator } from '../interfaces/ISecurityPoolForkCoordinator.sol';
 import { EscalationGame } from '../escalation/EscalationGame.sol';
-import { SecurityPoolServices } from '../securityPool/SecurityPoolServices.sol';
+import { SecurityPoolSettlement } from '../securityPool/settlement/SecurityPoolSettlement.sol';
 import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 /// @notice Question ledger for one question and one universe, settled in its security pool's collateral token.
@@ -225,7 +225,7 @@ contract QuestionLedger {
 
 	function _synchronizeSettlement(bool refresh) private {
 		uint48 securityPoolTime;
-		(shareTokenSupplyAttoShares, settlementCollateralAttoEth, securityPoolTime) = securityPool().services().checkpointQuestionSettlement(refresh);
+		(shareTokenSupplyAttoShares, settlementCollateralAttoEth, securityPoolTime) = securityPool().settlement().checkpointQuestionSettlement(refresh);
 		lastSettlementSecurityPoolTime = securityPoolTime;
 	}
 
@@ -241,7 +241,7 @@ contract QuestionLedger {
 		ISecurityPool pool = securityPool();
 		if (!pool.questionAdmissionPolicy().isQuestionAllowed(address(pool), pool.originUniverseId(), question))
 			return 0;
-		return pool.services().availableMintCapacity(universeId());
+		return pool.settlement().availableMintCapacity(universeId());
 	}
 
 	/// @notice Converts shares to settlement collateral at the current rate, rounding down.
@@ -258,7 +258,7 @@ contract QuestionLedger {
 	/// @notice Security pool services only: mints complete sets for `cash` raw collateral units while no escalation game exists.
 	/// @dev Without a game, `isEscalationResolved` reduces to `hasInheritedForkOutcome`.
 	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares) external isOperational returns (uint256 completeSetsToMintAttoShares) {
-		SecurityPoolServices services = securityPool().services();
+		SecurityPoolSettlement services = securityPool().settlement();
 		require(msg.sender == address(services), 'Use security pool purchase');
 		require(address(escalationGame) == address(0), 'Escalation mint closed');
 		if (cash == 0 || hasInheritedForkOutcome) revert('Settlement unavailable');
@@ -300,7 +300,7 @@ contract QuestionLedger {
 
 	function _redeemSecurityPoolSettlement(address recipient, uint256 burnedShares) private returns (uint256 paidCashAttoEth) {
 		if (burnedShares == 0) return 0;
-		(paidCashAttoEth, shareTokenSupplyAttoShares, settlementCollateralAttoEth) = securityPool().services().redeemQuestionSettlement(recipient, burnedShares);
+		(paidCashAttoEth, shareTokenSupplyAttoShares, settlementCollateralAttoEth) = securityPool().settlement().redeemQuestionSettlement(recipient, burnedShares);
 	}
 
 	/// @notice Withdraws winning deposits this fork continuation carries from ancestor games after the question

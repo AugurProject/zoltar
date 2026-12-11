@@ -19,7 +19,6 @@ export function getTestSecurityPoolModules() {
 		settlement: infrastructure.securityPoolSettlementImplementation,
 		reporters: infrastructure.securityPoolReporterLedgerImplementation,
 		forks: infrastructure.securityPoolForkCoordinatorImplementation,
-		services: infrastructure.securityPoolServicesImplementation,
 		repairAuction: infrastructure.securityPoolRepairAuctionImplementation,
 	}
 }

@@ -101,11 +101,11 @@ export async function requireCanonicalSecurityPoolOf(client: Pick<ReadClient, 'r
 async function loadTradingCollateralIdentity(client: Pick<ReadClient, 'readContract'>, pool: Address, blockNumber?: bigint) {
 	const factory = await client.readContract({ address: pool, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'securityPoolFactory', blockNumber })
 	const securityPool = await requireCanonicalSecurityPoolOf(client, factory, pool, blockNumber)
-	const [tokenValue, servicesValue] = await Promise.all([client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'collateralToken', blockNumber }), client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'services', blockNumber })])
+	const [tokenValue, servicesValue] = await Promise.all([client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'collateralToken', blockNumber }), client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'settlement', blockNumber })])
 	const token = requireAddressValue(tokenValue, 'collateral token')
 	// Services both quotes purchases and receives the collateral approval.
-	const services = requireAddressValue(servicesValue, 'collateral approval address')
-	return { ...collateralPresentation(token), token, services, securityPool }
+	const settlement = requireAddressValue(servicesValue, 'collateral approval address')
+	return { ...collateralPresentation(token), token, settlement, securityPool }
 }
 
 async function loadTradingFundingIdentity(client: ReadClient, pool: Address) {
@@ -119,8 +119,8 @@ async function loadTradingFundingIdentity(client: ReadClient, pool: Address) {
 
 export async function loadTradingCollateral(client: ReadClient, pool: Address, owner: Address, cachedIdentity?: Awaited<ReturnType<typeof loadTradingFundingIdentity>>) {
 	const identity = cachedIdentity ?? (await loadTradingFundingIdentity(client, pool))
-	const { token, services } = identity
-	const [balance, allowance] = await Promise.all([client.readContract({ address: token, abi: ABIS.mainnet.erc20, functionName: 'balanceOf', args: [owner] }), client.readContract({ address: token, abi: ABIS.mainnet.erc20, functionName: 'allowance', args: [owner, services] })])
+	const { token, settlement } = identity
+	const [balance, allowance] = await Promise.all([client.readContract({ address: token, abi: ABIS.mainnet.erc20, functionName: 'balanceOf', args: [owner] }), client.readContract({ address: token, abi: ABIS.mainnet.erc20, functionName: 'allowance', args: [owner, settlement] })])
 	return { ...identity, balance, allowance, owner }
 }
 type TradingCollateral = Awaited<ReturnType<typeof loadTradingCollateral>>
@@ -138,12 +138,12 @@ async function readMintShares(client: Pick<ReadClient, 'multicall'>, questionLed
 	return requireBigintValue(shares, 'minted shares')
 }
 
-function mintQuoteCalls({ services, universeId, questionId }: TradingCollateral, questionLedger: Address, amount: bigint) {
-	return [{ address: services, abi: purchaseAbi, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }, mintSharesCall(questionLedger, amount)] as const
+function mintQuoteCalls({ settlement, universeId, questionId }: TradingCollateral, questionLedger: Address, amount: bigint) {
+	return [{ address: settlement, abi: purchaseAbi, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }, mintSharesCall(questionLedger, amount)] as const
 }
 
-function mintCapacityCall({ services, universeId }: TradingCollateral) {
-	return { address: services, abi: purchaseAbi, functionName: 'availableMintCapacity', args: [universeId] } as const
+function mintCapacityCall({ settlement, universeId }: TradingCollateral) {
+	return { address: settlement, abi: purchaseAbi, functionName: 'availableMintCapacity', args: [universeId] } as const
 }
 
 export async function quoteTradingCollateral(client: ReadClient, collateral: TradingCollateral, questionLedger: Address, amount: bigint) {
@@ -372,7 +372,7 @@ export async function migrateSharesFromUniverse<TReceipt extends Pick<Transactio
 }
 const purchaseAbi = parseAbi([
 	'function collateralToken() view returns (address)',
-	'function services() view returns (address)',
+	'function settlement() view returns (address)',
 	'function securityPoolOf(address pool) view returns (address)',
 	'function isSecurityPool(address securityPool) view returns (bool)',
 	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
@@ -396,17 +396,17 @@ export async function createCompleteSetInQuestionLedger(client: WriteClient, que
 	const { questionId, blockNumber } = await validateBeforeSubmit()
 	const [universeId, factory] = await Promise.all([readQuestionLedgerUniverseId(client, questionLedgerAddress), client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'securityPoolFactory' })])
 	const securityPool = await requireCanonicalSecurityPoolOf(client, factory, questionLedgerAddress)
-	const quote = async (services: Address) => {
+	const quote = async (settlement: Address) => {
 		const canonicalPool = await client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'getQuestionLedger', args: [questionId, universeId] })
 		if (typeof canonicalPool !== 'string' || canonicalPool.toLowerCase() !== questionLedgerAddress.toLowerCase()) throw new Error(questionPoolVerificationFailed)
-		const [quoted, capacity] = await Promise.all([client.readContract({ abi: purchaseAbi, address: services, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }), client.readContract({ abi: purchaseAbi, address: services, functionName: 'availableMintCapacity', args: [universeId] })])
+		const [quoted, capacity] = await Promise.all([client.readContract({ abi: purchaseAbi, address: settlement, functionName: 'purchaseQuote', args: [universeId, questionId, amount] }), client.readContract({ abi: purchaseAbi, address: settlement, functionName: 'availableMintCapacity', args: [universeId] })])
 		if (typeof quoted !== 'bigint' || quoted < 0n) throw new Error(shareErrors.purchaseQuote)
 		const fee = quoted
 		if (typeof capacity !== 'bigint' || capacity < amount) throw new Error(insufficientMintCapacity)
 		return { fee, capacity }
 	}
 	const collateral = await loadTradingCollateral(client, questionLedgerAddress, client.account.address)
-	const quoted = await quote(collateral.services)
+	const quoted = await quote(collateral.settlement)
 	const purchaseFee = quoted.fee
 	const estimatedShares = await readMintShares(client, questionLedgerAddress, amount, blockNumber)
 	const maximumFee = limits?.maximumFee ?? (purchaseFee * 10_100n + 9_999n) / 10_000n
@@ -440,7 +440,7 @@ export async function createCompleteSetInQuestionLedger(client: WriteClient, que
 			readReviewRows: () => reviewRows,
 			validateBeforeSubmit: async () => {
 				const latest = await loadTradingCollateral(client, questionLedgerAddress, client.account.address)
-				const fresh = await quote(latest.services)
+				const fresh = await quote(latest.settlement)
 				if (fresh.fee > maximumFee) throw new Error(mintFeeChanged)
 				if (latest.allowance < amount + fresh.fee) throw new Error(collateralCopy.approvalRequired)
 				if (latest.balance < amount + fresh.fee) throw new Error(shareErrors.mintBalance)

@@ -14,7 +14,6 @@ export const modules = {
 	book: getAddress('0x0000000000000000000000000000000000000063'),
 	reporters: getAddress('0x0000000000000000000000000000000000000064'),
 	fork: getAddress('0x0000000000000000000000000000000000000066'),
-	services: getAddress('0x0000000000000000000000000000000000000068'),
 }
 const infrastructures = new WeakMap<NetworkProfile, ReturnType<typeof getInfraContractAddresses>>()
 /** The runtime of a repair auction clone that the fixture's fork coordinator created for `terms`. */
@@ -62,7 +61,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				minimumCommitmentAttoEth: economics.minimumCommitmentAttoEth ?? snapshot.economics.minimumCommitmentAttoEth,
 				lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
 				repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
-				services: modules.services,
+				settlementAuthority: modules.engine,
 				forkAuthority: modules.fork,
 			}),
 		)
@@ -88,8 +87,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 				return boundCloneRuntimeCode(infra.securityPoolReporterLedgerImplementation, words('address, address', [securityPool, infra.zoltar]))
 			case modules.fork:
 				return boundCloneRuntimeCode(infra.securityPoolForkCoordinatorImplementation, words('address, address, uint248', [securityPool, infra.zoltar, snapshot.originUniverseId]))
-			case modules.services:
-				return boundCloneRuntimeCode(infra.securityPoolServicesImplementation, addressCloneBindings(securityPool))
 			default:
 				return undefined
 		}
@@ -136,7 +133,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 				lifecycleDelegate: infrastructure?.securityPoolCapitalLifecycleDelegate,
 				repairAuctionDelegate: infrastructure?.securityPoolCapitalRepairAuctionDelegate,
 				repairAuctionImplementation: infrastructure?.securityPoolRepairAuctionImplementation,
-				services: modules.services,
 				forkAuthority: modules.fork,
 				minimumOutcomeExchangeRate: snapshot.economics.minimumOutcomeRate,
 				...snapshot.economics,

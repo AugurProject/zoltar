@@ -84,7 +84,6 @@ export function createE2E(fixture: Fixture) {
 	const reporterLedger = () => owner().readContract({ ...securityPool(), functionName: 'reporters' })
 	const capital = (universe: bigint) => owner().readContract({ ...securityPool(), functionName: 'capitalLedger', args: [universe] })
 	const settlement = () => owner().readContract({ ...securityPool(), functionName: 'settlement' })
-	const services = () => owner().readContract({ ...securityPool(), functionName: 'services' })
 	const collateral = () => owner().readContract({ ...securityPool(), functionName: 'collateralToken' })
 	const book = async () => ({ abi: bookArtifact.abi, address: await owner().readContract({ abi: settlementArtifact.abi, address: await settlement(), functionName: 'ledger' }) })
 	const bookId = async (universe: bigint) => owner().readContract({ abi: settlementArtifact.abi, address: await settlement(), functionName: 'bookIds', args: [universe] })
@@ -262,7 +261,6 @@ export function createE2E(fixture: Fixture) {
 		reporterLedger,
 		capital,
 		settlement,
-		services,
 		collateral,
 		book,
 		bookId,

@@ -36,7 +36,7 @@ describe('Statoblast: question end and security pool principal redemption', () =
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime - 600n)
 		await fixture.refreshPrice()
 		const collateral = await fixture.other().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })
-		const services = await fixture.other().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const services = await fixture.other().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		await approveToken(fixture.other(), collateral, services)
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime - 2n)
 		await fixture.mint(unit)
