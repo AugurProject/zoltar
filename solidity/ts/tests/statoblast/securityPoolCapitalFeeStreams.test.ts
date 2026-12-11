@@ -45,6 +45,15 @@ describe('Statoblast: fixed-horizon capital fee streams', () => {
 		await setBaselineSnapshot()
 	})
 
+	test('fee duration bindings preserve schedule bounds and uint8 overflow diagnostics', async () => {
+		const both = await deploy(100n, 300n)
+		const duration = (kind: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'rewardDuration', args: [kind] })
+		expect(await duration(0)).toBe(100n)
+		expect(await duration(1)).toBe(300n)
+		for (const kind of [2, 254]) await expect(duration(kind)).rejects.toThrow('Module requires a clone')
+		await expect(duration(255)).rejects.toThrow('arithmetic underflow or overflow')
+	})
+
 	test('same-duration fractions combine exactly without a scaling-rounding shortfall', async () => {
 		const thirds = await deploy(3n)
 		await getAnvilWindowEthereum().setTime(9n)
