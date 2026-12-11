@@ -476,7 +476,7 @@ test('project artifact generation writes Trading output only when explicitly req
 			JSON.stringify({
 				contracts: {
 					'contracts/Zoltar.sol': { Zoltar: { abi: [] } },
-					'contracts/statoblast/QuestionLedger.sol': {
+					'contracts/statoblast/questions/QuestionLedger.sol': {
 						QuestionLedger: {
 							abi: [],
 							evm: { bytecode: { object: '6010', sourceMap: '1:2:3' }, deployedBytecode: { object: '6011', immutableReferences: { '7': [{ start: 1, length: 32 }] } } },
@@ -529,7 +529,7 @@ test('project artifact generation writes Trading output only when explicitly req
 	}
 
 	expect(isCoreProjectContractPath('contracts/Zoltar.sol')).toBe(true)
-	expect(isCoreProjectContractPath('contracts/statoblast/QuestionLedger.sol')).toBe(true)
+	expect(isCoreProjectContractPath('contracts/statoblast/questions/QuestionLedger.sol')).toBe(true)
 	expect(isCoreProjectContractPath('contracts/trading/TwoWayConstantProductRouter.sol')).toBe(false)
 })
 

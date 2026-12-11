@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { encodeDeployData, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as artifact, test_statoblast_CapitalFeeStreamsHarness_CapitalFeeStreamsHarness as harnessArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as artifact, test_statoblast_CapitalFeeStreamsHarness_CapitalFeeStreamsHarness as harnessArtifact } from '../../types/contractArtifact'
 import { useIsolatedAnvilNode } from '../../testSupport/simulator/useIsolatedAnvilNode'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'

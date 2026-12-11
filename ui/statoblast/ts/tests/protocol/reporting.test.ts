@@ -5,7 +5,7 @@ import { decodeFunctionData, getAddress, keccak256, zeroAddress, type Address, t
 import { approveOwnForkAdmission, approveReportingRep, forkWithOwnEscalationGame, loadOwnForkAdmission, loadReportingDetails, reportOutcomeInQuestionLedger, withdrawEscalationFromQuestionLedger } from '@zoltar/ui-statoblast-shared/protocol/reporting.js'
 import { loadForkCarriedEscalationDeposits, verifyForkCarriedEscalationClaims, withdrawForkedEscalationDeposits } from '@zoltar/ui-statoblast-shared/protocol/reportingCarriedClaims.js'
 import { escalationDepositId } from '@zoltar/ui-statoblast-shared/protocol/reportingDepositSearch.js'
-import { statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_questions_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import type { TransactionPlanStep, TransactionRequestPreview } from '@zoltar/ui-core-shared/wallet/chainBackend.js'
 import type { EscalationSide } from '@zoltar/ui-statoblast-shared/types/contracts.js'
 import { asWriteClient, createBlockWithTimestamp, createMockWriteClient, createMulticallStub, createReadContractStub, getContractFunctionName, mockTransactionHash } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
@@ -281,7 +281,7 @@ describe('reporting protocol client', () => {
 		await reportOutcomeInQuestionLedger(client, questionLedgerAddress, 'yes', 7n)
 		expect(steps).toEqual([['depositWalletRepToEscalationGame']])
 		expect(sent.map(transaction => transaction.to)).toEqual([questionLedgerAddress])
-		expect(decodeFunctionData({ abi: statoblast_QuestionLedger_QuestionLedger.abi, data: sent[0]?.data ?? '0x' }).functionName).toBe('depositWalletRepToEscalationGame')
+		expect(decodeFunctionData({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, data: sent[0]?.data ?? '0x' }).functionName).toBe('depositWalletRepToEscalationGame')
 	})
 
 	test('no first report is sent before the question ends', async () => {
@@ -335,7 +335,7 @@ describe('reporting protocol client', () => {
 		expect(capturedTo).toBe(questionLedgerAddress)
 		expect(capturedData).toBeDefined()
 		const decodedCall = decodeFunctionData({
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			data: capturedData ?? ('0x' satisfies Hex),
 		})
 		expect(decodedCall.functionName).toBe('depositWalletRepToEscalationGame')
@@ -466,7 +466,7 @@ describe('reporting protocol client', () => {
 		expect(capturedTo).toBe(questionLedgerAddress)
 		expect(capturedData).toBeDefined()
 		const decodedCall = decodeFunctionData({
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			data: capturedData ?? ('0x' satisfies Hex),
 		})
 		expect(decodedCall.functionName).toBe('depositWalletRepToEscalationGame')
@@ -983,7 +983,7 @@ describe('reporting protocol client', () => {
 		expect(capturedTo).toBe(questionLedgerAddress)
 		expect(capturedData).toBeDefined()
 		const decodedCall = decodeFunctionData({
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			data: capturedData ?? ('0x' satisfies Hex),
 		})
 		expect(decodedCall.functionName).toBe('withdrawForkedEscalationDeposits')

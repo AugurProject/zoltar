@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { BinaryOutcomes } from '../BinaryOutcomes.sol';
-import { Deposit } from '../EscalationGameTypes.sol';
+import { BinaryOutcomes } from '../libraries/BinaryOutcomes.sol';
+import { Deposit } from '../escalation/EscalationGameTypes.sol';
 
 interface IEscalationGameEvents {
 	/// @notice Ordinary minimum-outcome surplus was burned irrevocably when its source deposit arrived.

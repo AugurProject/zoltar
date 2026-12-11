@@ -4,7 +4,7 @@ pragma solidity 0.8.39;
 import { Zoltar } from '../../Zoltar.sol';
 import { IERC20 } from '../../IERC20.sol';
 import { SafeERC20Ops } from '../../SafeERC20Ops.sol';
-import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
+import { SecurityPoolReporterLedger } from '../../statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol';
 
 /// @dev A deliberately narrow canonical pool/game context for reporter-ledger tests.
 contract SecurityPoolReporterLedgerHarness {

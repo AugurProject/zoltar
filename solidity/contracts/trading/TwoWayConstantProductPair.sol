@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { BinaryOutcomes } from '../statoblast/BinaryOutcomes.sol';
+import { BinaryOutcomes } from '../statoblast/libraries/BinaryOutcomes.sol';
 import { IQuestionLedger, SystemState } from '../statoblast/interfaces/IQuestionLedger.sol';
 import { IQuestionForker } from '../statoblast/interfaces/IQuestionForker.sol';
 import { IERC165 } from '../statoblast/interfaces/IERC165.sol';

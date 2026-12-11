@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../../types/contractArtifact'
+import { statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../../types/contractArtifact'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { getChildUniverseId } from '../../testSupport/simulator/utils/utilities'

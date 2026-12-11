@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolMaturityMap } from '../../statoblast/SecurityPoolMaturityMap.sol';
+import { SecurityPoolMaturityMap } from '../../statoblast/securityPool/commitments/SecurityPoolMaturityMap.sol';
 
 contract SecurityPoolMaturityMapHarness {
 	using SecurityPoolMaturityMap for SecurityPoolMaturityMap.Store;

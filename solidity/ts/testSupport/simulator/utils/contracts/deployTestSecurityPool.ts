@@ -1,7 +1,7 @@
 import { encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { buildSecurityPoolDeploymentRequest, securityPoolAddressFromDeploymentLogs } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as policyArtifact } from '../../../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as policyArtifact } from '../../../../types/contractArtifact'
 import { deployContract } from '../../../deployContract'
 import { type WriteClient, writeContractAndWait } from '../clients'
 import { getInfraContractAddresses, getQuestionLedgerAddresses } from './deployStatoblast'

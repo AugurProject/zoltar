@@ -1,5 +1,5 @@
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as artifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as artifact } from '../../types/contractArtifact'
 import type { AnvilWindowEthereum } from '../../testSupport/simulator/AnvilWindowEthereum'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 

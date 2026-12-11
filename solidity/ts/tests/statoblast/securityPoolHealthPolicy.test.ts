@@ -2,8 +2,8 @@ import { minimumSecurityPoolHealthFactorBps } from '@zoltar/statoblast-shared/st
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import {
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as artifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as artifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 } from '../../types/contractArtifact'

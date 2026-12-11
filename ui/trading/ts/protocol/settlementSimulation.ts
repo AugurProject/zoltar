@@ -1,12 +1,12 @@
 import type { Address, WalletClient } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_questions_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import type { DeploymentConfiguration } from './config.js'
 import type { LiveMarket } from './liveMarket.js'
 import type { SettlementOperation, ShareOutcome } from './settlement.js'
 import { minimumAfterSlippage, requireTransactionSlippageBps, simulateWithDeadline, stableSimulation, UI_SLIPPAGE_BPS, type TransactionExpiry } from './tradeQuote.js'
 import { encodeReceiveBasedRedeemRequest, shareOperationRouter, shareTokenAbi } from './authorization.js'
 import { loadTransactionFeeMarket, loadRedemptionPayout, sellHoldingFeeBlocker } from './holdingFees.js'
-const questionLedgerAbi = statoblast_QuestionLedger_QuestionLedger.abi
+const questionLedgerAbi = statoblast_questions_QuestionLedger_QuestionLedger.abi
 
 export function outcomeValue(outcome: ShareOutcome) {
 	if (outcome === 'INVALID') return 0n

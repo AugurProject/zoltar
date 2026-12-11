@@ -6,7 +6,7 @@ import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securit
 import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from './deploymentHelpers.js'
 import type { SecurityPoolTransaction } from './securityPool.js'
 import { getZoltarContractAddresses } from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'
-import { statoblast_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact } from '../contractArtifact.js'
+import { statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact } from '../contractArtifact.js'
 import { loadSecurityPoolAdmission, type SecurityPoolAdmission } from './securityPoolAdmission.js'
 
 type ConfirmationClient = Pick<ReadClient, 'getBlock' | 'getTransactionCount'>

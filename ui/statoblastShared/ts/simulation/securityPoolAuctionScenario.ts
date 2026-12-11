@@ -21,7 +21,7 @@ import { Zoltar_Zoltar as zoltarArtifact } from '@zoltar/ui-core-shared/contract
 import { advanceSimulationTime, getSimulationChainTimestamp } from '@zoltar/ui-core-shared/simulation/clock.js'
 import { ceilDiv } from '@zoltar/core-shared/math/bigint'
 import { createRangeProgressReporter, mintSimulationGenesisRep, requireQaAccount } from '@zoltar/ui-core-shared/simulation/bootstrap.js'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../contractArtifact.js'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../contractArtifact.js'
 import { getInfraContractAddresses } from '../protocol/deploymentHelpers.js'
 import { FORK_MIGRATION_DURATION_SECONDS } from '../protocol/forkMigrationTiming.js'
 import { securityPoolReadClient, sendSecurityPoolTransaction as sendUnlabelled, type SecurityPoolTransaction } from '../protocol/securityPool.js'

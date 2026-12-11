@@ -18,7 +18,7 @@ import { executionProfileId } from '../../src/runtime/operator.ts'
 import { preflightTransactionSubmissionNetwork } from '../../src/runtime/submission-preflight.ts'
 import { loadRuntimeState } from '../../src/state/operator-state.ts'
 import { initialDurableState, initialRuntimeState } from '../../src/state/initial-state.ts'
-import { ZoltarQuestionData_ZoltarQuestionData, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger, statoblast_WETH9_WETH9, trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory } from '../../../../solidity/ts/types/contractArtifact.ts'
+import { ZoltarQuestionData_ZoltarQuestionData, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger, statoblast_WETH9_WETH9, trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory } from '../../../../solidity/ts/types/contractArtifact.ts'
 import { CHAOS_TEST_FINALITY_BLOCKS, CHAOS_TEST_PRIVATE_KEY, ONE_TOKEN, WETH_ADDRESS, createChaosAnvilFixture, type ChaosAnvilFixture, type ChaosRpcProxy } from './anvil-fixture.ts'
 
 const SCAN_SEED = 42
@@ -390,7 +390,7 @@ describe('real ecosystem workflows through the production chaos runtime', () => 
 				readClient.readContract({ abi: ZoltarQuestionData_ZoltarQuestionData.abi, address: current.infra.zoltarQuestionData, functionName: 'getQuestionCount' }),
 				readClient.readContract({ abi: statoblast_WETH9_WETH9.abi, address: getAddress(WETH_ADDRESS), args: [context.account.address], functionName: 'balanceOf' }),
 				readClient.readContract({ abi: trading_TwoWayConstantProductFactory_TwoWayConstantProductFactory.abi, address: current.tradingFactory, args: [current.pool], functionName: 'getPair' }),
-				readClient.readContract({ abi: statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger.abi, address: capital.capitalLedger, args: [context.account.address], functionName: 'ownerCollateral' }),
+				readClient.readContract({ abi: statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger.abi, address: capital.capitalLedger, args: [context.account.address], functionName: 'ownerCollateral' }),
 			])
 			expect(questionCount).toBe(current.baselineQuestionCount + 1n)
 			expect(wethAfter).toBeGreaterThan(wethBefore)

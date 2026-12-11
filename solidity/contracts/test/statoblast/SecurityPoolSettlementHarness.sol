@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolSettlement } from '../../statoblast/SecurityPoolSettlement.sol';
+import { SecurityPoolSettlement } from '../../statoblast/securityPool/settlement/SecurityPoolSettlement.sol';
 
 /// @dev Isolated custody tests supply their own authenticated clock and funding.
 contract SecurityPoolSettlementHarness is SecurityPoolSettlement {

@@ -7,13 +7,13 @@ import { OpenOracle } from '../openOracle/OpenOracle.sol';
 import { Zoltar } from '../../Zoltar.sol';
 import { ShareTokenFactory } from './ShareTokenFactory.sol';
 import { IShareToken } from '../interfaces/IShareToken.sol';
-import { SharedPoolPriceFeed } from '../SharedPoolPriceFeed.sol';
+import { SharedPoolPriceFeed } from '../oracle/SharedPoolPriceFeed.sol';
 import { EscalationGameFactory } from './EscalationGameFactory.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
-import { QuestionLedger } from '../QuestionLedger.sol';
-import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
-import { SecurityPool } from '../SecurityPool.sol';
-import { SecurityPoolBoundClones } from '../SecurityPoolBoundClones.sol';
+import { QuestionLedger } from '../questions/QuestionLedger.sol';
+import { SecurityPoolUtils } from '../securityPool/SecurityPoolUtils.sol';
+import { SecurityPool } from '../securityPool/SecurityPool.sol';
+import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 contract SecurityPoolFactory is ISecurityPoolFactory {
 	ShareTokenFactory immutable shareTokenFactory;

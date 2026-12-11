@@ -9,7 +9,7 @@ import { getOpenOracleGameTuple, hashOpenOracleStatePreimage, OPEN_ORACLE_FLAG_S
 import { createOpenOracleReportInstance, disputeOracleReport, getOpenOracleSettleGasLimit, loadOpenOracleReportDetails, loadOpenOracleWithdrawableBalances, loadOpenOracleReportSummaries, settleOracleReport, withdrawOpenOracleBalance } from '@zoltar/ui-statoblast-shared/protocol/openOracle.js'
 import { getOpenOracleAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 import { loadCoordinatorPriceValidUntilTimestamp } from '@zoltar/ui-statoblast-shared/protocol/openOracleSettlement.js'
-import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_openOracle_OpenOracle_OpenOracle } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed, statoblast_openOracle_OpenOracle_OpenOracle } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { SEPOLIA_NETWORK_PROFILE } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { asWriteClient, createMulticallStub, createBlockWithTimestamp, createMockLoaderClient, createMockWriteClient, getContractFunctionName } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
 import { createReviewedClient } from '@zoltar/ui-statoblast-shared/protocol/reviewedClient.js'
@@ -426,7 +426,7 @@ describe('openOracle protocol client', () => {
 		test(`settlement filters unrelated logs before the ${status} coordinator outcome`, async () => {
 			const preimage = createOpenOraclePreimage(7n)
 			preimage.game.callbackContract = vaultAddress
-			const abi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
+			const abi = statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
 			const { data, eventName } = settlementOutcomes[status]
 			const log = { address: vaultAddress, data, topics: encodedLogTopics({ abi, eventName, args: { reportId: 7n } }) }
 			const logs = [{ ...log, address: token1Address }, { ...log, topics: encodedLogTopics({ abi, eventName, args: { reportId: 8n } }) }, { ...log, topics: [] }, log]
@@ -457,7 +457,7 @@ describe('openOracle protocol client', () => {
 	test('settlement returns the coordinator rejection even when the transaction succeeds', async () => {
 		const preimage = createOpenOraclePreimage(7n)
 		preimage.game.callbackContract = vaultAddress
-		const abi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
+		const abi = statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
 		const rejection = {
 			address: vaultAddress,
 			data: encodeAbiParameters(parseAbiParameters('uint8,uint256,uint256,uint256,uint256'), [6, 0n, 0n, 0n, 0n]),

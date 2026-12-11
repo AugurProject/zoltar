@@ -10,7 +10,7 @@ import type { LinearFeeState } from '@zoltar/statoblast-shared/statoblast/linear
 import { decodeFunctionData, encodeFunctionData, getAddress, maxUint256, parseAbi, zeroAddress, type Address, type TransactionReceipt } from '@zoltar/core-shared/evm/ethereum'
 import { sortBigIntsAscending } from '@zoltar/core-shared/serialization/bigInt'
 import { assertNever } from '@zoltar/ui-core-shared/lib/assert.js'
-import { statoblast_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '../contractArtifact.js'
+import { statoblast_questions_QuestionLedger_QuestionLedger, statoblast_tokens_ShareToken_ShareToken } from '../contractArtifact.js'
 import type { ReadClient, ReportingOutcomeKey, WriteClient, ZoltarChildUniverseSummary } from '@zoltar/ui-core-shared/types/contracts.js'
 import type { ShareMigrationTarget, TradingActionResult, TradingDetails, TradingShareBalances } from '../types/contracts.js'
 import { getMinBigintValue, isBigintTriple } from '@zoltar/ui-zoltar-shared/protocol/helpers.js'
@@ -46,7 +46,7 @@ type QuestionLedgerMintCapacity = {
 export async function loadQuestionLedgerMintCapacity(client: Pick<ReadClient, 'getBlock' | 'multicall'>, questionLedgerAddress: Address): Promise<QuestionLedgerMintCapacity> {
 	const currentBlock = await client.getBlock()
 	if (typeof currentBlock.number !== 'bigint') throw new Error(shareErrors.mintCapacityBlock)
-	const [escalationGame] = await readRequiredMulticall(client, [{ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'escalationGame', args: [] }], currentBlock.number)
+	const [escalationGame] = await readRequiredMulticall(client, [{ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'escalationGame', args: [] }], currentBlock.number)
 	const central = await loadCentralSecurityPoolQuestion(client, questionLedgerAddress, currentBlock.number)
 	const escalationGameActive = requireAddressValue(escalationGame, 'question reporting address') !== zeroAddress
 	return { ...central, currentTimestamp: currentBlock.timestamp, escalationGameActive, mintingCapacityAttoEth: escalationGameActive ? 0n : central.mintingCapacityAttoEth }
@@ -55,13 +55,13 @@ export async function loadTradingDetails(client: ReadClient, questionLedgerAddre
 	const [universeId, shareTokenAddress] = await readRequiredMulticall(client, [
 		{
 			address: questionLedgerAddress,
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'universeId',
 			args: [],
 		},
 		{
 			address: questionLedgerAddress,
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'shareToken',
 			args: [],
 		},
@@ -99,7 +99,7 @@ export async function requireCanonicalSecurityPoolOf(client: Pick<ReadClient, 'r
 }
 
 async function loadTradingCollateralIdentity(client: Pick<ReadClient, 'readContract'>, pool: Address, blockNumber?: bigint) {
-	const factory = await client.readContract({ address: pool, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'securityPoolFactory', blockNumber })
+	const factory = await client.readContract({ address: pool, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'securityPoolFactory', blockNumber })
 	const securityPool = await requireCanonicalSecurityPoolOf(client, factory, pool, blockNumber)
 	const [tokenValue, servicesValue] = await Promise.all([client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'collateralToken', blockNumber }), client.readContract({ address: securityPool, abi: purchaseAbi, functionName: 'settlement', blockNumber })])
 	const token = requireAddressValue(tokenValue, 'collateral token')
@@ -111,8 +111,8 @@ async function loadTradingCollateralIdentity(client: Pick<ReadClient, 'readContr
 async function loadTradingFundingIdentity(client: ReadClient, pool: Address) {
 	const [identity, universeId, questionId] = await Promise.all([
 		loadTradingCollateralIdentity(client, pool),
-		client.readContract({ address: pool, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'universeId' }),
-		client.readContract({ address: pool, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'questionId' }),
+		client.readContract({ address: pool, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'universeId' }),
+		client.readContract({ address: pool, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'questionId' }),
 	])
 	return { ...identity, universeId, questionId }
 }
@@ -126,11 +126,11 @@ export async function loadTradingCollateral(client: ReadClient, pool: Address, o
 type TradingCollateral = Awaited<ReturnType<typeof loadTradingCollateral>>
 
 function mintFeeCheckpoint(questionLedger: Address) {
-	return { address: questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'refreshSecurityPoolFees', args: [] } as const
+	return { address: questionLedger, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'refreshSecurityPoolFees', args: [] } as const
 }
 
 function mintSharesCall(questionLedger: Address, amount: bigint) {
-	return { address: questionLedger, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'attoEthToAttoShares', args: [amount] } as const
+	return { address: questionLedger, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'attoEthToAttoShares', args: [amount] } as const
 }
 
 async function readMintShares(client: Pick<ReadClient, 'multicall'>, questionLedger: Address, amount: bigint, blockNumber?: bigint) {
@@ -253,8 +253,8 @@ function getShareTokenId(universeId: bigint, outcome: ReportingOutcomeKey) {
 export async function redeemSharesInQuestionLedger(client: WriteClient, questionLedgerAddress: Address) {
 	const universeId = await readQuestionLedgerUniverseId(client, questionLedgerAddress)
 	const [shareToken, forker, initialBlock] = await Promise.all([
-		client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'shareToken' }),
-		client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'questionForker' }),
+		client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'shareToken' }),
+		client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'questionForker' }),
 		client.getBlock(),
 	])
 	const readBalance = async (blockNumber: bigint | undefined) => {
@@ -274,7 +274,7 @@ export async function redeemSharesInQuestionLedger(client: WriteClient, question
 	let reviewedQuote = await readRedemptionQuote(client, questionLedgerAddress, reviewedBalance.amount, reviewedBalance.blockNumber, collateral)
 	const callParams = {
 		address: questionLedgerAddress,
-		abi: statoblast_QuestionLedger_QuestionLedger.abi,
+		abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 		functionName: 'redeemShares',
 		args: [],
 	} as const
@@ -346,7 +346,7 @@ export async function migrateSharesFromUniverse<TReceipt extends Pick<Transactio
 		readQuestionLedgerUniverseId(client, questionLedgerAddress),
 		client.readContract({
 			address: questionLedgerAddress,
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'shareToken',
 			args: [],
 		}),
@@ -383,18 +383,18 @@ const purchaseAbi = parseAbi([
 
 export async function createCompleteSetInQuestionLedger(client: WriteClient, questionLedgerAddress: Address, amount: bigint, limits?: { maximumFee: bigint | undefined; minimumShares: bigint | undefined }) {
 	const validateBeforeSubmit = async () => {
-		const game = await client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'escalationGame' })
+		const game = await client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'escalationGame' })
 		if (BigInt(game) !== 0n) throw new Error(mintingAfterReportingStarts)
 		const [questionData, questionId] = await Promise.all([
-			client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'questionData' }),
-			client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'questionId' }),
+			client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'questionData' }),
+			client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'questionId' }),
 		])
 		const [endTime, block] = await Promise.all([client.readContract({ abi: ZoltarQuestionData_ZoltarQuestionData.abi, address: questionData, functionName: 'getQuestionEndDate', args: [questionId] }), client.getBlock()])
 		if (block.timestamp >= endTime) throw new Error(shareErrors.mintingClosed)
 		return { questionId, blockNumber: block.number }
 	}
 	const { questionId, blockNumber } = await validateBeforeSubmit()
-	const [universeId, factory] = await Promise.all([readQuestionLedgerUniverseId(client, questionLedgerAddress), client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'securityPoolFactory' })])
+	const [universeId, factory] = await Promise.all([readQuestionLedgerUniverseId(client, questionLedgerAddress), client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'securityPoolFactory' })])
 	const securityPool = await requireCanonicalSecurityPoolOf(client, factory, questionLedgerAddress)
 	const quote = async (settlement: Address) => {
 		const canonicalPool = await client.readContract({ abi: purchaseAbi, address: securityPool, functionName: 'getQuestionLedger', args: [questionId, universeId] })
@@ -446,7 +446,7 @@ export async function createCompleteSetInQuestionLedger(client: WriteClient, que
 				if (latest.balance < amount + fresh.fee) throw new Error(shareErrors.mintBalance)
 				const { blockNumber } = await validateBeforeSubmit()
 				if (blockNumber === undefined) throw new Error(shareErrors.mintReviewBlock)
-				const [shareToken, mintedShares] = await Promise.all([client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'shareToken', blockNumber }), readMintShares(client, questionLedgerAddress, amount, blockNumber)])
+				const [shareToken, mintedShares] = await Promise.all([client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'shareToken', blockNumber }), readMintShares(client, questionLedgerAddress, amount, blockNumber)])
 				validateMintLimits(fresh.fee, mintedShares, { maximumFee, minimumShares })
 				const [invalidShares, yesShares, noShares] = await client.readContract({ abi: statoblast_tokens_ShareToken_ShareToken.abi, address: shareToken, functionName: 'balanceOfShares', args: [universeId, client.account.address], blockNumber })
 				const shareRow = (outcome: ReportingOutcomeKey, balance: bigint) => ({
@@ -473,7 +473,7 @@ export async function redeemCompleteSetInQuestionLedger(client: WriteClient, que
 	const reviewedQuote = await readRedemptionQuote(client, questionLedgerAddress, amount, initialBlock.number, collateral)
 	const callParams = {
 		address: questionLedgerAddress,
-		abi: statoblast_QuestionLedger_QuestionLedger.abi,
+		abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 		functionName: 'redeemCompleteSet',
 		args: [amount],
 	} as const
@@ -490,7 +490,7 @@ export async function redeemCompleteSetInQuestionLedger(client: WriteClient, que
 				const { number: blockNumber } = await client.getBlock()
 				if (blockNumber === undefined) throw new Error(tradingCopy.redemptionNeedsBlock)
 				const readBalances = async () => {
-					const shareToken = await client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'shareToken', blockNumber })
+					const shareToken = await client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'shareToken', blockNumber })
 					const balances = await client.readContract({ address: shareToken, abi: statoblast_tokens_ShareToken_ShareToken.abi, functionName: 'balanceOfShares', args: [universeId, client.account.address], blockNumber })
 					if (balances.some(balance => amount > balance)) throw new Error(tradingCopy.redemptionInsufficientShares)
 					return balances

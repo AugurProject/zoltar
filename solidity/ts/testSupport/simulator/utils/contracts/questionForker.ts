@@ -1,4 +1,4 @@
-import { statoblast_QuestionForker_QuestionForker } from '../../../../types/contractArtifact'
+import { statoblast_questions_QuestionForker_QuestionForker } from '../../../../types/contractArtifact'
 import { QuestionOutcome } from '../../types/types'
 import { getInfraContractAddresses } from './deployStatoblast'
 import { contractExists, requireBigInt } from '../utilities'
@@ -24,7 +24,7 @@ function requireQuestionOutcome(value: unknown, context: string): QuestionOutcom
 export const initiateQuestionLedgerFork = async (client: WriteClient, questionLedgerAddress: Address) =>
 	await writeContractAndWait(client, () =>
 		client.writeContract({
-			abi: statoblast_QuestionForker_QuestionForker.abi,
+			abi: statoblast_questions_QuestionForker_QuestionForker.abi,
 			functionName: 'initiateQuestionLedgerFork',
 			address: getInfraContractAddresses().questionForker,
 			args: [questionLedgerAddress],
@@ -35,7 +35,7 @@ export const getQuestionOutcome = async (client: ReadClient, questionLedgerAddre
 	if (!(await contractExists(client, questionLedgerAddress))) return QuestionOutcome.None
 	return requireQuestionOutcome(
 		await client.readContract({
-			abi: statoblast_QuestionForker_QuestionForker.abi,
+			abi: statoblast_questions_QuestionForker_QuestionForker.abi,
 			functionName: 'getQuestionOutcome',
 			address: getInfraContractAddresses().questionForker,
 			args: [questionLedgerAddress],

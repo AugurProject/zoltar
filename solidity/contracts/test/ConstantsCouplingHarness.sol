@@ -2,8 +2,8 @@
 pragma solidity 0.8.39;
 
 import { Constants } from '../Constants.sol';
-import { ESCALATION_TIME_LENGTH } from '../statoblast/EscalationGameTypes.sol';
-import { EscalationGameStorage } from '../statoblast/EscalationGameStorage.sol';
+import { ESCALATION_TIME_LENGTH } from '../statoblast/escalation/EscalationGameTypes.sol';
+import { EscalationGameStorage } from '../statoblast/escalation/EscalationGameStorage.sol';
 
 /// @dev Exposes the library and internal constants whose agreement or ordering several safety properties depend on (#1479).
 contract ConstantsCouplingHarness is EscalationGameStorage {

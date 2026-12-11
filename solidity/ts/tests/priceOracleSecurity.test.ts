@@ -35,9 +35,9 @@ import {
 	ReputationToken_ReputationToken,
 	statoblast_WETH9_WETH9,
 	test_statoblast_OpenOracleAdversarialHarnesses_OpenOracleRejectingETHReceiver as rejectingEthReceiverArtifact,
-	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
-	statoblast_SharedPoolReportCallback_SharedPoolReportCallback as reportCallbackArtifact,
-	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
+	statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
+	statoblast_oracle_SharedPoolReportCallback_SharedPoolReportCallback as reportCallbackArtifact,
+	statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed,
 	statoblast_openOracle_OpenOracle_OpenOracle,
 } from '../types/contractArtifact'
 import { isIgnorableLogDecodeError } from './logDecodeErrors'
@@ -110,7 +110,7 @@ describe('Shared security pool oracle security regressions', () => {
 		const minimum = await client.readContract({ abi: feedArtifact.abi, address: priceFeed, functionName: 'minimumToken1ReportAttoEthForPrice', args: [repPerEthPrice] })
 		await setNextBlockBaseFee(baseFeeAttoEthPerGas)
 		const requestHash = await client.writeContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'requestSecurityPoolPrice',
 			address: priceOracle,
 			args: [repPerEthPrice, minimum, requestEthCost],
@@ -345,7 +345,7 @@ describe('Shared security pool oracle security regressions', () => {
 		const pendingMaxSettlementBaseFeeAfterRecovery = await getPendingReportMaxSettlementBaseFee(client, priceOracle)
 		const lastPriceAfterRecovery = await getLastPrice(client, priceOracle)
 		const lastSettlementTimestampAfterRecovery = await client.readContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'lastSettlementTimestamp',
 			address: priceOracle,
 			args: [],
@@ -392,7 +392,7 @@ describe('Shared security pool oracle security regressions', () => {
 
 	test('coordinator uses the configured collateral floor independently of the current base fee', async () => {
 		const targetPriceErrorForDispute = await client.readContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'targetPriceErrorForDispute',
 			address: priceOracle,
 			args: [],
@@ -400,7 +400,7 @@ describe('Shared security pool oracle security regressions', () => {
 		assert.strictEqual(targetPriceErrorForDispute, 500000n, 'the initial target price error should be five percent')
 
 		const minimumToken1ReportAttoEth = await client.readContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'minimumToken1ReportAttoEth',
 			address: priceOracle,
 			args: [],
@@ -419,7 +419,7 @@ describe('Shared security pool oracle security regressions', () => {
 		await setNextBlockBaseFee(baseFeeAttoEthPerGas)
 		await mockWindow.request({ method: 'evm_mine', params: [] })
 		const sizedForBaseFee = await client.readContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'minimumToken1ReportAttoEth',
 			address: priceOracle,
 			args: [],
@@ -515,13 +515,13 @@ describe('Shared security pool oracle security regressions', () => {
 		await setNextBlockBaseFee(requestBaseFeeAttoEthPerGas)
 		await mockWindow.request({ method: 'evm_mine', params: [] })
 		const requestMinimumWethReport = await client.readContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'minimumToken1ReportAttoEth',
 			address: priceOracle,
 			args: [],
 		})
 		const requestHash = await client.writeContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'requestSecurityPoolPrice',
 			address: priceOracle,
 			args: [proposedRepPerEthPrice, requestMinimumWethReport, await getRequestPriceCostAttoEth(client, priceOracle)],
@@ -540,7 +540,7 @@ describe('Shared security pool oracle security regressions', () => {
 		const costAttoEth = await getRequestPriceCostAttoEth(client, priceOracle)
 		const overpayment = costAttoEth * 2n
 		const minimumWethReport = await client.readContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'minimumToken1ReportAttoEth',
 			address: priceOracle,
 			args: [],
@@ -563,7 +563,7 @@ describe('Shared security pool oracle security regressions', () => {
 		try {
 			await mockWindow.request({ method: 'anvil_setChainId', params: [11155111] })
 			await manipulatePriceOracle(client, mockWindow, priceOracle)
-			const settledAt = await client.readContract({ abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: priceOracle, functionName: 'lastSettlementTimestamp', args: [] })
+			const settledAt = await client.readContract({ abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: priceOracle, functionName: 'lastSettlementTimestamp', args: [] })
 			await mockWindow.setTime(settledAt + 480n + 3599n)
 			assert.strictEqual(await getIsPriceValid(client, priceOracle), true)
 			await mockWindow.setTime(settledAt + 480n + 3600n)
@@ -576,7 +576,7 @@ describe('Shared security pool oracle security regressions', () => {
 	test('cached prices expire exactly after one challenge period plus five minutes of renewal slack', async () => {
 		await manipulatePriceOracle(client, mockWindow, priceOracle)
 		const lastSettlementTimestamp = await client.readContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			address: priceOracle,
 			functionName: 'lastSettlementTimestamp',
 			args: [],
@@ -678,7 +678,7 @@ describe('Shared security pool oracle security regressions', () => {
 	})
 
 	test('rejecting sponsors roll back bounty refunds, report creation, and token funding', async () => {
-		const coordinatorAbi = statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
+		const coordinatorAbi = statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi
 		const receiver = await deployContract(
 			client,
 			encodeDeployData({
@@ -849,7 +849,7 @@ describe('Shared security pool oracle security regressions', () => {
 	})
 
 	test('funding, report widths, and forged callbacks fail atomically while concurrent candidates remain available', async () => {
-		const target = { abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: priceOracle }
+		const target = { abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: priceOracle }
 		const cost = await getRequestPriceCostAttoEth(client, priceOracle)
 		const direct = { abi: feedArtifact.abi, address: priceFeed }
 		const minimum = await client.readContract({ ...direct, functionName: 'minimumToken1ReportAttoEth' })
@@ -898,7 +898,7 @@ describe('Shared security pool oracle security regressions', () => {
 		const balanceBefore = await getETHBalance(client, client.account.address)
 
 		const requestHash = await client.writeContract({
-			abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
+			abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi,
 			functionName: 'requestSecurityPoolPrice',
 			address: priceOracle,
 			args: [proposedRepPerEthPrice, minimumToken1ReportAttoEth, bountyAttoEth],

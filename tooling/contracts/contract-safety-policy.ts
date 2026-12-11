@@ -18,18 +18,18 @@ export const contractSafetyPolicy = {
 	excludedSourcePrefixes: ['contracts/test/', 'contracts/trading/test/'],
 	exactLayoutPairs: [
 		{
-			host: { sourcePath: 'contracts/statoblast/SecurityPoolCapitalLedger.sol', contractName: 'SecurityPoolCapitalLedger' },
-			delegate: { sourcePath: 'contracts/statoblast/SecurityPoolCapitalRepairAuctionDelegate.sol', contractName: 'SecurityPoolCapitalRepairAuctionDelegate' },
+			host: { sourcePath: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalLedger.sol', contractName: 'SecurityPoolCapitalLedger' },
+			delegate: { sourcePath: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalRepairAuctionDelegate.sol', contractName: 'SecurityPoolCapitalRepairAuctionDelegate' },
 			reason: 'Auction winners detach exact funded positions in the original capital ledger without changing custody or health history.',
 		},
 		{
-			host: { sourcePath: 'contracts/statoblast/SecurityPoolCapitalLedger.sol', contractName: 'SecurityPoolCapitalLedger' },
-			delegate: { sourcePath: 'contracts/statoblast/SecurityPoolCapitalLifecycleDelegate.sol', contractName: 'SecurityPoolCapitalLifecycleDelegate' },
+			host: { sourcePath: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalLedger.sol', contractName: 'SecurityPoolCapitalLedger' },
+			delegate: { sourcePath: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalLifecycleDelegate.sol', contractName: 'SecurityPoolCapitalLifecycleDelegate' },
 			reason: 'Owner registration and fork choices mutate the original capital custody ledger through a fixed delegate.',
 		},
 		{
-			host: { sourcePath: 'contracts/statoblast/SecurityPoolSettlementBook.sol', contractName: 'SecurityPoolSettlementBook' },
-			delegate: { sourcePath: 'contracts/statoblast/SecurityPoolSettlementState.sol', contractName: 'SecurityPoolSettlementWriter' },
+			host: { sourcePath: 'contracts/statoblast/securityPool/settlement/SecurityPoolSettlementBook.sol', contractName: 'SecurityPoolSettlementBook' },
+			delegate: { sourcePath: 'contracts/statoblast/securityPool/settlement/SecurityPoolSettlementState.sol', contractName: 'SecurityPoolSettlementWriter' },
 			reason: 'Question snapshots and maturity corrections are written to the settlement book through its fixed delegate.',
 		},
 	] satisfies readonly ExactLayoutPair[],

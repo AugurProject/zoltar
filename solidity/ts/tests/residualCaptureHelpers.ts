@@ -1,5 +1,5 @@
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_EscalationGame_EscalationGame } from '../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame } from '../types/contractArtifact'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import type { WriteClient } from '../testSupport/simulator/utils/clients'
 import { DAY } from '../testSupport/simulator/utils/constants'
@@ -21,7 +21,7 @@ export const ordinaryEscalationPrincipals = {
 export async function advancePastOrdinaryEscalationDeadline(client: WriteClient, mockWindow: AnvilWindowEthereum, questionLedger: Address) {
 	const escalationGame = await getQuestionLedgersEscalationGame(client, questionLedger)
 	const activationTime = await client.readContract({
-		abi: statoblast_EscalationGame_EscalationGame.abi,
+		abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 		address: escalationGame,
 		functionName: 'startTime',
 		args: [],

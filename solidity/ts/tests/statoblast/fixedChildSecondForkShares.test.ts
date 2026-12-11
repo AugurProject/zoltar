@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { statoblast_QuestionLedger_QuestionLedger as poolArtifact } from '../../types/contractArtifact'
+import { statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact } from '../../types/contractArtifact'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { forkUniverse, getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'

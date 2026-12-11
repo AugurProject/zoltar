@@ -65,7 +65,7 @@ export const questionLedgerContractReference: ContractReference = {
 		},
 		{
 			name: 'escalationGame',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
+			sourcePath: 'solidity/contracts/statoblast/questions/QuestionLedger.sol',
 		},
 		{
 			name: 'questionData',
@@ -78,22 +78,22 @@ export const questionLedgerContractReference: ContractReference = {
 		},
 		{
 			name: 'settlementCollateralAttoEth',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
+			sourcePath: 'solidity/contracts/statoblast/questions/QuestionLedger.sol',
 		},
 		{
 			name: 'shareTokenSupplyAttoShares',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
+			sourcePath: 'solidity/contracts/statoblast/questions/QuestionLedger.sol',
 		},
 		{
 			name: 'lastSettlementSecurityPoolTime',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
+			sourcePath: 'solidity/contracts/statoblast/questions/QuestionLedger.sol',
 		},
 		{
 			name: 'systemState',
-			sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
+			sourcePath: 'solidity/contracts/statoblast/questions/QuestionLedger.sol',
 		},
 	],
-	sourcePath: 'solidity/contracts/statoblast/QuestionLedger.sol',
+	sourcePath: 'solidity/contracts/statoblast/questions/QuestionLedger.sol',
 	interactions: [
 		{
 			call: '`initialize()`',
