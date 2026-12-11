@@ -1058,7 +1058,7 @@ describe('factory, pair, and router integration', () => {
 		expect(await tokenBalance(pair, 0n)).toBe(0n)
 	})
 
-	test('redemption rejects native callbacks from settlement and still unwraps WETH after a rejected attempt', async () => {
+	test('redemption rejects native callbacks from the question ledger and still unwraps WETH after a rejected attempt', async () => {
 		await initialize()
 		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', args: [], value: 10n }))
 		const ids = [universe << 8n, (universe << 8n) | 1n, (universe << 8n) | 2n]
