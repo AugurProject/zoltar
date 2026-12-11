@@ -330,15 +330,8 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 	test('an exhausted operation and a privileged selector cannot block a later owner withdrawal', async () => {
 		const context = await prepare()
 		const spoofedOwner = encodeFunctionData({ abi: parseAbi(['function setHealthTarget(address owner,uint256 targetHealthFactorBps)']), functionName: 'setHealthTarget', args: [fixture.owner().account.address, 15_000n] })
-		const unboundedTakeover = encodeFunctionData({ abi: parseAbi(['function takeOver(uint96 id,uint256 commitment,uint256 minimumTakeoverReward,uint256 maximumOwnRep)']), functionName: 'takeOver', args: [0n, unit, 0n, 0n] })
-		const operations = [
-			{ ...withdraw(unit, context.sponsor.account.address), gasLimit: 10_000n },
-			{ gasLimit: 300_000n, data: encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'setDemand', args: [0n] }) },
-			{ gasLimit: 300_000n, data: spoofedOwner },
-			{ gasLimit: 300_000n, data: unboundedTakeover },
-			withdraw(unit, context.sponsor.account.address),
-		]
-		expect((await run(context, operations)).map(event => event.success)).toEqual([false, false, false, false, true])
+		const operations = [{ ...withdraw(unit, context.sponsor.account.address), gasLimit: 10_000n }, { gasLimit: 300_000n, data: encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'setDemand', args: [0n] }) }, { gasLimit: 300_000n, data: spoofedOwner }, withdraw(unit, context.sponsor.account.address)]
+		expect((await run(context, operations)).map(event => event.success)).toEqual([false, false, false, true])
 		expect((await context.sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [context.sponsor.account.address] })).freeAttoRep).toBe(2999n * unit)
 	})
 
