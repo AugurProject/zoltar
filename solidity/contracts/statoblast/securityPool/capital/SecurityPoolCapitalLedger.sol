@@ -106,8 +106,8 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// @notice Anyone may claim bids: each bid's winning lots join its bidder's
 	/// account, and a bid that won nothing only stops counting as unclaimed.
 	/// Returns each bidder's resulting position identifier.
-	function claimRepairAuctionBids(uint256[] calldata bidIds) external nonReentrant returns (uint96[] memory) {
-		return _claimRepairAuctionBids(bidIds);
+	function claimRepairAuctionBids(uint256[] calldata bidIds) external nonReentrant returns (uint96[] memory positionIds) {
+		positionIds = _claimRepairAuctionBids(bidIds);
 	}
 	function _claimRepairAuctionBids(uint256[] memory bidIds) private returns (uint96[] memory positionIds) {
 		_checkpointAccounting();
