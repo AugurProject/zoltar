@@ -277,3 +277,18 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		expect(await fixture.owner().readContract({ abi: gameArtifact.abi, address: game, functionName: 'hasReachedNonDecision' })).toBe(true)
 	})
 })
+
+describe('Security pool zero-fee purchase delivery', () => {
+	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n, minimumPurchaseFeeAttoEth: 0n })
+	test('zero-fee purchases complete all accounting before recipient callbacks', async () => {
+		await fixture.prepare()
+		const owner = fixture.owner()
+		const settlement = await settlementOf(owner, fixture.securityPool)
+		expect(await owner.readContract({ ...settlement, functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, 10n * unit] })).toBe(0n)
+		const streams = await owner.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'feeStreams' })
+		const address = await deployContract(owner, encodeDeployData({ abi: receiverArtifact.abi, bytecode: `0x${receiverArtifact.evm.bytecode.object}`, args: [streams] }))
+		await fixture.mint(10n * unit, fixture.base.questionId, { recipient: address })
+		expect(await owner.readContract({ abi: receiverArtifact.abi, address, functionName: 'observedFeeBudget' })).toBe(0n)
+		expect(await owner.readContract({ abi: receiverArtifact.abi, address, functionName: 'observedCompleteAccounting' })).toBe(true)
+	})
+})
