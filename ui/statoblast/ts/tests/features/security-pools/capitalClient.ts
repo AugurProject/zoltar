@@ -181,11 +181,17 @@ export function capitalClient(initial = capitalSnapshot()) {
 			if (request.functionName === 'poolState') return overrides['poolState'] ?? capitalPoolStateFixture({ ...values, securityPool })
 			if (request.functionName === 'ownerState') {
 				if ('ownerState' in overrides) return overrides['ownerState']
+				// Scoped ledger reads describe credited state; unscoped overrides also model checkpoint simulations.
+				const ownerKey = `${capital}:ownerAccount`
+				const scopedOwner = scopedOverrides.get(ownerKey)
+				let account = values['ownerAccount']
+				if (scopedOverrides.has(ownerKey)) account = typeof scopedOwner === 'function' ? Reflect.apply(scopedOwner, undefined, [[request.args?.[1]]]) : scopedOwner
 				const position = snapshot.positions.find(position => position.id === snapshot.ownerAccount.positionId)
 				const preview = position?.retirementPreview
 				const statuses = ['not-retiring', 'imports-open', 'demand-exceeds-healthy', 'earlier-requests', 'insufficient-spare', 'ready']
 				return capitalOwnerStateFixture({
 					...values,
+					ownerAccount: account,
 					accountOf: position === undefined ? undefined : [position.owner, position.batch, position.rep, position.commitment, position.maxHealthyPrice, position.releasedRep, position.feesAttoEth, position.remainingCommitment],
 					liquidationStarted: position?.liquidationStarted ?? 0n,
 					liquidationElapsed: position?.liquidationElapsed ?? 0n,
