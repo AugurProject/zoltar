@@ -1,24 +1,150 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolSettlementPricing } from './SecurityPoolSettlementPricing.sol';
+import { SecurityPoolSettlementState, SecurityPoolSettlementWriter } from './SecurityPoolSettlementState.sol';
 import { SecurityPoolSettlementMath as SettlementMath } from './SecurityPoolSettlementMath.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { SecurityPoolQuestionMap } from '../commitments/SecurityPoolQuestionMap.sol';
-import { SecurityPoolSettlementWriter } from './SecurityPoolSettlementState.sol';
 import { SecurityPoolPersistentMap } from '../commitments/SecurityPoolPersistentMap.sol';
 import { SecurityPoolMaturityMap } from '../commitments/SecurityPoolMaturityMap.sol';
 import { DelegateCall } from '../../libraries/DelegateCall.sol';
 import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { SecurityPoolFrozenHistory } from '../commitments/SecurityPoolFrozenHistory.sol';
 
-/// @notice Central collateral settlement accounting with distinct internal units and outcome supply.
+/// @notice Settlement book accounting, pricing, and fork snapshots.
 /// @dev This contract records liabilities; its authority holds and transfers the configured ERC-20 collateral.
 /// Every reported funding delta must be atomically backed by that custody. The authority also
 /// authenticates complete-set or winning-outcome burns and supplies irreversible finality.
 /// Finality uses a security pool clock paused during forks; fee deadlines retain native calendar time.
 /// A fork copies immutable roots, including ALL inherited outcome liabilities, in constant work.
-contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
+contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
+	uint256 internal constant EXCHANGE_RATE_SCALE = 1e18;
+	uint256 internal constant UNIT_SCALE = SettlementMath.SCALE;
+	/// @dev Exclusive bound of book cash, claim units and fee principal.
+	uint256 internal constant AMOUNT_BOUND = 1 << 128;
+
+	event AggregateFeesAccrued(uint64 indexed bookId, uint48 securityPoolTimestamp, uint256 cashAttoEth);
+
+	/// @notice Units remain claim weights; principal and scaled rates are cash equivalents.
+	function question(uint64 bookId, uint256 questionId) external view returns (Question memory state, uint64 frozenBookId) {
+		(state, frozenBookId) = scaledQuestion(bookId, questionId);
+		Book storage book = _book(bookId);
+		uint256 units = frozenBookId == 0 ? book.units : frozenBooks[frozenBookId].units;
+		uint256 net = frozenBookId == 0 ? _netCash(bookId, book) : frozenBooks[frozenBookId].cashAttoEth * UNIT_SCALE;
+		state.units = _descaled(state.units);
+		state.feePrincipalAttoEth = SettlementMath.rawValue(state.feePrincipalAttoEth, net, units, Math.Rounding.Ceil);
+		state.feeRateAttoEthPerSecond = SettlementMath.scaledValue(state.feeRateAttoEthPerSecond, net, units);
+	}
+	/// @dev INV-04: target allocation is at most (AMOUNT_BOUND - 1) * UNIT_SCALE.
+	/// Targets start at 1:1 or snapshot funded cash/units. Underfunded forks inherit them.
+	/// Funded mints round units down and cap cash; all other unit changes decrease units.
+	/// Fee remainders stay below UNIT_SCALE, so the helper's scaled intermediate fits.
+	function requiredCash(uint64 bookId) public view returns (uint256) {
+		Book storage book = _book(bookId);
+		FundingTarget storage target = fundingTargets[bookId];
+		return SettlementMath.requiredCash(book.units, target.numerator, target.denominator, feeRemainders[bookId]);
+	}
+	function isCashFunded(uint64 bookId) public view returns (bool) {
+		return _book(bookId).cashAttoEth >= requiredCash(bookId);
+	}
+	function requiredForkCash(uint64 bookId) public view returns (uint256) {
+		Book storage book = _book(bookId);
+		FundingTarget memory target = _childTarget(bookId, book);
+		return SettlementMath.requiredCash(book.units, target.numerator, target.denominator, 0);
+	}
+	function _childTarget(uint64 bookId, Book storage book) internal view returns (FundingTarget memory) {
+		return
+			book.units != 0 && isCashFunded(bookId)
+				? FundingTarget(book.cashAttoEth * UNIT_SCALE, book.units)
+				: fundingTargets[bookId];
+	}
+	function quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) public view returns (uint256 outcomeShares) {
+		(outcomeShares, , ) = _quoteMint(bookId, questionId, cashAttoEth);
+	}
+	/// @dev The minted shares with the question state and the claim units the mint credits.
+	/// An existing question credits only the units its whole minted shares are worth, rounded up for the
+	/// incumbents. The purchased fraction of a share is not a gift to them: if it were, a sole holder could
+	/// ratchet one share's value without bound by buying just under two shares and redeeming one (#1832).
+	function _quoteMint(uint64 bookId, uint256 questionId, uint256 cashAttoEth) internal view returns (uint256 outcomeShares, Question memory state, uint256 creditedUnits) {
+		Book storage book = _activeBook(bookId);
+		require(isCashFunded(bookId), 'Settlement in runoff');
+		uint64 frozenBookId;
+		(state, frozenBookId) = scaledQuestion(bookId, questionId);
+		require(frozenBookId == 0 && state.finalAfter == 0, 'Settlement mint closed');
+		uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);
+		if (state.outcomeSupplyAttoShares == 0) {
+			// Only mints increase question units, and the final share redemption consumes all remaining units.
+			return (cashAttoEth, state, addedUnits);
+		}
+		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
+		require(Math.mulDiv(value, EXCHANGE_RATE_SCALE / UNIT_SCALE, state.outcomeSupplyAttoShares) >= minimumOutcomeExchangeRate(), 'Outcome exchange below minimum');
+		outcomeShares = Math.mulDiv(addedUnits, state.outcomeSupplyAttoShares, state.units);
+		// outcomeShares * units / supply <= addedUnits, so the ceiling never exceeds the purchased units.
+		creditedUnits = Math.mulDiv(outcomeShares, state.units, state.outcomeSupplyAttoShares, Math.Rounding.Ceil);
+	}
+	function quoteMintPrincipal(uint64 bookId, uint256 questionId, uint256 cashAttoEth) external view returns (uint256) {
+		(uint256 shares, Question memory state, uint256 creditedUnits) = _quoteMint(bookId, questionId, cashAttoEth);
+		Book storage book = _book(bookId);
+		uint256 increment = SettlementMath.principal(state.feePrincipalAttoEth, state.outcomeSupplyAttoShares, shares, creditedUnits);
+		require(state.feePrincipalAttoEth + increment < AMOUNT_BOUND, 'Settlement principal too large');
+		return
+			book.units == 0
+				? cashAttoEth
+				: SettlementMath.rawValue(increment, _netCash(bookId, book), book.units, Math.Rounding.Ceil);
+	}
+	function _mintUnits(uint64 bookId, Book storage book, uint256 cash) internal view returns (uint256 added) {
+		require(cash < AMOUNT_BOUND - book.cashAttoEth, 'Settlement cash too large');
+		added = SettlementMath.mintUnits(cash, book.units, _netCash(bookId, book));
+		require(added < AMOUNT_BOUND - book.units, 'Settlement units too large');
+	}
+	/// @dev Reported units: full-precision claim weights rounded up to whole units.
+	function _descaled(uint256 units) internal pure returns (uint256) {
+		return Math.ceilDiv(units, UNIT_SCALE);
+	}
+	function _netCash(uint64 bookId, Book storage book) internal view returns (uint256) {
+		return SettlementMath.netCash(book.cashAttoEth, feeRemainders[bookId]);
+	}
+	function _feeBudget(uint64 bookId, Book storage book, Question memory state) internal view returns (uint256) {
+		return
+			SettlementMath.feeBudget(state.units, state.outcomeSupplyAttoShares, minimumOutcomeExchangeRate(), _netCash(bookId, book), book.units);
+	}
+	function _book(uint64 bookId) internal view returns (Book storage book) {
+		require(bookId != 0 && bookId <= lastBookId, 'Unknown settlement book');
+		return books[bookId];
+	}
+	function _activeBook(uint64 bookId) internal view returns (Book storage book) {
+		book = _book(bookId);
+		require(!book.isSealed, 'Settlement book sealed');
+	}
+
+	/// @dev Move `units` of claim weight to the fee escrow at the net cash index.
+	function _chargeFees(uint64 bookId, Book storage book, uint256 units) internal returns (uint256 cashAttoEth) {
+		uint256 remainder;
+		(cashAttoEth, remainder) = SettlementMath.feeCash(units, _netCash(bookId, book), book.units, feeRemainders[bookId]);
+		book.units -= units;
+		feeRemainders[bookId] = remainder;
+		_escrowFees(bookId, book, cashAttoEth);
+	}
+
+	/// @dev Unallocated scaled cash joins fee carry, which moves each whole raw unit to escrow. Otherwise repeated dust
+	/// could compound a dust-only book's index until purchases lose precision. A mint's purchased share fraction can exceed one raw unit.
+	/// Escrow also arises while accrual is disabled. The settlement authority must collect it in the same transaction
+	/// for every funded-book caller, or the next fork seal reverts on uncollected fees.
+	function _carryDust(uint64 bookId, Book storage book, uint256 dust) internal {
+		uint256 carry = feeRemainders[bookId] + dust;
+		// Every caller accrues fees first, so the book clock is the current one.
+		_escrowFees(bookId, book, carry / UNIT_SCALE);
+		feeRemainders[bookId] = carry % UNIT_SCALE;
+	}
+
+	/// @dev Move raw cash from the book to fee escrow and report it at the book clock.
+	function _escrowFees(uint64 bookId, Book storage book, uint256 cashAttoEth) internal {
+		if (cashAttoEth == 0) return;
+		book.cashAttoEth -= cashAttoEth;
+		book.feeCashAttoEth += cashAttoEth;
+		emit AggregateFeesAccrued(bookId, book.securityPoolTimestamp, cashAttoEth);
+	}
+
 	using SecurityPoolPersistentMap for SecurityPoolPersistentMap.Store;
 	using SecurityPoolMaturityMap for SecurityPoolMaturityMap.Store;
 	using SecurityPoolQuestionMap for SecurityPoolQuestionMap.Store;
@@ -56,7 +182,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		return SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS);
 	}
 
-	function minimumOutcomeExchangeRate() public view override returns (uint256) {
+	/// @notice The lowest cash value of one complete set, in units of EXCHANGE_RATE_SCALE.
+	function minimumOutcomeExchangeRate() public view returns (uint256) {
 		return SecurityPoolBoundClones.word(MINIMUM_OUTCOME_EXCHANGE_RATE_BINDING_INDEX, BINDING_WORDS);
 	}
 
@@ -119,7 +246,7 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 		return _book(bookId).units;
 	}
 
-	function scaledQuestion(uint64 bookId, uint256 questionId) public view override returns (Question memory state, uint64 frozenBookId) {
+	function scaledQuestion(uint64 bookId, uint256 questionId) public view returns (Question memory state, uint64 frozenBookId) {
 		Book storage book = _book(bookId);
 		StoredQuestionState storage stored = questionStates[uint64(questionMap.get(book.questionRoot, questionId))];
 		state = _materializeFees(book, stored.question);

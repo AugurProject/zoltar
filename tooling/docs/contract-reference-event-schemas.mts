@@ -87,7 +87,7 @@ export const documentedEventSchemas: Array<{ name: string; parameters: string; s
 	{
 		name: 'VaultEscrowUpdated',
 		parameters: 'address indexed vault,uint256 disputeStakedRepByVaultAttoRep',
-		sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGameState.sol',
+		sourcePath: 'solidity/contracts/statoblast/escalation/EscalationGame.sol',
 	},
 ]
 export const delegateEventDeclarationMirrors: Array<{ name: string; sourcePath: string }> = []
