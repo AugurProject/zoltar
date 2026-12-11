@@ -1,3 +1,5 @@
+import { statoblast_securityPool_capital_SecurityPoolCapitalLens_SecurityPoolCapitalLens as lensArtifact } from '../types/contractArtifact'
+import { readOwnerCollateral } from '../testSupport/capitalLens'
 import { takeoverRequest } from '../testSupport/simulator/utils/contracts/takeover'
 import { auditFuzzSeeds, positiveFuzzInteger } from './auditFuzzBudget'
 import { beforeAll, describe, expect, test } from 'bun:test'
@@ -715,7 +717,7 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 		if (decodedAccount === undefined || decodedOwner === undefined) throw new Error('Decoding sample missing')
 		expect({ ...decodedAccount, batch: BigInt(account.batch), owner: account.owner.toLowerCase() }).toEqual({ ...account, batch: BigInt(account.batch), owner: account.owner.toLowerCase() })
 		expect({ ...decodedOwner, positionId: BigInt(owner.positionId) }).toEqual({ ...owner, positionId: BigInt(owner.positionId) })
-		expect(sample.collaterals[0]).toEqual(await client.readContract({ abi: capitalArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [holder] }))
+		expect(sample.collaterals[0]).toEqual(await readOwnerCollateral(client, ledger, holder))
 		expect(sample.totals).toEqual(await client.readContract({ abi: capitalArtifact.abi, address: ledger, functionName: 'totals' }))
 		expect(sample.repBalances[0]).toBe(await client.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [holder] }))
 	}
@@ -831,10 +833,11 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 				ownerFrom,
 			),
 		)
+		const lens = await adminClient().readContract({ abi: capitalAbi, address: ledger, functionName: 'lens' })
 		const collaterals = addresses.map(address =>
 			add(
-				ledger,
-				cached(`capital.collateral.${address}`, () => encodeFunctionData({ abi: capitalAbi, functionName: 'ownerCollateral', args: [address] })),
+				lens,
+				cached(`capital.collateral.${address}`, () => encodeFunctionData({ abi: lensArtifact.abi, functionName: 'ownerCollateral', args: [ledger, address] })),
 				tripleFrom,
 			),
 		)

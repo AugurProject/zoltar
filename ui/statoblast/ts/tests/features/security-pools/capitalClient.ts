@@ -1,3 +1,4 @@
+import { capitalPoolStateFixture, capitalOwnerStateFixture } from '../../../../../../tooling/testing/capitalLensFixture.js'
 import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings, SECURITY_POOL_BINDING_WORDS } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { createPublicClient, encodeAbiParameters, http, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { createMockReadClient, createBlockWithTimestamp, createMulticallStub, getContractFunctionName } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
@@ -153,6 +154,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				importing: snapshot.importing,
 				exported: snapshot.exported,
 				ownerAccount: snapshot.ownerAccount,
+				lens: capital,
 				ownerCollateral: [snapshot.ownerPrincipalAttoRep, snapshot.ownerCommitmentAttoEth, snapshot.withdrawableAttoRep],
 				unclaimedRepairAuctionBids: snapshot.unclaimedRepairAuctionBids,
 				totals: [snapshot.totalPledgedAttoRep, snapshot.totalCommitmentAttoEth, snapshot.healthyCommitmentAttoEth],
@@ -175,6 +177,27 @@ export function capitalClient(initial = capitalSnapshot()) {
 				getForkThresholdAttoRep: 4n * 10n ** 18n,
 				getUniverseTheoreticalSupplyAttoRep: 1_000_000n * 10n ** 18n,
 				...overrides,
+			}
+			if (request.functionName === 'poolState') return overrides['poolState'] ?? capitalPoolStateFixture({ ...values, securityPool })
+			if (request.functionName === 'ownerState') {
+				if ('ownerState' in overrides) return overrides['ownerState']
+				// Scoped ledger reads describe credited state; unscoped overrides also model checkpoint simulations.
+				const ownerKey = `${capital}:ownerAccount`
+				const scopedOwner = scopedOverrides.get(ownerKey)
+				let account = values['ownerAccount']
+				if (scopedOverrides.has(ownerKey)) account = typeof scopedOwner === 'function' ? Reflect.apply(scopedOwner, undefined, [[request.args?.[1]]]) : scopedOwner
+				const position = snapshot.positions.find(position => position.id === snapshot.ownerAccount.positionId)
+				const preview = position?.retirementPreview
+				const statuses = ['not-retiring', 'imports-open', 'demand-exceeds-healthy', 'earlier-requests', 'insufficient-spare', 'ready']
+				return capitalOwnerStateFixture({
+					...values,
+					ownerAccount: account,
+					accountOf: position === undefined ? undefined : [position.owner, position.batch, position.rep, position.commitment, position.maxHealthyPrice, position.releasedRep, position.feesAttoEth, position.remainingCommitment],
+					liquidationStarted: position?.liquidationStarted ?? 0n,
+					liquidationElapsed: position?.liquidationElapsed ?? 0n,
+					liquidationPenaltyPaid: position?.liquidationPenaltyPaid ?? 0n,
+					previewRetirement: preview === undefined ? [0n, snapshot.currentBatch, 0n, 0n, 0n, 0n, 0n] : [BigInt(statuses.indexOf(preview.status)), preview.effectiveCurrentBatch, preview.healthyCommitment, preview.spareCommitment, preview.queuedAheadCommitment, preview.commitmentReduction, preview.releasedRep],
+				})
 			}
 			if (request.functionName === 'securityPool') {
 				if (request.address === modules.book) return modules.engine

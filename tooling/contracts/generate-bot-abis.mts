@@ -33,6 +33,7 @@ const SHARED_ABI_EXPORTS: readonly AbiExport[] = [
 	{ name: 'escalationGameAbi', sources: escalationGame },
 	{ name: 'multicall3Abi', sources: [statoblast('Multicall3')] },
 	{ name: 'securityPoolRepairAuctionAbi', sources: [statoblast('securityPool/repair/SecurityPoolRepairAuction')] },
+	{ name: 'securityPoolCapitalLensAbi', sources: [statoblast('securityPool/capital/SecurityPoolCapitalLens')] },
 	{ name: 'securityPoolCapitalLedgerAbi', sources: [statoblast('securityPool/capital/SecurityPoolCapitalLedger')] },
 	{ name: 'securityPoolAbi', sources: [statoblast('securityPool/SecurityPool')] },
 	{ name: 'securityPoolCommitmentIndexAbi', sources: [statoblast('securityPool/commitments/SecurityPoolCommitmentIndex')] },

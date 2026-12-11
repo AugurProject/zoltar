@@ -33,7 +33,6 @@ interface IQuestionLedger {
 	function initializeSettlement() external;
 	function refreshSecurityPoolFees() external;
 
-	// -------- View Functions --------
 	function questionId() external view returns (uint256);
 	function universeId() external view returns (uint248);
 	function zoltar() external view returns (Zoltar);

@@ -50,7 +50,7 @@ contract EscalationGameFactory {
 			EscalationGame(SecurityPoolBoundClones.create2(address(escalationGameImplementation), _bindings(questionLedger), bytes32(0)));
 	}
 
-	/// @dev The clone binds its question ledger and REP token, in `EscalationGameState`'s binding order.
+	/// @dev The clone binds its question ledger and REP token, in `EscalationGame`'s binding order.
 	function _bindings(IQuestionLedger questionLedger) private view returns (bytes memory) {
 		return abi.encode(questionLedger, questionLedger.repToken());
 	}

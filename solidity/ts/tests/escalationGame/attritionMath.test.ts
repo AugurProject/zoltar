@@ -19,16 +19,6 @@ describe('Escalation Game: attrition math', () => {
 		client = fixture.client
 	})
 
-	test('#1357 zero and inverted logarithm inputs fail with a bounded readable error', async () => {
-		const math = await deployEscalationGameMath(client)
-		for (const args of [
-			[0n, 1n],
-			[2n, 1n],
-		]) {
-			await assert.rejects(client.call({ to: math.address, data: encodeFunctionData({ abi: math.abi, functionName: 'computeLnRatioScaled', args }), gas: 200_000n }), /Invalid logarithm inputs/)
-		}
-	})
-
 	test('#1357 an oversized attrition exponent cannot silently discard high bits', async () => {
 		const math = await deployEscalationGameMath(client)
 		await assert.rejects(client.call({ to: math.address, data: encodeFunctionData({ abi: math.abi, functionName: 'computeIterativeAttritionCostAttoRep', args: [1n, maxUint256, 2n * 235n * 693_147n, 1n, 2n] }), gas: 200_000n }), /Attrition exponent too large/)

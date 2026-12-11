@@ -651,6 +651,9 @@ describe('Contract Test Suite', () => {
 		assert.ok(childTotalSupply <= childTheoreticalSupply, 'child REP total supply must not exceed the child theoretical maximum')
 		strictEqualTypeSafe(await getTotalTheoreticalSupply(client, childRepToken), childTheoreticalSupply, 'the REP token and universe should expose the same theoretical supply')
 
+		// Burning child REP must not reopen already-spent parent migration credit.
+		const burned = firstMint / 2n
+		await writeContractAndWait(client, () => client.writeContract({ abi: Zoltar_Zoltar.abi, address: zoltar, functionName: 'burnRep', args: [childUniverseId, burned] }))
 		await splitMigrationRep(client, GENESIS_UNIVERSE, firstMigrationCredit - firstMint, [childOutcome])
 		const finalChildTotalSupply = await client.readContract({
 			abi: ReputationToken_ReputationToken.abi,
@@ -658,9 +661,10 @@ describe('Contract Test Suite', () => {
 			address: childRepToken,
 			args: [],
 		})
-		strictEqualTypeSafe(finalChildTotalSupply, firstMigrationCredit + secondMigrationCredit, 'later migration should increase supply by exactly the newly minted balance')
-		assert.ok(finalChildTotalSupply <= childTheoreticalSupply, 'later migration must preserve the child theoretical maximum')
-		strictEqualTypeSafe(await getUniverseTheoreticalSupplyAttoRep(client, childUniverseId), childTheoreticalSupply, 'minting migration REP must not change the child theoretical maximum')
+		strictEqualTypeSafe(finalChildTotalSupply, firstMigrationCredit + secondMigrationCredit - burned, 'later migration should increase supply by exactly the newly minted balance')
+		assert.ok(finalChildTotalSupply <= childTheoreticalSupply - burned, 'later migration must preserve the child theoretical maximum')
+		strictEqualTypeSafe(await getUniverseTheoreticalSupplyAttoRep(client, childUniverseId), childTheoreticalSupply - burned, 'minting migration REP must not change the child theoretical maximum')
+		await assert.rejects(splitMigrationRep(client, GENESIS_UNIVERSE, 1n, [childOutcome]), /Cannot migrate more than internal balance/)
 	})
 
 	test('ensureChild creates a child universe without requiring migration balance', async () => {
@@ -1028,6 +1032,41 @@ describe('Contract Test Suite', () => {
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, 0n), frozen)
 		await ensureChild(client, 0n, 1n)
 		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, getChildUniverseId(0n, 1n)), cap)
+	})
+
+	test('genesis cumulative burns span the fork without changing child initialization supply', async () => {
+		const genesisRep = addressString(GENESIS_REPUTATION_TOKEN)
+		await approveToken(client, genesisRep, getZoltarAddress())
+		const burn = async (amount: bigint) => await writeContractAndWait(client, () => client.writeContract({ abi: Zoltar_Zoltar.abi, address: getZoltarAddress(), functionName: 'burnRep', args: [0n, amount] }))
+		await overrideGenesisTheoreticalSupply(mockWindow, client, genesisRep, 10_000n)
+		await burn(100n)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, 0n), 9_900n)
+		await overrideGenesisTheoreticalSupply(mockWindow, client, genesisRep, 12_000n)
+		const supplyBeforeFork = 11_900n
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, 0n), supplyBeforeFork)
+		const threshold = await getZoltarForkThreshold(client, 0n)
+		const haircut = threshold / (await getZoltarForkBurnDivisor(client))
+		const question = makeQuestion('cumulative burns across genesis fork')
+		const outcomes = sortStringArrayByKeccak(['Yes', 'No'])
+		await createQuestion(client, question, outcomes)
+		await forkUniverse(client, 0n, getQuestionId(question, outcomes))
+		const remainingParentSupply = supplyBeforeFork - threshold
+		const childInitialSupply = supplyBeforeFork - haircut
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, 0n), remainingParentSupply)
+		await ensureChild(client, 0n, 0n)
+		const earlyChild = getChildUniverseId(0n, 0n)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, earlyChild), childInitialSupply)
+		await overrideGenesisTheoreticalSupply(mockWindow, client, genesisRep, 1n)
+		await burn(30n)
+		await addRepToMigrationBalance(client, 0n, 50n)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, 0n), remainingParentSupply - 80n)
+		assert.strictEqual(await getMigrationRepBalanceAttoRep(client, 0n, client.account.address), threshold - haircut + 50n)
+		await ensureChild(client, 0n, 1n)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, earlyChild), childInitialSupply)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, getChildUniverseId(0n, 1n)), childInitialSupply)
+		await splitMigrationRep(client, 0n, 50n, [0n, 1n])
+		assert.strictEqual(await getTotalTheoreticalSupply(client, getRepTokenAddress(earlyChild)), childInitialSupply)
+		assert.strictEqual(await getUniverseTheoreticalSupplyAttoRep(client, 0n), remainingParentSupply - 80n)
 	})
 
 	test('genesis fork thresholds decrease after REP is burned into migration balances', async () => {

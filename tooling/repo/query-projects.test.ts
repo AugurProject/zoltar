@@ -55,6 +55,7 @@ test('contract cache ignores unrelated UI and explorer inputs but tracks contrac
 			'package.json',
 			'solidity/contracts/Test.sol',
 			'solidity/ts/compile.ts',
+			'solidity/ts/compilerSources.ts',
 			'solidity/ts/contractProjects.ts',
 			'solidity/ts/nativeSolc.ts',
 			'shared/core/ts/test-input.ts',

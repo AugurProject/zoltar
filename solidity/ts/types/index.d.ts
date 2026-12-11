@@ -91,9 +91,9 @@ declare module 'solc' {
 		readonly contracts: CompilerOutputContracts
 	}
 	type ReadCallback = (path: string) => { contents?: string; error?: string }
-	function compile(input: string, readCallback?: ReadCallback): string
+	function compile(input: string, callbacks?: { import: ReadCallback }): string
 	function version(): string
-	function loadRemoteVersion(version: string, callback: (error: Error | undefined, compiler: { compile(input: string, readCallback?: ReadCallback): string; version(): string } | undefined) => void): void
+	function loadRemoteVersion(version: string, callback: (error: Error | undefined, compiler: { compile(input: string, callbacks?: { import: ReadCallback }): string; version(): string } | undefined) => void): void
 	const solc: {
 		readonly compile: typeof compile
 		readonly version: typeof version

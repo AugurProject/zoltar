@@ -1,3 +1,4 @@
+import { readRepairAuctionPositions } from '../../testSupport/capitalLens'
 import { type Address, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
@@ -18,7 +19,7 @@ import { unit, type useSecurityPoolFixture } from './securityPoolFixture'
 
 /** The ledger's view of one repair auction bid, read through its batched view. */
 export async function repairAuctionPositionOf(client: WriteClient, capital: Address, bidId: bigint) {
-	const [position] = await client.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionPositions', args: [[bidId]] })
+	const [position] = await readRepairAuctionPositions(client, capital, [bidId])
 	if (position === undefined) throw new Error('Repair auction position missing')
 	return position
 }

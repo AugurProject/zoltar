@@ -61,8 +61,6 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 		startFromFork: ['external(uint256,uint256,BinaryOutcomes.BinaryOutcome,bool,address)'],
 		resumeFromFork: ['external()'],
 		recordDepositFromQuestionLedger: ['external(address,BinaryOutcomes.BinaryOutcome,uint256,uint256)'],
-	},
-	'solidity/contracts/statoblast/escalation/EscalationGameSettlement.sol': {
 		claimCarriedDeposit: ['external(address,BinaryOutcomes.BinaryOutcome,uint256)'],
 		claimLocalDeposit: ['public(uint256,BinaryOutcomes.BinaryOutcome)'],
 		settleOrdinaryGame: ['external()'],
@@ -92,16 +90,11 @@ export const entrypointSignaturesBySource: Record<string, Record<string, string[
 }
 export const interfaceEntrypointExclusionsBySource: Record<string, string[]> = {}
 export const stateChangingAbiFingerprintBySource: Record<string, string> = {
+	'solidity/contracts/statoblast/escalation/EscalationGame.sol': '46c13fc849f48543f7bf1519a3e9f1b2c2f8633a51c9a5fc4cb2a5d8390e316a',
 	'solidity/contracts/ERC20.sol': '6c4161bf27a2ed1bc2de94b58253a8ec4201e28d125571cb2124238753387a22',
 	'solidity/contracts/ReputationToken.sol': '30c2987453109942297ab8ee8256c53fc68cd5c22f9fd16e168cd6bbb12b8608',
 	'solidity/contracts/Zoltar.sol': '349a6af7b82a901ff429d22cfeaadc6bbca0d00aa07ec109ee6e366ae4a75030',
 	'solidity/contracts/ZoltarQuestionData.sol': '904b4369195f070fa3b04bbcbc1acba529810ffa2da4667569cd9168ac568d65',
-	'solidity/contracts/statoblast/escalation/EscalationGame.sol': 'da87dab053c87eb02ef35727977ef3acb4faed15cb7634e885aef633315acf1d',
-	'solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-	'solidity/contracts/statoblast/escalation/EscalationGameCarry.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-	'solidity/contracts/statoblast/escalation/EscalationGameSettlement.sol': '06f69d90c31daadf9b7fe4ff8abf255684709de51bed5b00505d492c71bbe6b0',
-	'solidity/contracts/statoblast/escalation/EscalationGameState.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-	'solidity/contracts/statoblast/escalation/EscalationGameStorage.sol': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
 	'solidity/contracts/statoblast/oracle/SharedPoolPriceFeed.sol': '4a076efc1331e03e5c13dfc76ace7267b4100fde8b0d8744dd22eaa1b9836cd1',
 	'solidity/contracts/statoblast/questions/QuestionLedger.sol': '4945179f98a20d17f46f1998e1589c7181d499f7b6009ed70d508823e6b9f7a1',
 	'solidity/contracts/statoblast/questions/QuestionForker.sol': '7ef01ad5801d2ee41f791d79f2288aab677d7d20f2d4a19c3519d5d7027d36d0',

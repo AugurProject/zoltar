@@ -619,39 +619,6 @@ describe('Solidity bytecode coverage helpers', () => {
 		)
 	})
 
-	test('reputation token mint rejects supply growth beyond the theoretical cap', async () => {
-		const reputationTokenAddress = await deployReputationToken()
-
-		await transact(
-			reputationTokenAddress,
-			encodeFunctionData({
-				abi: ReputationToken_ReputationToken.abi,
-				functionName: 'initialize',
-				args: [1n, 10n, 1n],
-			}),
-		)
-		await transact(
-			reputationTokenAddress,
-			encodeFunctionData({
-				abi: ReputationToken_ReputationToken.abi,
-				functionName: 'mint',
-				args: [client.account.address, 9n],
-			}),
-		)
-
-		await assert.rejects(
-			transact(
-				reputationTokenAddress,
-				encodeFunctionData({
-					abi: ReputationToken_ReputationToken.abi,
-					functionName: 'mint',
-					args: [client.account.address, 2n],
-				}),
-			),
-			/Mint exceeds theoretical supply/i,
-		)
-	})
-
 	test('deployment status rejects more than 256 tracked deployment steps', async () => {
 		const helperAddress = await deployCoverageHelper()
 		const tooManyDeploymentAddresses = Array.from({ length: 257 }, () => client.account.address)

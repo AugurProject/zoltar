@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../testSupport/capitalLens'
 import { DEFAULT_PROTOCOL_CONFIG } from '@zoltar/core-shared/deployment/protocolConfig'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { beforeEach, describe, test } from 'bun:test'
@@ -55,7 +56,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 		const ledger = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporters' })
 		return client.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [questionLedgerAddresses.escalationGame] })
 	}
-	const capitalBalance = (owner = client.account.address) => client.readContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'ownerCollateral', args: [owner] })
+	const capitalBalance = (owner = client.account.address) => readOwnerCollateral(client, fixture.capitalLedger, owner)
 
 	test('a fork threshold that falls while the game is open does not scale the winning payout', async () => {
 		const depositAmount = 100n * 10n ** 18n
