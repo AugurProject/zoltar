@@ -1,0 +1,36 @@
+import Trading38DelegateBodyFramed
+import Trading38PublicContext
+open SolidCore.Solidity SolidCore.Solidity.Source Inv32Division
+namespace Trading38.Allowance
+open Inv39
+theorem publicTransferFromFramedAt (c : Context) (ctx : PublicContext c) (s : State) (A : Nat → Prop) (b : Balances) (src dst val old : Nat)
+    (sv : src<2^160) (dv : dst<2^160) (cv : c.sender<2^160) (sn : src≠0) (dn : dst≠0) (cn : old<R-1 → c.sender≠0) (S : A src) (D : A dst)
+    (atSlot : s.loadSlot (slot src c.sender)=old) (oldFit : old<R) (allowed : old<R-1 → val≤old) (separate : old<R-1 → Separate A src c.sender)
+    (sep : Separation A) (book : Books A s b) (enough : val≤balance src b) (fit : total b<R) :
+    ∃ post, TypeCheck.CheckedContract.callTargetWithContext? 50000 pairModel (.name "transferFrom") c s [.word src,.word dst,.word val] =
+      some (.returned post [.word 1]) ∧ Books A post (move src dst val b) ∧ post.storage=(afterTo (afterFrom (afterSpend s src c.sender old val) src val) dst val).storage ∧ post.transient=s.transient := by
+  obtain ⟨f,found,ps,rs,bd⟩ := delegateLink
+  let r := CheckedWordCall.initial c s
+  have frame : f.initialFrame? [.word src,.word dst,.word val] = some [("from",.word src),("to",.word dst),("value",.word val),("_ret0",.word 0)] := by
+    unfold FunctionDef.initialFrame? FunctionDef.returnDefaultBindings
+    rw [ps,rs]; simp [BindingDecl.bindArgs?,BindingDecl.bindArg?,Ty.coerceValue?,BindingDecl.defaultBinding,Ty.defaultValue]
+  have ok : f.acceptsValue c.value=true := ctx.accepts f
+  have beginCall : f.evalBodyEntry 50000 pairModel.core.table c s [.word src,.word dst,.word val] =
+      some (Stmt.eval 50000 pairModel.core.table c (delegateStart r src dst val) f.body) := by
+    unfold FunctionDef.evalBodyEntry
+    rw [ite_eq_left ok,frame]; rfl
+  obtain ⟨out,ev,books,stored,tran⟩ := delegateBodyFramed 49981 c r A b src dst val old S D sv dv cv sn dn cn atSlot oldFit allowed separate (Books.ofStorageEq (s:=s) rfl book) sep enough fit ctx.fields ctx.events ctx.layout
+  let post := {out.state with constructorOutput? := none, rawReturnData? := none}
+  have exactStore : post.storage=(afterTo (afterFrom (afterSpend s src c.sender old val) src val) dst val).storage := by
+    by_cases finite : old<R-1 <;>
+      simpa only [afterTo,afterFrom,afterSpend,finite,sn,dn,ite_true,ite_false,State.loadSlot,State.storeSlot,r,CheckedWordCall.initial,post] using stored
+  refine ⟨post,?_,Books.ofStorageEq (s:=out.state) rfl books,exactStore,tran⟩
+  unfold TypeCheck.CheckedContract.callTargetWithContext?
+  rw [Transfer.resolve _ _ _ _ _ found frame]
+  change f.call? 50000 pairModel.core.table c s [.word src,.word dst,.word val] = _
+  unfold FunctionDef.call? FunctionDef.call
+  rw [beginCall,bd,ev]
+  change some (f.callBodyResult s (.returned out [.word 1]))=_
+  simp [FunctionDef.callBodyResult,FunctionDef.coerceReturnValues,coerceReturnBindings,coerceReturnBindings.coerce,
+    rs,Runtime.derefMemoryValueDeep,Runtime.derefMemoryValueWithFuel,Ty.coerceValue?,Bind.bind,Except.bind,Value.untagFixedBytes,wordEq,post]
+end Trading38.Allowance

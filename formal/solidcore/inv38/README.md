@@ -110,6 +110,21 @@ increase catalogue coverage.
   rejection of a subsequent positive delegated lock debit. Zero-value lock
   spending remains admitted. `Auth.AuthorizationCalls` independently covers
   approval/permit-only histories without an initialized-LP history premise.
+- `ContextHistory.preserves` generalizes the four-method history to changing
+  block and transaction contexts at one fixed contract address. Each call uses
+  the current layouts and event declarations and carries no call value. The
+  same initial readback, ordinary-call and well-formedness premises derive all
+  intermediate invariants. `TokenHistory.contextual` embeds the earlier history
+  without dropping any premise. Physical lock and subsequent positive-debit
+  rejection also hold in compatible arbitrary contexts.
+- `Initializer.sourcePrefix` checks the exact current public initializer prefix
+  through its supply guard, retaining the entire later suffix. The complete
+  current internal `totalSupply` getter and guard execution reject every
+  positive representable supply with `Already initialized`, before lifecycle
+  or share-transfer calls. `ContextHistory.rejectsInitializerGuard` supplies
+  that positive bounded supply from the actual history. Equality of the
+  guard-entry supply remains explicit; this is not a full initializer-call
+  correspondence.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -157,7 +172,10 @@ nonce overflow, invalid signature parts and nonpayable rollback. All earlier
 43 fixtures remain unchanged. Six additional mixed-call fixtures exercise permit
 followed by finite/maximal delegated spending, direct transfer, approval
 clearing, self-transfer and positive lock-debit rejection across the precompile
-boundary. All 53 earlier fixtures remain unchanged. There are 59 fixtures in total.
+boundary. All 53 earlier fixtures remain unchanged. Three further fixtures vary timestamps from 100 through 102 across successful
+spending/clearing, expired second-permit rollback and positive lock-debit
+rejection after maximum approval. All 59 earlier fixtures remain unchanged.
+There are 62 fixtures in total.
 
 ## Domain and remaining boundary
 
@@ -172,7 +190,9 @@ injectivity.
 `TokenHistory` and `Auth.AuthorizationCalls` use `Transfer.callContext`, with
 the current model's default block environment. The single-permit lemmas accept
 an arbitrary compatible source context; the signed fixtures separately use
-chain ID 1 and timestamp 100.
+chain ID 1 and timestamp 100. `ContextHistory` permits a different block or
+transaction context at each step, with current contract tables, zero call value
+and a fixed contract address.
 
 The final logical balances must be shared by the ordinary call history and the
 concrete-write history. Their correspondence is not yet derived from complete
