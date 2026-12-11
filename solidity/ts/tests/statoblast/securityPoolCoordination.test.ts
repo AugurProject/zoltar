@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
 	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
@@ -37,17 +38,16 @@ describe('Security pool purchase and checkpoint ownership', () => {
 		await writeContractAndWait(fixture.owner(), () => fixture.owner().writeContract({ abi: capitalArtifact.abi, address: fixture.capitalLedger, functionName: 'checkpoint' }))
 	})
 
-	test('completed and reverted purchases leave no reusable mint or funding authorization', async () => {
+	test('completed and reverted purchases do not authorize ledger-directed accounting or minting', async () => {
 		await fixture.prepare()
 		await expect(fixture.mint(unit, fixture.base.questionId, { minimumShares: 2n * unit })).rejects.toThrow('Minimum shares not met')
 		await fixture.mint(unit)
-		const target = await services()
 		const pool = fixture.poolFor(fixture.base.questionId).questionLedger
 		await fixture.base.mockWindow.impersonateAccount(pool)
 		await fixture.base.mockWindow.setBalance(pool, unit)
 		const caller = createWriteClient(fixture.base.mockWindow, BigInt(pool))
-		await expect(caller.writeContract({ ...target, functionName: 'completePurchaseFunding' })).rejects.toThrow('No prepared purchase')
-		await expect(caller.writeContract({ ...target, functionName: 'mintQuestionSettlement', args: [unit] })).rejects.toThrow('No authorized security pool purchase')
+		await expect(caller.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'applyCompleteSetMint', args: [unit, unit, unit, unit, 0n] })).rejects.toThrow('Use security pool mint')
+		await expect(caller.writeContract({ abi: poolArtifact.abi, address: pool, functionName: 'mintCompleteSetShares', args: [pool, unit] })).rejects.toThrow('Use security pool mint')
 		await fixture.mint(2n * unit, fixture.secondQuestionId)
 		await fixture.mint(unit)
 	})

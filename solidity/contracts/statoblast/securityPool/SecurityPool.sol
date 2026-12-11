@@ -315,15 +315,16 @@ contract SecurityPool is ISecurityPool {
 		return IQuestionLedger(payable(caller));
 	}
 	function createCompleteSet(uint248 universeId, uint256 questionId, uint256 mintAttoEth, address recipient, uint256 minimumShares, uint256 maximumFee) external nonReentrant returns (uint256) {
-		(uint256 minted, uint256 fee) = settlement.purchase(msg.sender, universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee);
+		(uint256 minted, uint256 fee) = settlement.mintCompleteSets(msg.sender, universeId, questionId, mintAttoEth, recipient, minimumShares, maximumFee);
 		emit CompleteSetsFunded(universeId, questionId, recipient, mintAttoEth, minted, fee);
 		return minted;
 	}
-	function prepareSettlementPurchase(uint248 universeId, uint256 questionId) external onlySettlement returns (IQuestionLedger pool) {
+	function prepareCompleteSetMint(uint248 universeId, uint256 questionId) external onlySettlement returns (IQuestionLedger pool) {
 		forkController.ensureReady(universeId);
 		bool origin = universeId == originUniverseId();
 		if (!origin) _requireAdmitted(questionId);
 		pool = origin ? addQuestion(questionId) : getQuestionLedger(questionId, universeId);
+		pool.requireCompleteSetMintOpen();
 	}
 
 	function registerReporterGame(address game) external {

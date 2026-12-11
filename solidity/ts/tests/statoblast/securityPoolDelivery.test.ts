@@ -29,7 +29,7 @@ describe('Statoblast: bound complete-set delivery', () => {
 		}
 		await base.mockWindow.addStateOverrides({ [pool.shareToken]: { stateDiff } })
 		await base.mockWindow.setBalance(helper, (await owner().getBalance({ address: helper })) + 7n)
-		await expect(other().writeContract({ abi: servicesArtifact.abi, address: helper, functionName: 'purchase', args: [other().account.address, base.genesisUniverse, base.questionId, unit, other().account.address, 0n, unit] })).rejects.toThrow('Only security pool')
+		await expect(other().writeContract({ abi: servicesArtifact.abi, address: helper, functionName: 'mintCompleteSets', args: [other().account.address, base.genesisUniverse, base.questionId, unit, other().account.address, 0n, unit] })).rejects.toThrow('Only security pool')
 		const custodyBefore = await collateralBalance(owner(), fixture.securityPool, helper)
 		const supply = await getShareTokenSupplyAttoShares(owner(), pool.questionLedger)
 		const buyerBalances = await balanceOfShares(owner(), pool.shareToken, base.genesisUniverse, buyer)

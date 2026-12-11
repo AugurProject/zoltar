@@ -252,21 +252,34 @@ contract QuestionLedger {
 		return securityPool().settlement().quoteMint(address(this), amountAttoEth);
 	}
 
-	/// @notice Settlement module only: mints complete sets for `cash` raw collateral units while no escalation game exists.
-	/// @dev Without a game, `isEscalationResolved` reduces to `hasInheritedForkOutcome`.
-	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares) external isOperational returns (uint256 completeSetsToMintAttoShares) {
-		SecurityPoolSettlement services = securityPool().settlement();
-		require(msg.sender == address(services), 'Use security pool purchase');
+	// Complete Sets
+	/// @notice Reverts unless this ledger can accept a new complete-set mint.
+	function requireCompleteSetMintOpen() external view isOperational {
+		_requireCompleteSetMintOpen();
+	}
+
+	function _requireCompleteSetMintOpen() private view {
 		require(address(escalationGame) == address(0), 'Escalation mint closed');
-		if (cash == 0 || hasInheritedForkOutcome) revert('Settlement unavailable');
+		require(!hasInheritedForkOutcome, 'Settlement unavailable');
 		require(block.timestamp < questionData.getQuestionEndDate(questionId()), 'Question ended');
-		(completeSetsToMintAttoShares, shareTokenSupplyAttoShares, settlementCollateralAttoEth) = services.mintQuestionSettlement(cash);
-		emit CompleteSetCreated(msg.sender, cash, completeSetsToMintAttoShares, shareTokenSupplyAttoShares, settlementCollateralAttoEth);
-		require(completeSetsToMintAttoShares > 0 && completeSetsToMintAttoShares >= minimumShares, 'Minimum shares not met');
+	}
+
+	/// @notice Settlement applies a funded complete-set mint's final accounting before funding fees and minting.
+	function applyCompleteSetMint(uint256 cash, uint256 minted, uint256 supply, uint256 collateral, uint48 timestamp) external isOperational {
+		require(msg.sender == address(securityPool().settlement()), 'Use security pool mint');
+		_requireCompleteSetMintOpen();
+		require(cash != 0, 'Settlement unavailable');
+		shareTokenSupplyAttoShares = supply;
+		settlementCollateralAttoEth = collateral;
+		lastSettlementSecurityPoolTime = timestamp;
+		emit CompleteSetCreated(msg.sender, cash, minted, supply, collateral);
 		_emitAccountingCheckpoint(AccountingReason.CollateralReconciliation);
-		_synchronizeSettlement(true);
-		services.completePurchaseFunding();
-		shareToken().mintCompleteSets(universeId(), recipient, completeSetsToMintAttoShares);
+	}
+
+	/// @notice Settlement only: issue complete-set shares after all complete-set mint accounting is complete.
+	function mintCompleteSetShares(address recipient, uint256 minted) external {
+		require(msg.sender == address(securityPool().settlement()), 'Use security pool mint');
+		shareToken().mintCompleteSets(universeId(), recipient, minted);
 	}
 
 	/// @notice Burns `amountAttoShares` complete sets from the caller and sends the matching settlement collateral in the configured token.
