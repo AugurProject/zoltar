@@ -310,6 +310,7 @@ contract SecurityPool is ISecurityPool {
 		bool origin = universeId == originUniverseId();
 		if (!origin) _requireAdmitted(questionId);
 		pool = origin ? addQuestion(questionId) : getQuestionLedger(questionId, universeId);
+		pool.requirePurchaseOpen();
 	}
 
 	function registerReporterGame(address game) external {

@@ -255,12 +255,22 @@ contract QuestionLedger {
 	}
 
 	// Complete Sets
+	/// @notice Reverts unless this ledger can accept a new complete-set purchase.
+	function requirePurchaseOpen() external view isOperational {
+		_requirePurchaseOpen();
+	}
+
+	function _requirePurchaseOpen() private view {
+		require(address(escalationGame) == address(0), 'Escalation mint closed');
+		require(!hasInheritedForkOutcome, 'Settlement unavailable');
+		require(block.timestamp < questionData.getQuestionEndDate(questionId()), 'Question ended');
+	}
+
 	/// @notice Settlement applies a funded purchase's final accounting before funding fees and minting.
 	function applyPurchase(uint256 cash, uint256 minted, uint256 supply, uint256 collateral, uint48 timestamp) external isOperational {
 		require(msg.sender == address(securityPool().settlement()), 'Use security pool purchase');
-		require(address(escalationGame) == address(0), 'Escalation mint closed');
-		if (cash == 0 || hasInheritedForkOutcome) revert('Settlement unavailable');
-		require(block.timestamp < questionData.getQuestionEndDate(questionId()), 'Question ended');
+		_requirePurchaseOpen();
+		require(cash != 0, 'Settlement unavailable');
 		shareTokenSupplyAttoShares = supply;
 		settlementCollateralAttoEth = collateral;
 		lastSettlementSecurityPoolTime = timestamp;

@@ -165,6 +165,15 @@ describe('Statoblast: reporting and unresolved capital compensation', () => {
 		expect(await owner.readContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'observedCompleteAccounting' })).toBe(false)
 		await fixture.mint(unit)
 	})
+	test('ended-question rejection stays within an early-validation gas budget', async () => {
+		await fixture.prepare()
+		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
+		await fixture.refreshPrice()
+		const buyer = fixture.other()
+		const collateral = await buyer.readContract({ ...securityPool(), functionName: 'collateralToken' })
+		await approveToken(buyer, collateral, (await service()).address)
+		await expect(buyer.writeContract({ ...securityPool(), functionName: 'createCompleteSet', args: [fixture.base.genesisUniverse, fixture.base.questionId, unit, buyer.account.address, 0n, unit], gas: 500_000n })).rejects.toThrow('Question ended')
+	})
 	test('#1536 mints directly to the recipient without temporary Services custody', async () => {
 		await fixture.prepare()
 		const hash = await fixture.mint(10n * unit)
