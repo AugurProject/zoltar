@@ -13,6 +13,8 @@ import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones
 /// duration, so rates and integrals keep exact numerators over that denominator until income is released. Both
 /// schedules release through the same time. Later funding never accelerates an existing stream.
 contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
+	uint256 private constant BINDING_WORDS = 3;
+	uint8 private constant FEE_PERIODS_BINDING_INDEX = 1;
 	uint8 public constant PURCHASE_FEES = 0;
 	uint8 public constant RESOLUTION_FEES = 1;
 	uint256 private constant MAX_TIMESTAMP = type(uint48).max;
@@ -36,7 +38,7 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	/// @dev A fee streams clone binds, as ABI words in this order: its capital ledger, the purchase-fee
 	/// period and the resolution-fee period, which are the security pool's and are validated there.
 	function _bindingWords() internal pure override returns (uint256) {
-		return 3;
+		return BINDING_WORDS;
 	}
 
 	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction
@@ -49,7 +51,7 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @notice The period over which every stream of schedule `kind` vests.
 	function rewardDuration(uint8 kind) public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(1 + kind, 3));
+		return uint48(SecurityPoolBoundClones.word(FEE_PERIODS_BINDING_INDEX + kind, BINDING_WORDS));
 	}
 	function outstandingEth(uint8 kind) external view returns (uint256) {
 		return schedules[kind].outstandingEth;

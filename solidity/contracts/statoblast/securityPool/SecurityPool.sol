@@ -67,6 +67,18 @@ contract SecurityPool is ISecurityPool {
 	/// @dev Each security pool is a clone of one implementation that binds the ABI encoding of its
 	/// `OriginConfig`, admission policy and `EconomicsConfig`, in that order.
 	uint256 private constant BINDING_WORDS = 12;
+	uint256 private constant COLLATERAL_TOKEN_BINDING_INDEX = 0;
+	uint256 private constant MINIMUM_REPORT_COLLATERAL_BINDING_INDEX = 1;
+	uint256 private constant ORIGIN_UNIVERSE_ID_BINDING_INDEX = 2;
+	uint256 private constant STATOBLAST_SECURITY_MULTIPLIER_BPS_BINDING_INDEX = 3;
+	uint256 private constant INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS_BINDING_INDEX = 4;
+	uint256 private constant QUESTION_ADMISSION_POLICY_BINDING_INDEX = 5;
+	uint256 private constant ANNUAL_FEE_BPS_BINDING_INDEX = 6;
+	uint256 private constant MINIMUM_PURCHASE_FEE_ATTO_ETH_BINDING_INDEX = 7;
+	uint256 private constant MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX = 8;
+	uint256 private constant MINIMUM_OUTCOME_RATE_BINDING_INDEX = 9;
+	uint256 private constant PURCHASE_FEE_PERIOD_BINDING_INDEX = 10;
+	uint256 private constant RESOLUTION_FEE_PERIOD_BINDING_INDEX = 11;
 	/// @dev The factory that created the implementation; it is the only caller that may initialize a clone.
 	ISecurityPoolFactory public immutable factory;
 	Zoltar public immutable zoltar;
@@ -124,40 +136,41 @@ contract SecurityPool is ISecurityPool {
 	}
 
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS));
+		return IERC20(SecurityPoolBoundClones.boundAddress(COLLATERAL_TOKEN_BINDING_INDEX, BINDING_WORDS));
 	}
 	function minimumReportCollateral() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(1, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(MINIMUM_REPORT_COLLATERAL_BINDING_INDEX, BINDING_WORDS);
 	}
 	function originUniverseId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(2, BINDING_WORDS));
+		return uint248(SecurityPoolBoundClones.word(ORIGIN_UNIVERSE_ID_BINDING_INDEX, BINDING_WORDS));
 	}
 	function statoblastSecurityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(3, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(STATOBLAST_SECURITY_MULTIPLIER_BPS_BINDING_INDEX, BINDING_WORDS);
 	}
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(4, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS_BINDING_INDEX, BINDING_WORDS);
 	}
 	function questionAdmissionPolicy() public view returns (ISecurityPoolQuestionAdmissionPolicy) {
-		return ISecurityPoolQuestionAdmissionPolicy(SecurityPoolBoundClones.boundAddress(5, BINDING_WORDS));
+		return
+			ISecurityPoolQuestionAdmissionPolicy(SecurityPoolBoundClones.boundAddress(QUESTION_ADMISSION_POLICY_BINDING_INDEX, BINDING_WORDS));
 	}
 	function annualFeeBps() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(6, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(ANNUAL_FEE_BPS_BINDING_INDEX, BINDING_WORDS);
 	}
 	function minimumPurchaseFeeAttoEth() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(7, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(MINIMUM_PURCHASE_FEE_ATTO_ETH_BINDING_INDEX, BINDING_WORDS);
 	}
 	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(8, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX, BINDING_WORDS);
 	}
 	function minimumOutcomeRate() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(9, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(MINIMUM_OUTCOME_RATE_BINDING_INDEX, BINDING_WORDS);
 	}
 	function purchaseFeePeriod() public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(10, BINDING_WORDS));
+		return uint48(SecurityPoolBoundClones.word(PURCHASE_FEE_PERIOD_BINDING_INDEX, BINDING_WORDS));
 	}
 	function resolutionFeePeriod() public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(11, BINDING_WORDS));
+		return uint48(SecurityPoolBoundClones.word(RESOLUTION_FEE_PERIOD_BINDING_INDEX, BINDING_WORDS));
 	}
 
 	/// @notice Validates the bound configuration, creates every module and activates the origin universe.
