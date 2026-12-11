@@ -1834,7 +1834,7 @@ window.statoblastDocsSearch = [
     "fragment": "before-you-start",
     "heading": "Before you start",
     "path": "tutorials/trading-first-market.html",
-    "text": "Trading is an exchange for Statoblast outcome shares: a trading pool swaps the Yes and No shares of exactly one question ledger, and a question ledger without one has no market yet. In the UI, creating the trading pool is called creating a market . To practise without a wallet, run bun run app:serve:trading and open http://localhost:4163/?simulate=1&genesis=yes&simScenario=deployed#/create-market . That simulator scenario has one question ledger, at 0xC5Cda8F0B7F232548718De1Cd8FC999ef5B2B5AC , and no trading pool; the screenshots below come from it. For a live network, follow Configure the Trading UI , and if the UI opens the deployment screen, complete Deploy the Trading contracts first. Fund the wallet with the deposit plus gas."
+    "text": "Trading is an exchange for Statoblast outcome shares: a trading pool swaps the Yes and No shares of exactly one question ledger, and a question ledger without one has no market yet. In the UI, creating the trading pool is called creating a market . To practise without a wallet, run bun run app:serve:trading and open http://localhost:4163/?simulate=1&genesis=yes&simScenario=deployed#/create-market . That simulator scenario has one question ledger, at 0xBBD783b773C70dF676ADfC53D8247863f16947d7 , and no trading pool; the screenshots below come from it. For a live network, follow Configure the Trading UI , and if the UI opens the deployment screen, complete Deploy the Trading contracts first. Fund the wallet with the deposit plus gas."
   },
   {
     "fragment": "find-pool",
@@ -1864,7 +1864,7 @@ window.statoblastDocsSearch = [
     "fragment": "before-you-start",
     "heading": "Before you start",
     "path": "tutorials/trading-first-trade.html",
-    "text": "Run bun run app:serve:trading and open http://localhost:4163/?simulate=1&genesis=yes#/market/0xC5Cda8F0B7F232548718De1Cd8FC999ef5B2B5AC . No wallet extension or live funds are needed. For a live network, see Configure the Trading UI ."
+    "text": "Run bun run app:serve:trading and open http://localhost:4163/?simulate=1&genesis=yes#/market/0xBBD783b773C70dF676ADfC53D8247863f16947d7 . No wallet extension or live funds are needed. For a live network, see Configure the Trading UI ."
   },
   {
     "fragment": "choose",
