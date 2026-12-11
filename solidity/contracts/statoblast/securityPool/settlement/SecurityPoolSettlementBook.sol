@@ -33,6 +33,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	uint48 public immutable feeEndGranularity;
 	/// @dev Each book clone binds its authority and its minimum outcome exchange rate as ABI words.
 	uint256 private constant BINDING_WORDS = 2;
+	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
+	uint256 private constant MINIMUM_OUTCOME_EXCHANGE_RATE_BINDING_INDEX = 1;
 
 	event SettlementBookRepaired(uint64 indexed bookId, uint256 cashAttoEth);
 	event BookCreated(uint64 indexed bookId, uint64 indexed sourceBookId, uint256 cashAttoEth, uint256 units);
@@ -51,11 +53,11 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 
 	/// @notice The settlement custody that authorizes every mutation of this book.
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
+		return SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS);
 	}
 
 	function minimumOutcomeExchangeRate() public view override returns (uint256) {
-		return SecurityPoolBoundClones.word(1, BINDING_WORDS);
+		return SecurityPoolBoundClones.word(MINIMUM_OUTCOME_EXCHANGE_RATE_BINDING_INDEX, BINDING_WORDS);
 	}
 
 	modifier onlySecurityPool() {
