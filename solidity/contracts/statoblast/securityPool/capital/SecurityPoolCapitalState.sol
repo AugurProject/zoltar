@@ -141,7 +141,8 @@ abstract contract SecurityPoolCapitalState {
 		return SecurityPoolCapitalBindings.read().forkAuthority;
 	}
 	function _requireOpen() internal view {
-		require(!importing && zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');
+		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		require(!importing && Zoltar(config.zoltar).getForkTime(config.universeId) == 0, 'Capital universe inactive');
 	}
 	/// @dev Only an accepted positive price sets a nonzero validity end.
 	function isPriceValid() public view returns (bool) {
@@ -199,21 +200,15 @@ abstract contract SecurityPoolCapitalState {
 		account.feesAttoEth += ethFees;
 		if (commitment == 0) account.positionId = 0;
 	}
-	address internal reportOwner;
-
-	/// @dev Only the ledger's authenticated self-call inherits the report sponsor.
-	/// Reentrant external calls keep their actual caller identity.
-	function _capitalOwner() internal view returns (address) {
-		return msg.sender == address(this) && reportOwner != address(0) ? reportOwner : msg.sender;
-	}
 	function _target(Owner storage owner) internal view returns (uint256) {
 		return owner.targetHealthFactorBps == 0 ? SecurityPoolUtils.BPS_DENOMINATOR : owner.targetHealthFactorBps;
 	}
 	function _sendCollateral(address recipient, uint256 amount) internal {
 		if (amount == 0) return;
 		// Earned timed and resolution fees stay in settlement until a payout needs them.
-		ISecurityPool pool = ISecurityPool(securityPool());
-		pool.settlement().withdrawCapitalFees(universeId());
+		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		ISecurityPool pool = ISecurityPool(config.securityPool);
+		pool.settlement().withdrawCapitalFees(config.universeId);
 		Collateral.send(pool.collateralToken(), recipient, amount);
 	}
 }

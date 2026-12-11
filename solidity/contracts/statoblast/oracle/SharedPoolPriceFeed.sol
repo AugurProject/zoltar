@@ -156,7 +156,8 @@ contract SharedPoolPriceFeed {
 	}
 
 	function aggregateExposureAttoEth() public view returns (uint256) {
-		return securityPool().oracleExposure(universeId());
+		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		return ISecurityPool(config.securityPool).oracleExposure(config.universeId);
 	}
 
 	/// @notice Capital may grow only within an already challenged report's budget.
@@ -186,7 +187,9 @@ contract SharedPoolPriceFeed {
 	/// the collateral liability budget. Neither budget may be inferred from the other
 	/// using an unchallenged proposed price.
 	function minimumToken2ReportAttoRep() public view returns (uint256) {
-		return Math.ceilDiv(securityPool().oracleRepExposure(universeId()), OPEN_INTEREST_DIVIDER);
+		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		return
+			Math.ceilDiv(ISecurityPool(config.securityPool).oracleRepExposure(config.universeId), OPEN_INTEREST_DIVIDER);
 	}
 	function minimumToken1ReportAttoEthForPrice(uint256 proposedRepPerEthPrice) public view returns (uint256) {
 		require(proposedRepPerEthPrice != 0, 'Initial oracle price zero');
@@ -262,7 +265,8 @@ contract SharedPoolPriceFeed {
 
 	/// @dev The caller funds the report and becomes its sponsor.
 	function _requestPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth, uint32 callbackGasLimit) private returns (uint256 reportId) {
-		require(securityPool().forkController().isPriceReportingOpen(universeId()), 'Security pool reporting window closed');
+		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		require(ISecurityPool(config.securityPool).forkController().isPriceReportingOpen(config.universeId), 'Security pool reporting window closed');
 		require(bountyAttoEth >= _minimumSettlementBounty(callbackGasLimit), 'Oracle bounty too small');
 		require(msg.value >= bountyAttoEth, 'Not enough ETH for oracle bounty');
 		ReportFundingQuote memory quote = _quoteReportFunding(proposedRepPerEthPrice, requestedInitialAttoWeth, bountyAttoEth);
@@ -388,7 +392,8 @@ contract SharedPoolPriceFeed {
 		// A failing operation itself consumes only its own allowance and rolls back
 		// only that operation. Later operations are still attempted in order.
 		require(gasleft() > uint256(batch.gasLimit) + REPORT_OPERATION_GAS_OVERHEAD, 'Report operations gas too low');
-		address ledger = address(securityPool().capitalLedger(universeId()));
+		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		address ledger = address(ISecurityPool(config.securityPool).capitalLedger(config.universeId));
 		for (uint256 index = 0; index < batch.operations.length; index++) {
 			IReportOperations.Operation storage operation = batch.operations[index];
 			bool success;
@@ -431,7 +436,8 @@ contract SharedPoolPriceFeed {
 	function _validateSettledReport(uint256 reportId, uint256 amount1, uint256 amount2) private view returns (PriceReportRejectionReason reason, uint256 priceTimestamp, uint256 price) {
 		// Before activation, closing is anchored to the native recap deadline.
 		// A later callback must reject the candidate without replacing its frozen quote.
-		if (!securityPool().forkController().isPriceReportingOpen(universeId()))
+		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		if (!ISecurityPool(config.securityPool).forkController().isPriceReportingOpen(config.universeId))
 			return (PriceReportRejectionReason.ReportingClosed, 0, 0);
 		(, , , uint48 finalReportTimestamp, , , , , , , , , uint24 numReports, , , , , , , ) = openOracle.storedGame(reportId);
 		if (numReports == type(uint24).max) return (PriceReportRejectionReason.CounterSaturated, 0, 0);

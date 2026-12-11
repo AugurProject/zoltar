@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { SecurityPoolCapitalBindings } from '../../libraries/bindings/SecurityPoolCapitalBindings.sol';
 
+import { IERC20 } from '../../../IERC20.sol';
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
 import { SecurityPoolCapitalDelegate, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
@@ -32,15 +34,16 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 
 	function install(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyDelegateCall {
 		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');
-		require(adapter.code.length != 0 && lots != 0 && repPerLot != 0 && commitmentPerLot >= minimumCommitmentAttoEth(), 'Invalid auction cohort');
+		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		require(adapter.code.length != 0 && lots != 0 && repPerLot != 0 && commitmentPerLot >= config.minimumCommitmentAttoEth, 'Invalid auction cohort');
 		// The ordinary index floors REP before dividing by K. This congruence
 		// makes that first division exact per lot, including a one-lot winner.
-		uint256 multiplier = securityMultiplierBps();
+		uint256 multiplier = config.securityMultiplierBps;
 		require(mulmod(repPerLot, SecurityPoolUtils.BPS_DENOMINATOR, multiplier) == 0, 'Auction collateral ratio rounds per vault');
 		uint256 principal = lots * repPerLot;
 		uint256 commitment = lots * commitmentPerLot;
 		(uint256 existing, ) = commitmentIndex.totals();
-		require(repToken().balanceOf(address(this)) >= existing + principal + totalFreeAttoRep + retirementCashAttoRep, 'Auction principal unfunded');
+		require(IERC20(config.repToken).balanceOf(address(this)) >= existing + principal + totalFreeAttoRep + retirementCashAttoRep, 'Auction principal unfunded');
 		uint256 threshold = maximumHealthyPriceOf(repPerLot, commitmentPerLot, multiplier);
 		uint96 id = commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0);
 		repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot, unallocatedFeesAttoEth: 0, feesPerLot: 0, feesPerLotRemainder: 0});
@@ -56,7 +59,8 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 	/// always active and never retires.
 	function claimBid(uint256 bidId) external onlyDelegateCall returns (uint96) {
 		require(!importing, 'Auction capital unavailable');
-		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority(), universeId());
+		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(config.forkAuthority, config.universeId);
 		// An unfinalized auction claims only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.claimBid(bidId);
 		address bidder = bid.bidder;
@@ -90,7 +94,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 		uint256 maxPrice;
 		if (id != 0) {
 			SecurityPoolCommitmentIndex.Account memory current = commitmentIndex.accountOf(id);
-			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, securityMultiplierBps());
+			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, config.securityMultiplierBps);
 		}
 		bool merged = id != 0;
 		id = commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice);
