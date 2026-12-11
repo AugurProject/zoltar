@@ -1,4 +1,4 @@
-export type CompilerProfile = 'main' | 'openOracle'
+export type CompilerProfile = 'main' | 'openOracle' | 'settlementBook'
 
 type StepDefinition = {
 	artifactPath: string
@@ -72,7 +72,7 @@ export const STEP_DEFINITIONS: Readonly<Record<string, StepDefinition>> = {
 	},
 	securityPoolSettlementBookImplementation: {
 		artifactPath: 'contracts/statoblast/securityPool/settlement/SecurityPoolSettlementBook.sol',
-		compilerProfile: 'main',
+		compilerProfile: 'settlementBook',
 		contractName: 'SecurityPoolSettlementBook',
 	},
 	securityPoolSettlementImplementation: {

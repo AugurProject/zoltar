@@ -46,7 +46,7 @@ COPY ./solidity/tsconfig.json /source/solidity/tsconfig.json
 COPY ./solidity/tsconfig-compile.json /source/solidity/tsconfig-compile.json
 # Keep the compiler source set identical to canonical deployment builds.
 COPY ./solidity/contracts/ /source/solidity/contracts/
-COPY ./solidity/ts/compile.ts ./solidity/ts/contractProjects.ts ./solidity/ts/nativeSolc.ts /source/solidity/ts/
+COPY ./solidity/ts/compile.ts ./solidity/ts/compilerSources.ts ./solidity/ts/contractProjects.ts ./solidity/ts/nativeSolc.ts /source/solidity/ts/
 COPY ./solidity/ts/abi/ /source/solidity/ts/abi/
 RUN mkdir -p /source/ui/coreShared/ts && bun ./tooling/contracts/build-app-contracts.mts zoltar
 

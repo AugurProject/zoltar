@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import * as path from 'node:path'
 import { repositoryRoot } from '../repo/root.mts'
 import { buildVerificationPlan, getExplorerTargets, getSourcifyTarget, parseDeploymentManifest, verifyContractsWithExplorer, verifyContractsWithSourcify, type DeploymentManifest, type ExplorerFetch, type ExplorerTarget, type StandardJsonInputs, type VerificationJob } from './contract-verification.mts'
-import { createArtifactLookup, main, parseVerificationRequest } from './verify-contracts.mts'
+import { buildStandardJsonInputs, createArtifactLookup, main, parseVerificationRequest } from './verify-contracts.mts'
 import { getDeploymentManifestFileName, getDeploymentManifestId } from './deployment-manifests.mts'
 
 async function loadRealManifest(networkId: 'mainnet' | 'sepolia', genesisOutcome: 'yes' | 'no' = 'yes'): Promise<DeploymentManifest> {
@@ -189,6 +189,7 @@ const testJob: VerificationJob = {
 
 const testInputs: StandardJsonInputs = {
 	main: { compilerVersion: 'v0.8.39+commit.ce47f2c8', inputJson: '{"language":"Solidity"}' },
+	settlementBook: { compilerVersion: 'v0.8.39', inputJson: '{"language":"Solidity"}' },
 	openOracle: { compilerVersion: 'v0.8.28+commit.7893614a', inputJson: '{"language":"Solidity"}' },
 }
 
@@ -675,4 +676,26 @@ test('sourcify verification classifies undeployed contracts and bytecode mismatc
 	const noMatchOutcomes = await runSourcify(noMatch.fetchFn)
 	expect(noMatchOutcomes[0]?.status).toBe('failed')
 	expect(noMatchOutcomes[0]?.detail).toContain('no_match')
+})
+
+test('settlement verification selects the isolated profile and excludes unrelated sources', async () => {
+	const inputs = await buildStandardJsonInputs()
+	const input: unknown = JSON.parse(inputs.settlementBook.inputJson)
+	if (typeof input !== 'object' || input === null || !('sources' in input) || typeof input.sources !== 'object' || input.sources === null) throw new Error('Missing verification sources')
+	expect('contracts/Zoltar.sol' in input.sources).toBe(false)
+	expect('contracts/statoblast/securityPool/settlement/SecurityPoolSettlementState.sol' in input.sources).toBe(true)
+	const manifest = await loadRealManifest('sepolia')
+	const plan = buildVerificationPlan(manifest, await loadRealArtifactLookup())
+	const book = plan.jobs.find(job => job.id === 'securityPoolSettlementBookImplementation')
+	if (book === undefined) throw new Error('Missing settlement verification job')
+	expect(book.compilerProfile).toBe('settlementBook')
+	const { calls, fetchFn } = createExplorerFetchStub(action => {
+		if (action === 'getsourcecode') return { result: [{ SourceCode: '' }], status: '1' }
+		return { result: action === 'verifysourcecode' ? 'test-guid' : 'Pass - Verified', status: '1' }
+	})
+	const outcomes = await verifyContractsWithExplorer({ fetchFn, inputs, jobs: [book], log: () => {}, sleep: immediateSleep, target: testTarget })
+	expect(outcomes[0]?.status).toBe('verified')
+	const submission = calls.find(call => call.type === 'POST')
+	expect(submission?.bodyParameters.get('sourceCode')).toBe(inputs.settlementBook.inputJson)
+	expect(submission?.bodyParameters.get('compilerversion')).toBe(inputs.settlementBook.compilerVersion)
 })
