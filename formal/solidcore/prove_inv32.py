@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from replay_inv39 import stage as stage_reputation
 
 
-def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False, with_scalar_core=False, with_stream_search=False, with_stream_integral=False, with_stream_preview=False, with_stream_release=False, with_stream_checkpoint=False, with_stream_initialize=False, with_stream_funding=False, with_stream_history=False, with_stream_funded_history=False, with_universe_id=False):
+def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=False, with_settlement=False, with_streams=False, with_mask=False, with_labels=False, with_reputation=False, with_scalar_core=False, with_stream_search=False, with_stream_integral=False, with_stream_preview=False, with_stream_release=False, with_stream_checkpoint=False, with_stream_initialize=False, with_stream_funding=False, with_stream_history=False, with_stream_funded_history=False, with_universe_id=False, with_fork_guards=False):
     harness = 'TwoWayConstantProductMathHarness'
     model = models / 'contracts/trading/test' / (harness + '.sol') / (harness + '.lean')
     here = Path(__file__).parent
@@ -26,9 +26,11 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
                    (36, 'Inv36Proved.lean'), (37, 'Inv37MainGenerated.lean')]
         roots = set()
         optional = set()
-        if with_thresholds or with_streams or with_universe_id:
+        if with_thresholds or with_streams or with_universe_id or with_fork_guards:
             zoltar = models / 'contracts/Zoltar.sol/Zoltar.lean'
             shutil.copyfile(zoltar, work / 'Inv40Generated.lean')
+        if with_fork_guards:
+            entries.append((40, 'Uni02Proved.lean'))
         if with_universe_id:
             entries.append((40, 'Uni04Proved.lean'))
         if with_thresholds or with_streams:
@@ -97,7 +99,7 @@ def prove(models, solidcore, with_pair=False, with_thresholds=False, with_index=
         # A partial stream replay cannot suppress an explicit full-stream request.
         if (with_stream_search or with_stream_integral or with_stream_preview or with_stream_release or with_stream_checkpoint or with_stream_initialize or with_stream_funding or with_stream_history or with_stream_funded_history) and not with_streams:
             eager.discard('08')
-        if with_universe_id and not with_thresholds and not with_streams:
+        if (with_universe_id or with_fork_guards) and not with_thresholds and not with_streams:
             eager.discard('40')
         directories = selected | {'03', '08', '40'}
         for number in directories:
@@ -187,5 +189,6 @@ if __name__ == '__main__':
     cli.add_argument('--with-stream-history', action='store_true', help='check generated checkpoint histories from represented reachable states; initialization and funding correspondence remain explicit')
     cli.add_argument('--with-stream-funded-history', action='store_true', help='check the complete current initialized funding/checkpoint history refinement and INV-08 frequency, balances, vesting and remainder')
     cli.add_argument('--with-universe-id', action='store_true', help='prove UNI-04 from the complete current public and internal child-universe ID getters')
+    cli.add_argument('--with-fork-guards', action='store_true', help='check current fork registration guards and counterexamples; not the full UNI-02 catalogue wording')
     args = cli.parse_args()
-    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core, args.with_stream_search, args.with_stream_integral, args.with_stream_preview, args.with_stream_release, args.with_stream_checkpoint, args.with_stream_initialize, args.with_stream_funding, args.with_stream_history, args.with_stream_funded_history, args.with_universe_id)
+    prove(args.models.resolve(), args.solidcore.resolve(), args.with_pair, args.with_thresholds, args.with_index, args.with_settlement, args.with_streams, args.with_mask, args.with_labels, args.with_reputation, args.with_scalar_core, args.with_stream_search, args.with_stream_integral, args.with_stream_preview, args.with_stream_release, args.with_stream_checkpoint, args.with_stream_initialize, args.with_stream_funding, args.with_stream_history, args.with_stream_funded_history, args.with_universe_id, args.with_fork_guards)

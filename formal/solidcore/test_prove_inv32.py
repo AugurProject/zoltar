@@ -60,6 +60,19 @@ class OptionalModels(unittest.TestCase):
         ], with_universe_id=True, with_thresholds=True)
         self.assertLessEqual({'Uni04Proved', 'Inv40MainProved', 'Inv40UtilsGenerated'}, compiled)
 
+    def test_fork_guards_require_current_model_and_counterexamples(self):
+        compiled = self.compile_group(['contracts/Zoltar.sol/Zoltar.lean'], with_fork_guards=True)
+        self.assertLessEqual({'Uni02Proved', 'Uni02GuardExecution', 'Uni02Shape',
+                              'Uni02Counterexample', 'Inv40Generated'}, compiled)
+        for unrelated in ('Uni04Proved', 'Inv40MainProved', 'Inv40UtilsGenerated',
+                          'Inv08Generated', 'Inv01Generated', 'Inv27Generated'):
+            self.assertNotIn(unrelated, compiled)
+
+    def test_fork_guards_preserve_complete_universe_identity_request(self):
+        compiled = self.compile_group(['contracts/Zoltar.sol/Zoltar.lean'],
+                                      with_fork_guards=True, with_universe_id=True)
+        self.assertLessEqual({'Uni02Proved', 'Uni04Proved', 'Uni04Internal', 'Uni04Fixtures'}, compiled)
+
     def test_mask_requires_no_fee_stream_settlement_threshold_or_index_model(self):
         self.check_isolated_group('contracts/DeploymentStatusOracle.sol/DeploymentStatusOracle.lean',
                                   'with_mask', 'Inv44Proved')
@@ -251,7 +264,8 @@ class OptionalModels(unittest.TestCase):
                      'with_stream_funding': 'Inv08MainFundingProved',
                      'with_stream_history': 'Inv08MainHistoryProved',
                      'with_stream_funded_history': 'Inv08MainFundedProved',
-                     'with_universe_id': 'Uni04Proved'}
+                     'with_universe_id': 'Uni04Proved',
+                     'with_fork_guards': 'Uni02Proved'}
         for helpers in ((), ('with_stream_search',), ('with_stream_integral',), ('with_stream_preview',),
                         ('with_stream_release',), ('with_stream_checkpoint',), ('with_stream_initialize',), ('with_stream_funding',), ('with_stream_history',), ('with_stream_funded_history',), tuple(endpoints)):
             with self.subTest(helpers=helpers):
