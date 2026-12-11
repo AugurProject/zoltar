@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, encodeFunctionData, parseAbi, keccak256, hexToBytes, toHex, type Hash, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -155,7 +156,7 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 		expect((await run({ sponsor, feed }, operations, (3n * unit) / 2n, undefined, queueRetirements)).map(event => event.success)).toEqual([true])
 		// Each owner's retirement is served only by that owner's own operations, so none of it ran in the sponsor's call.
 		await expectQueued()
-		expect((await owner.readContract({ ...capital(), functionName: 'ownerCollateral', args: [sponsor.account.address] }))[0]).toBe(3400n * unit)
+		expect((await readOwnerCollateral(owner, capital().address, sponsor.account.address))[0]).toBe(3400n * unit)
 		expect(await owner.readContract({ ...index, functionName: 'liquidationStarted', args: [await positionOf(sponsor)] })).toBe(0n)
 	})
 
@@ -197,10 +198,10 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 		if (rival === undefined || candidate === undefined) throw new Error('Requested report ids missing')
 		await mock.advanceTime(481n)
 		await openOracleSettle(sponsor, rival)
-		const before = await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [sponsor.account.address] })
+		const before = await readOwnerCollateral(sponsor, capital().address, sponsor.account.address)
 		await openOracleSettle(sponsor, candidate)
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [candidate] })).toBe(1n)
-		expect((await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [sponsor.account.address] }))[0]).toBe(before[0] - unit)
+		expect((await readOwnerCollateral(sponsor, capital().address, sponsor.account.address))[0]).toBe(before[0] - unit)
 	})
 
 	test.each([false, true])('#1248 recovery retries fresh callbacks and retires stale ones (stale: %s)', async stale => {
@@ -265,12 +266,12 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 			}),
 		}))
 		expect((await run(context, operations, 4n * unit)).map(event => event.success)).toEqual([true, true])
-		const receiver = await context.sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [context.sponsor.account.address] })
+		const receiver = await readOwnerCollateral(context.sponsor, capital().address, context.sponsor.account.address)
 		expect(receiver[0]).toBe(3800n * unit)
 		expect(receiver[1]).toBeGreaterThan(100n * unit)
 		expect(receiver[1]).toBe(200n * unit)
 		let remaining = 0n
-		for (const provider of [fixture.owner(), third]) remaining += (await provider.readContract({ ...capital(), functionName: 'ownerCollateral', args: [provider.account.address] }))[0]
+		for (const provider of [fixture.owner(), third]) remaining += (await readOwnerCollateral(provider, capital().address, provider.account.address))[0]
 		expect(remaining + receiver[0]).toBe(3800n * unit)
 	})
 
@@ -284,7 +285,7 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 			encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'claimEarnings', args: [context.sponsor.account.address] }),
 		].map(data => ({ gasLimit: 1_000_000n, data }))
 		expect((await run(context, operations)).map(event => event.success)).toEqual([true, true, true, true, true])
-		expect((await context.sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [context.sponsor.account.address] })).slice(0, 2)).toEqual([3003n * unit, 100n * unit])
+		expect((await readOwnerCollateral(context.sponsor, capital().address, context.sponsor.account.address)).slice(0, 2)).toEqual([3003n * unit, 100n * unit])
 	})
 
 	test('a report-funded commitment uses the explicit sponsor account', async () => {
@@ -294,7 +295,7 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 		if (report === undefined) throw new Error('Missing accepted funding report')
 		const data = encodeFunctionData({ abi: capitalArtifact.abi, functionName: 'setCommitmentWithReport', args: [report, 100n * unit] })
 		expect((await run(context, [{ gasLimit: 1_000_000n, data }])).map(event => event.success)).toEqual([true])
-		expect((await context.sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [context.sponsor.account.address] })).slice(0, 2)).toEqual([3000n * unit, 100n * unit])
+		expect((await readOwnerCollateral(context.sponsor, capital().address, context.sponsor.account.address)).slice(0, 2)).toEqual([3000n * unit, 100n * unit])
 	})
 
 	test('report dispatch decodes permissionless operations and isolates malformed arguments', async () => {
@@ -401,6 +402,6 @@ describe('Statoblast: gas-bounded sponsor operation batches', () => {
 		}
 		expect(await owner.readContract({ abi: receiverArtifact.abi, address: receiver, functionName: 'reenterOnReceive' })).toBe(true)
 		expect(await owner.readContract({ abi: tokenArtifact.abi, address: weth, functionName: 'balanceOf', args: [receiver] })).toBeGreaterThan(0n)
-		expect((await owner.readContract({ ...capital(), functionName: 'ownerCollateral', args: [receiver] }))[0]).toBe(2999n * unit)
+		expect((await readOwnerCollateral(owner, capital().address, receiver))[0]).toBe(2999n * unit)
 	})
 })

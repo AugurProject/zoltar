@@ -117,6 +117,7 @@ test('claimable earnings include what the next checkpoint credits, read at the s
 	fixture.setRead('ownerAccount', credited.ownerAccount, capital)
 	fixture.setRead('accountOf', { owner, batch: position.batch, rep: position.rep, commitment: position.commitment, maxHealthyPrice: position.maxHealthyPrice, releasedRep: position.releasedRep, ethFees: position.feesAttoEth, remainingCommitment: position.remainingCommitment }, index)
 	const snapshot = await loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)
+	expect(snapshot.ownerAccount).toEqual(credited.ownerAccount)
 	expect(snapshot.accruedFeesAttoEth).toBe(credited.accruedFeesAttoEth)
 	expect(snapshot.claimableEarnings).toEqual({ attoEth: credited.accruedFeesAttoEth + 7n })
 	expect(new Set(fixture.multicallBlocks)).toEqual(new Set([snapshot.blockNumber]))

@@ -1,3 +1,4 @@
+import { readOwnerCollateral, readRepairAuctionPositions } from '../../../../solidity/ts/testSupport/capitalLens'
 import { SECURITY_POOL_CHECKPOINT_GAS_RESERVE } from '../../src/execution/gas-estimate.ts'
 import { describe, expect, test } from 'bun:test'
 import { paddedTransactionGas } from '@zoltar/bot-shared/execution/transaction-submission'
@@ -11,7 +12,7 @@ import { distressedSecondWinner, repairAuctionKeeper, repairAuctionTerms, prepar
 import { serveMockChainRpc } from '../support/mock-chain-rpc.ts'
 
 async function bidPosition(reader: Parameters<typeof loadSecurityPoolObservation>[0], capital: Address, bidId: bigint) {
-	const [position] = await reader.readContract({ address: capital, abi: capitalAbi, functionName: 'repairAuctionPositions', args: [[bidId]] })
+	const [position] = await readRepairAuctionPositions(reader, capital, [bidId])
 	if (position === undefined) throw new Error('Missing auction bid position')
 	return position
 }
@@ -73,7 +74,7 @@ describe('security pool operator funded auction capital integration', () => {
 				const after = await bidPosition(reader, context.capital, second.id)
 				expect(after.claimed).toBe(step === 2)
 			}
-			const taken = await reader.readContract({ address: context.capital, abi: capitalAbi, functionName: 'ownerCollateral', args: [account.address] })
+			const taken = await readOwnerCollateral(reader, context.capital, account.address)
 			expect(taken[1]).toBeGreaterThan(unit)
 			expect(taken[1]).toBeLessThan(winner.commitment)
 			const acquisition = state.activities.find(activity => activity.status === 'confirmed')

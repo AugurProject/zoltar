@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { decodeEventLog, parseAbi, toEventSelector, type Address } from '@zoltar/core-shared/evm/ethereum'
@@ -89,11 +90,11 @@ describe('Statoblast: individual shared-custody capital', () => {
 		await demand(200n * E)
 		await setCommitment(alice, 0n)
 		await demand(100n * E)
-		const collateral = await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] })
+		const collateral = await readOwnerCollateral(alice, ledger, alice.account.address)
 		expect(collateral[2]).toBe(210n * E)
 		await withdraw(alice, collateral[2])
 		expect((await position(otherId)).commitment).toBe(100n * E)
-		expect((await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))[0]).toBe(0n)
+		expect((await readOwnerCollateral(alice, ledger, alice.account.address))[0]).toBe(0n)
 	})
 
 	test('oracle uncertainty cannot create distress without a real price decline', async () => {
@@ -731,7 +732,7 @@ describe('Statoblast: individual shared-custody capital', () => {
 		expect(await position(id)).toMatchObject({ rep: 0n, commitment: 0n })
 		expect((await account(keeper)).freeAttoRep).toBe(0n)
 		expect((await account(alice)).freeAttoRep).toBe(0n)
-		expect((await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))[2]).toBe(105n * E)
+		expect((await readOwnerCollateral(alice, ledger, alice.account.address))[2]).toBe(105n * E)
 		expect(await alice.readContract({ abi: tokenArtifact.abi, address: token, functionName: 'balanceOf', args: [ledger] })).toBe(105n * E)
 	})
 

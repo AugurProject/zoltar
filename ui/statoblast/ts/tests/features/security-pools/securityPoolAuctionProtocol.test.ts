@@ -11,6 +11,7 @@ function fixture() {
 	const source = capitalClient(capitalSnapshot({ universeId: 42n }))
 	source.codes.set(auction, auctionCloneCode({ universeId: 42n, closesAt: 900n, inventoryAttoRep: 10n * unit, shortfallAttoEth: 2n * unit }))
 	const values: Record<string, unknown> = {
+		lens: capital,
 		repairAuctions: auction,
 		branches: [0n, 1n, 0n, 0n, 0n, true, true, auction, 0n],
 		unclaimedRepairAuctionBids: 1n,

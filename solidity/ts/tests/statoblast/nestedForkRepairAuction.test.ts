@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -55,7 +56,7 @@ describe('Statoblast: collateral repair auctions across a child forked before it
 	const runChildFork = async (context: Auction, choosers: WriteClient[]) => {
 		let expected = 0n
 		for (const chooser of choosers) {
-			const [principal] = await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'ownerCollateral', args: [chooser.account.address] })
+			const [principal] = await readOwnerCollateral(context.owner, context.capital, chooser.account.address)
 			expected += principal
 			await e2e.choose(chooser, context.child, YES)
 		}
@@ -143,7 +144,7 @@ describe('Statoblast: collateral repair auctions across a child forked before it
 		expect(won.filledLots).toBe(lots)
 		await expectChildForkScheduled(context)
 		// Only the owner acts in the child's fork. The winner's unclaimed lots are still part of the frozen backing.
-		const [ownerPrincipal] = await context.owner.readContract({ abi: capitalArtifact.abi, address: context.capital, functionName: 'ownerCollateral', args: [context.owner.account.address] })
+		const [ownerPrincipal] = await readOwnerCollateral(context.owner, context.capital, context.owner.account.address)
 		await e2e.choose(context.owner, context.child, YES)
 		const [backing] = await context.owner.readContract({ ...target, functionName: 'forks', args: [context.child] })
 		expect(backing).toBe(ownerPrincipal + won.principalAttoRep)

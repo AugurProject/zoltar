@@ -8,10 +8,11 @@ import {
 } from '../../interfaces/ICapitalAccounting.sol';
 import { ISecurityPool } from '../../interfaces/ISecurityPool.sol';
 import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
-import { SecurityPoolCapitalState, ICapitalHost } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCapitalLifecycleDelegate } from './SecurityPoolCapitalLifecycleDelegate.sol';
 import { SecurityPoolCapitalRepairAuctionDelegate } from './SecurityPoolCapitalRepairAuctionDelegate.sol';
 import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
+import { SecurityPoolCapitalLens } from './SecurityPoolCapitalLens.sol';
 import { DelegateCall } from '../../libraries/DelegateCall.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { SafeERC20Ops } from '../../../SafeERC20Ops.sol';
@@ -28,6 +29,8 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	uint256 private constant REPAIR_AUCTION_DELEGATE_BINDING_INDEX = 7;
 
 	using SafeERC20Ops for IERC20;
+	/// @notice Shared stateless reader, deployed once with this implementation.
+	SecurityPoolCapitalLens public immutable lens = new SecurityPoolCapitalLens();
 	bool private constant USE_FUNDED_REPORT = true;
 	bool private constant USE_ACCEPTED_PRICE = false;
 	uint8 private constant PURCHASE_FEES = 0;
@@ -87,14 +90,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	function ownerAccount(address owner) external view returns (Owner memory) {
 		return owners[owner].account;
-	}
-	/// @notice Deposited principal includes virtual winning bids and excludes
-	/// earnings, even before either the position or its earnings are claimed.
-	function ownerCollateral(address owner) external view returns (uint256 principal, uint256 commitment, uint256 withdrawable) {
-		return repairAuctionDelegate().previewCollateral(ICapitalHost(address(this)), owner);
-	}
-	function repairAuctionPositions(uint256[] calldata bidIds) external view returns (RepairAuctionPosition[] memory) {
-		return repairAuctionDelegate().previewRepairAuctionPositions(ICapitalHost(address(this)), bidIds);
 	}
 	function installRepairAuctionCohort(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyForkAuthority nonReentrant {
 		DelegateCall.invoke(address(repairAuctionDelegate()), abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot)));

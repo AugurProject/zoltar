@@ -1,3 +1,4 @@
+import { refundCapitalState } from '../support/capital-lens.js'
 import { discoverSecurityPoolCapital } from '../../src/monitoring/discovery-security-pools.ts'
 import { discoverPurchaseQuote } from '../../src/monitoring/discovery-purchase.ts'
 import type { ImmutableTopologyIdentity } from '../../src/monitoring/topology-identity.ts'
@@ -510,6 +511,9 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 			// Geth evaluates BASEFEE as zero for eth_call without a nonzero fee.
 			const callBaseFee = (parameters.gasPrice ?? 0n) === 0n ? 0n : baseFeePerGas
 			switch (parameters.functionName) {
+				case 'poolState':
+				case 'ownerState':
+					return refundCapitalState(parameters.functionName)
 				case 'securityPoolCount':
 					return 1n
 				case 'securityPoolsRange':
@@ -527,6 +531,7 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'capitalLedger':
 				case 'capital':
 					return address(91)
+				case 'lens':
 				case 'commitmentIndex':
 					return address(92)
 				case 'settlement':
@@ -542,7 +547,6 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 					return collateralRepairAuction
 				case 'ownerAccount':
 					return [0n, 0n, 10000n, 0n]
-				case 'ownerCollateral':
 				case 'totals':
 					return [0n, 0n, 0n]
 				case 'bids':
@@ -565,7 +569,6 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'acceptedPrice':
 				case 'conservativePrice':
 				case 'liquidationPrice':
-				case 'ownerConservativePrice':
 				case 'openingConservativePrice':
 					return 10n ** 18n
 				case 'closesAt':
@@ -585,11 +588,6 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'purchaseFeePeriod':
 				case 'resolutionFeePeriod':
 				case 'demandAttoEth':
-				case 'totalFreeAttoRep':
-				case 'getForkChoiceDeadline':
-				case 'getForkRecapitalizationDeadline':
-				case 'currentBatch':
-				case 'nextBatch':
 				case 'minimumOutcomeExchangeRate':
 				case 'settlementCollateralAttoEth':
 				case 'lastSettlementSecurityPoolTime':
@@ -709,7 +707,6 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 	})
 	return { client, contractReads, pool, collateralRepairAuction }
 }
-
 describe('anchored ecosystem discovery', () => {
 	test.each([0n, 1n, 1_111_894_317n])('preserves the anchored base fee %s in oracle funding reads', async baseFeePerGas => {
 		const fake = refundBackfillClient(false, { baseFeePerGas })
