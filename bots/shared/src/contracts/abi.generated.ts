@@ -497,7 +497,7 @@ export const securityPoolFactoryAbi = [
 			{ name: '_zoltar', type: 'address', internalType: 'contract Zoltar' },
 			{ name: '_shareTokenFactory', type: 'address', internalType: 'contract ShareTokenFactory' },
 			{ name: '_sharedPriceFeedImplementation', type: 'address', internalType: 'contract SharedPoolPriceFeed' },
-			{ name: '_securityPoolModules', type: 'address[10]', internalType: 'address[10]' },
+			{ name: '_securityPoolModules', type: 'address[9]', internalType: 'address[9]' },
 		],
 	},
 	{
@@ -2021,6 +2021,30 @@ export const securityPoolCapitalLedgerAbi = [
 	},
 	{
 		type: 'event',
+		name: 'RepairAuctionBidClaimed',
+		anonymous: false,
+		inputs: [
+			{ name: 'bidId', type: 'uint256', internalType: 'uint256', indexed: true },
+			{ name: 'bidder', type: 'address', internalType: 'address', indexed: true },
+			{ name: 'positionId', type: 'uint96', internalType: 'uint96', indexed: true },
+			{ name: 'principal', type: 'uint256', internalType: 'uint256', indexed: false },
+			{ name: 'commitment', type: 'uint256', internalType: 'uint256', indexed: false },
+		],
+	},
+	{
+		type: 'event',
+		name: 'RepairAuctionCohortInstalled',
+		anonymous: false,
+		inputs: [
+			{ name: 'adapter', type: 'address', internalType: 'address', indexed: true },
+			{ name: 'positionId', type: 'uint96', internalType: 'uint96', indexed: true },
+			{ name: 'lots', type: 'uint256', internalType: 'uint256', indexed: false },
+			{ name: 'repPerLot', type: 'uint256', internalType: 'uint256', indexed: false },
+			{ name: 'commitmentPerLot', type: 'uint256', internalType: 'uint256', indexed: false },
+		],
+	},
+	{
+		type: 'event',
 		name: 'RetirementServed',
 		anonymous: false,
 		inputs: [
@@ -2207,7 +2231,6 @@ export const securityPoolCapitalLedgerAbi = [
 			{ name: 'feesPerLotRemainder', type: 'uint256', internalType: 'uint256' },
 		],
 	},
-	{ type: 'function', name: 'repairAuctionDelegate', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract SecurityPoolCapitalRepairAuctionDelegate' }] },
 	{
 		type: 'function',
 		name: 'requiredRep',
@@ -2325,7 +2348,6 @@ export const securityPoolAbi = [
 				components: [
 					{ name: 'capital', type: 'address', internalType: 'address' },
 					{ name: 'capitalLifecycle', type: 'address', internalType: 'address' },
-					{ name: 'capitalRepairAuction', type: 'address', internalType: 'address' },
 					{ name: 'commitments', type: 'address', internalType: 'address' },
 					{ name: 'fees', type: 'address', internalType: 'address' },
 					{ name: 'books', type: 'address', internalType: 'address' },
@@ -4884,96 +4906,88 @@ export const deployQuestionLedgerEvent = {
 
 export const securityPoolRuntimeIdentities = {
 	SecurityPool: {
-		runtimeCodeHash: '0xdc80e61e4a26917eeebfe4e2272375cefaa76d544b55921ca15ae370edf1fc89',
-		runtimeCodeLength: 14960,
+		runtimeCodeHash: '0x74dcbf04951b29e9a90b7287e03985fb63d2f4a75e5660ef402e8d3c218192e5',
+		runtimeCodeLength: 14873,
 		immutableReferences: {
-			'29167': [
+			'29162': [
 				{ length: 32, start: 2206 },
 				{ length: 32, start: 2337 },
 				{ length: 32, start: 4341 },
-				{ length: 32, start: 9946 },
-				{ length: 32, start: 11410 },
-				{ length: 32, start: 12254 },
+				{ length: 32, start: 9898 },
+				{ length: 32, start: 11362 },
+				{ length: 32, start: 12206 },
 			],
-			'29170': [
+			'29165': [
 				{ length: 32, start: 2431 },
-				{ length: 32, start: 5136 },
-				{ length: 32, start: 9381 },
-				{ length: 32, start: 9788 },
-				{ length: 32, start: 12377 },
-				{ length: 32, start: 13071 },
+				{ length: 32, start: 5130 },
+				{ length: 32, start: 9333 },
+				{ length: 32, start: 9740 },
+				{ length: 32, start: 12329 },
+				{ length: 32, start: 13023 },
 			],
-			'29194': [
-				{ length: 32, start: 8054 },
-				{ length: 32, start: 9719 },
+			'29189': [
+				{ length: 32, start: 8048 },
+				{ length: 32, start: 9671 },
 			],
-			'29196': [
+			'29191': [
 				{ length: 32, start: 4808 },
-				{ length: 32, start: 13356 },
+				{ length: 32, start: 13269 },
 			],
-			'29198': [
-				{ length: 32, start: 8390 },
-				{ length: 32, start: 13228 },
+			'29193': [
+				{ length: 32, start: 8342 },
+				{ length: 32, start: 13188 },
 			],
-			'29200': [
-				{ length: 32, start: 8348 },
-				{ length: 32, start: 13268 },
+			'29195': [
+				{ length: 32, start: 8300 },
+				{ length: 32, start: 13346 },
 			],
-			'29202': [
-				{ length: 32, start: 8306 },
-				{ length: 32, start: 13433 },
+			'29197': [
+				{ length: 32, start: 8258 },
+				{ length: 32, start: 13466 },
 			],
-			'29204': [
-				{ length: 32, start: 8264 },
-				{ length: 32, start: 13553 },
+			'29199': [
+				{ length: 32, start: 5946 },
+				{ length: 32, start: 8216 },
 			],
-			'29206': [
-				{ length: 32, start: 5952 },
-				{ length: 32, start: 8222 },
+			'29201': [
+				{ length: 32, start: 5626 },
+				{ length: 32, start: 8174 },
 			],
-			'29208': [
-				{ length: 32, start: 5632 },
-				{ length: 32, start: 8180 },
+			'29203': [
+				{ length: 32, start: 5724 },
+				{ length: 32, start: 8132 },
 			],
-			'29210': [
-				{ length: 32, start: 5730 },
-				{ length: 32, start: 8138 },
-			],
-			'29212': [
-				{ length: 32, start: 5843 },
-				{ length: 32, start: 8096 },
+			'29205': [
+				{ length: 32, start: 5837 },
+				{ length: 32, start: 8090 },
 			],
 		},
 	},
-	SecurityPoolCapitalLedger: { runtimeCodeHash: '0xb4323864df8de2ef5b2dffdb858d78e25d2e3e3e2fd6586f8d2e0d3908f82a12', runtimeCodeLength: 18114, immutableReferences: { '32007': [{ length: 32, start: 9331 }] } },
+	SecurityPoolCapitalLedger: { runtimeCodeHash: '0xa8c8992b9a1e44112ba88303ccc38e0b77bb0aec2e625c8b4b15f299947a7dc5', runtimeCodeLength: 20712, immutableReferences: { '31987': [{ length: 32, start: 10262 }] } },
 	SecurityPoolCommitmentIndex: { runtimeCodeHash: '0x9a835b9995689b628fa824d34ba748b2517729caa0b9d55d17e0dc3595907ece', runtimeCodeLength: 21034, immutableReferences: {} },
 	SecurityPoolCapitalFeeStreams: { runtimeCodeHash: '0x3ef5c563cd0c9fbc1cd31a7cbaee63ec2690ee1a015380f75a9ebda3bd7619d6', runtimeCodeLength: 3345, immutableReferences: {} },
 	SecurityPoolSettlement: { runtimeCodeHash: '0x22c6e6325d22762814adc5687e4cc2fcfc5bf3060cbbc6c029e05657dbc3d5c6', runtimeCodeLength: 23529, immutableReferences: {} },
 	SecurityPoolSettlementBook: {
-		runtimeCodeHash: '0xcaf3e0f26ef0adaa3fb36b02addf6e2bcaa7fe2cc19a5ed0e333fd3395ae2e7a',
-		runtimeCodeLength: 19761,
+		runtimeCodeHash: '0x5fe8864a616914af8079f88d750d7b07499d21f5980817904d05edd997508d63',
+		runtimeCodeLength: 21960,
 		immutableReferences: {
-			'6131': [
-				{ length: 32, start: 10402 },
-				{ length: 32, start: 14652 },
-			],
-			'6134': [
-				{ length: 32, start: 1893 },
-				{ length: 32, start: 7969 },
-				{ length: 32, start: 15632 },
-				{ length: 32, start: 15781 },
-				{ length: 32, start: 15921 },
-				{ length: 32, start: 18652 },
+			'6086': [
+				{ length: 32, start: 1889 },
+				{ length: 32, start: 8009 },
+				{ length: 32, start: 14975 },
+				{ length: 32, start: 15207 },
+				{ length: 32, start: 15294 },
+				{ length: 32, start: 19764 },
 			],
 		},
 	},
 	SecurityPoolReporterLedger: { runtimeCodeHash: '0xdf78624c37e5aebf52a46d2278dae4abc3c89c2b567db14fccb58224770b2fce', runtimeCodeLength: 15407, immutableReferences: {} },
 	SecurityPoolForkCoordinator: { runtimeCodeHash: '0xad7b07b9b81753936c6bccc604ed801fb284b3fe83c670b70e78433b3e12333c', runtimeCodeLength: 19818, immutableReferences: {} },
 	SecurityPoolCapitalLifecycleDelegate: {
-		runtimeCodeHash: '0x2c44f6f5495a111543917651e5daaff05fd0fd8db2385d1f34f2b6f9809474e5',
+		runtimeCodeHash: '0xfe6ff9fb8740be1bbdf7ccb8fa80222d66df1022679d392fc65930f97ca704f2',
 		runtimeCodeLength: 15880,
 		immutableReferences: {
-			'37915': [
+			'37816': [
 				{ length: 32, start: 552 },
 				{ length: 32, start: 1165 },
 				{ length: 32, start: 1979 },
@@ -4987,17 +5001,6 @@ export const securityPoolRuntimeIdentities = {
 				{ length: 32, start: 6918 },
 				{ length: 32, start: 7107 },
 				{ length: 32, start: 8199 },
-			],
-		},
-	},
-	SecurityPoolCapitalRepairAuctionDelegate: {
-		runtimeCodeHash: '0x7499b262136054f7df6295c6705350362d0bc14ded7fed12bda29766f80561b6',
-		runtimeCodeLength: 5733,
-		immutableReferences: {
-			'37915': [
-				{ length: 32, start: 907 },
-				{ length: 32, start: 1297 },
-				{ length: 32, start: 1445 },
 			],
 		},
 	},

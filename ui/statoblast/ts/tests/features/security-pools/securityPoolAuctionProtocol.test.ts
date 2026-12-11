@@ -92,7 +92,6 @@ test('branch auction loading rejects another fork route, ledger, custody authori
 		[auction, 'capital', token],
 		[capital, 'forkAuthority', token],
 		[capital, 'lifecycleDelegate', token],
-		[capital, 'repairAuctionDelegate', token],
 		[capital, 'commitmentIndex', token],
 		[capital, 'feeStreams', token],
 		[capital, 'settlement', token],

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolSettlementState, SecurityPoolSettlementWriter } from './SecurityPoolSettlementState.sol';
+import { SecurityPoolSettlementState } from './SecurityPoolSettlementState.sol';
 import { SecurityPoolSettlementMath as SettlementMath } from './SecurityPoolSettlementMath.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';
 import { SecurityPoolQuestionMap } from '../commitments/SecurityPoolQuestionMap.sol';
 import { SecurityPoolPersistentMap } from '../commitments/SecurityPoolPersistentMap.sol';
 import { SecurityPoolMaturityMap } from '../commitments/SecurityPoolMaturityMap.sol';
-import { DelegateCall } from '../../libraries/DelegateCall.sol';
 import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { SecurityPoolFrozenHistory } from '../commitments/SecurityPoolFrozenHistory.sol';
 
@@ -152,7 +151,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 
 	/// @notice Exclusive bound of every fee-stream end (about year 2242). Streams stop charging after it.
 	uint48 public constant FEE_END_LIMIT = uint48(1) << 33;
-	SecurityPoolSettlementWriter private immutable writer;
 	/// @notice Fee-stream ends round down to a multiple of this bucket duration in seconds.
 	/// @dev The largest bucket number is (FEE_END_LIMIT - 1) / feeEndGranularity.
 	/// The production daily cadence has at most 17 branch levels.
@@ -173,7 +171,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 	/// @dev One implementation serves every book clone; `endGranularity` is shared by all of them.
 	constructor(uint48 endGranularity) {
 		require(endGranularity != 0 && endGranularity <= FEE_END_LIMIT >> 1, 'Invalid fee end granularity');
-		writer = new SecurityPoolSettlementWriter();
 		feeEndGranularity = endGranularity;
 	}
 
@@ -646,9 +643,12 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 		}
 	}
 
-	/// @dev The writer holds the MaturityMap update code, which keeps the book under the runtime size limit.
 	function _addFeeRate(uint64 bookId, uint48 key, uint256 units, uint256 correction) private {
-		DelegateCall.invoke(address(writer), abi.encodeCall(SecurityPoolSettlementWriter.addFeeRate, (bookId, key, units, correction)));
+		Book storage book = books[bookId];
+		uint64 root = maturities.add(book.feeRateRoot, key, units, correction);
+		(uint256 bucketRate, ) = maturities.get(root, key);
+		require(bucketRate <= type(uint208).max && maturities.total(root) <= type(uint208).max, 'Aggregate fee rate overflow');
+		book.feeRateRoot = root;
 	}
 
 	function _fundedSeconds(Book storage book, uint48 nativeTimestamp) private view returns (uint256) {
@@ -699,6 +699,25 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 	}
 
 	function _storeQuestion(uint64 bookId, uint256 questionId, Question memory state, uint64 frozenBookId) private {
-		DelegateCall.invoke(address(writer), abi.encodeCall(SecurityPoolSettlementWriter.writeQuestion, (bookId, questionId, state, frozenBookId)));
+		Book storage book = books[bookId];
+		StoredQuestionState storage stored = questionStates[uint64(questionMap.get(book.questionRoot, questionId))];
+		Question storage previous = stored.question;
+		if (_frozenBookId(book, stored) == 0) {
+			// All scheduled questions have stopped accruing fees. Their stored
+			// units therefore equal the units already in the deadline index.
+			unchecked {
+				if (frozenBookId != 0) {
+					book.finalityRoot = maturities.add(book.finalityRoot, previous.finalAfter, 0 - previous.units, 0);
+				} else if (previous.finalAfter == state.finalAfter) {
+					book.finalityRoot = maturities.add(book.finalityRoot, state.finalAfter, state.units - previous.units, 0);
+				} else {
+					uint64 root = maturities.add(book.finalityRoot, previous.finalAfter, 0 - previous.units, 0);
+					book.finalityRoot = maturities.add(root, state.finalAfter, state.units, 0);
+				}
+			}
+		}
+		uint64 stateId = ++lastQuestionStateId;
+		questionStates[stateId] = StoredQuestionState({question: state, frozenBookId: frozenBookId == 0 ? stored.frozenBookId : frozenBookId});
+		book.questionRoot = questionMap.set(book.questionRoot, questionId, stateId);
 	}
 }

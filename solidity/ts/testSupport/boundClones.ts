@@ -4,7 +4,6 @@ import {
 	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as feeStreamsArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
-	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as capitalRepairAuctionArtifact,
 	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as commitmentIndexArtifact,
 	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
@@ -54,7 +53,6 @@ export async function deployCapitalImplementations(client: WriteClient) {
 	return {
 		capital: await deployContract(client, `0x${capitalArtifact.evm.bytecode.object}`),
 		lifecycle: await deployContract(client, `0x${lifecycleArtifact.evm.bytecode.object}`),
-		repairAuction: await deployContract(client, `0x${capitalRepairAuctionArtifact.evm.bytecode.object}`),
 		commitments: await deployContract(client, `0x${commitmentIndexArtifact.evm.bytecode.object}`),
 		fees: await deployContract(client, `0x${feeStreamsArtifact.evm.bytecode.object}`),
 	}

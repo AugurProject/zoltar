@@ -93,7 +93,6 @@ const listedTaxonomyContractKinds: readonly SystemContractKind[] = [
 	'openOracleArbitrageExecutor',
 	'reputationToken',
 	'questionLedger',
-	'securityPoolCapitalRepairAuctionDelegate',
 	'securityPoolCapitalLifecycleDelegate',
 	'securityPoolFactory',
 	'shareToken',

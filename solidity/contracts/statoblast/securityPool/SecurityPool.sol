@@ -55,7 +55,6 @@ contract SecurityPool is ISecurityPool {
 	struct Modules {
 		address capital;
 		address capitalLifecycle;
-		address capitalRepairAuction;
 		address commitments;
 		address fees;
 		address books;
@@ -99,7 +98,6 @@ contract SecurityPool is ISecurityPool {
 	// Shared implementations every pool clones its modules from, in `Modules` order.
 	address private immutable capitalImplementation;
 	address private immutable capitalLifecycleDelegate;
-	address private immutable capitalRepairAuctionDelegate;
 	address private immutable commitmentIndexImplementation;
 	address private immutable feeStreamsImplementation;
 	address private immutable settlementBookImplementation;
@@ -125,7 +123,6 @@ contract SecurityPool is ISecurityPool {
 		zoltar = _zoltar;
 		capitalImplementation = deployment.capital;
 		capitalLifecycleDelegate = deployment.capitalLifecycle;
-		capitalRepairAuctionDelegate = deployment.capitalRepairAuction;
 		commitmentIndexImplementation = deployment.commitments;
 		feeStreamsImplementation = deployment.fees;
 		settlementBookImplementation = deployment.books;
@@ -202,7 +199,7 @@ contract SecurityPool is ISecurityPool {
 		require(config.minimumPurchaseFeeAttoEth <= type(uint128).max, 'Minimum purchase fee exceeds fee stream capacity');
 		require(config.annualFeeBps <= 10_000 && config.minimumCommitmentAttoEth > 0, 'Invalid security pool economics');
 		require(config.minimumOutcomeRate >= MINIMUM_OUTCOME_RATE && config.minimumOutcomeRate <= 1e18, 'Invalid minimum exchange rate');
-		require(capitalImplementation.code.length != 0 && capitalLifecycleDelegate.code.length != 0 && capitalRepairAuctionDelegate.code.length != 0 && commitmentIndexImplementation.code.length != 0 && feeStreamsImplementation.code.length != 0 && settlementBookImplementation.code.length != 0 && settlementImplementation.code.length != 0 && reporterLedgerImplementation.code.length != 0 && forkCoordinatorImplementation.code.length != 0 && repairAuctionImplementation.code.length != 0, 'Security pool module has no code');
+		require(capitalImplementation.code.length != 0 && capitalLifecycleDelegate.code.length != 0 && commitmentIndexImplementation.code.length != 0 && feeStreamsImplementation.code.length != 0 && settlementBookImplementation.code.length != 0 && settlementImplementation.code.length != 0 && reporterLedgerImplementation.code.length != 0 && forkCoordinatorImplementation.code.length != 0 && repairAuctionImplementation.code.length != 0, 'Security pool module has no code');
 		require(config.purchaseFeePeriod >= MINIMUM_PURCHASE_FEE_PERIOD && config.purchaseFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid purchase fee period');
 		require(config.resolutionFeePeriod >= MINIMUM_RESOLUTION_FEE_PERIOD && config.resolutionFeePeriod <= MAXIMUM_FEE_PERIOD, 'Invalid resolution fee period');
 		require(origin.reportPriorityFeeAttoEthPerGas > 0, 'Initial priority fee zero');
@@ -357,7 +354,7 @@ contract SecurityPool is ISecurityPool {
 		address rep = address(zoltar.getRepToken(universeId));
 		require(rep != address(0), 'Capital REP unavailable');
 		// Bindings in `SecurityPoolCapitalState`'s, `SecurityPoolCommitmentIndex`'s and `SecurityPoolCapitalFeeStreams`' orders.
-		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, address(this), zoltar, statoblastSecurityMultiplierBps(), minimumCommitmentAttoEth(), capitalLifecycleDelegate, capitalRepairAuctionDelegate, settlement, forkController)));
+		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, address(this), zoltar, statoblastSecurityMultiplierBps(), minimumCommitmentAttoEth(), capitalLifecycleDelegate, settlement, forkController)));
 		capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, abi.encode(address(capital)))), ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, abi.encode(address(capital), purchaseFeePeriod(), resolutionFeePeriod()))));
 		capitalLedger[universeId] = capital;
 		emit UniversePrepared(universeId, address(capital));

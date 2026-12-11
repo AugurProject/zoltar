@@ -16,7 +16,6 @@ const links = [
 	parseAbiItem('function forkController() view returns (address)'),
 	parseAbiItem('function feeStreams() view returns (address)'),
 	parseAbiItem('function lifecycleDelegate() view returns (address)'),
-	parseAbiItem('function repairAuctionDelegate() view returns (address)'),
 	parseAbiItem('function collateralToken() view returns (address)'),
 ] as const
 const poolConfiguration = [
@@ -69,10 +68,9 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		readUint('minimumOutcomeRate'),
 	])
 	const [purchaseFeePeriod, resolutionFeePeriod] = await Promise.all([readPeriod('purchaseFeePeriod'), readPeriod('resolutionFeePeriod')])
-	const [fees, lifecycleDelegate, repairAuctionDelegate, book, capitalSettlement, forkAuthority] = await Promise.all([
+	const [fees, lifecycleDelegate, book, capitalSettlement, forkAuthority] = await Promise.all([
 		readAddress(snapshot.capitalLedger, 'feeStreams'),
 		readAddress(snapshot.capitalLedger, 'lifecycleDelegate'),
-		readAddress(snapshot.capitalLedger, 'repairAuctionDelegate'),
 		readAddress(settlement, 'ledger'),
 		readAddress(snapshot.capitalLedger, 'settlement'),
 		readAddress(snapshot.capitalLedger, 'forkAuthority'),
@@ -80,7 +78,7 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 	if (capitalSettlement !== settlement) throw new Error('Capital ledger uses another settlement authority')
 	if (forkAuthority !== fork) throw new Error('Capital ledger uses another fork authority')
 	const pool = snapshot.securityPool
-	const capitalBindings = capitalCloneBindings({ universeId: snapshot.universeId, repToken: snapshot.repToken, securityPool: pool, zoltar: protocol, securityMultiplierBps, minimumCommitmentAttoEth, lifecycleDelegate, repairAuctionDelegate, settlementAuthority: settlement, forkAuthority: fork })
+	const capitalBindings = capitalCloneBindings({ universeId: snapshot.universeId, repToken: snapshot.repToken, securityPool: pool, zoltar: protocol, securityMultiplierBps, minimumCommitmentAttoEth, lifecycleDelegate, settlementAuthority: settlement, forkAuthority: fork })
 	const ledgerBindings = addressCloneBindings(snapshot.capitalLedger)
 	await Promise.all([
 		verifyClone(snapshot.capitalLedger, 'SecurityPoolCapitalLedger', capitalBindings),
@@ -91,6 +89,5 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		verifyClone(reporters, 'SecurityPoolReporterLedger', encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [pool, protocol])),
 		verifyClone(fork, 'SecurityPoolForkCoordinator', encodeAbiParameters([{ type: 'address' }, { type: 'address' }, { type: 'uint248' }], [pool, protocol, originUniverseId])),
 		verifyDelegate(lifecycleDelegate, 'SecurityPoolCapitalLifecycleDelegate'),
-		verifyDelegate(repairAuctionDelegate, 'SecurityPoolCapitalRepairAuctionDelegate'),
 	])
 }

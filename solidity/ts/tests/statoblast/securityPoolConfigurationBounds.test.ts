@@ -47,12 +47,12 @@ describe('security pool absolute configuration bounds', () => {
 		await expect(deploy({ commitment: maximum + 1n })).rejects.toThrow('Minimum commitment exceeds report exposure')
 		await expect(deploy({ commitment: maximum })).resolves.toBeDefined()
 	})
-	// The pool constructor rejects any module, including both delegates, without code (securityPool.test.ts);
-	// every capital ledger clone then binds exactly the pinned infrastructure delegates.
-	test('#1626 capital ledgers bind the pinned lifecycle and auction delegates', async () => {
+	// The pool constructor rejects any module, including the lifecycle delegate, without code (securityPool.test.ts);
+	// every capital ledger clone then binds exactly the pinned lifecycle delegate.
+	test('#1626 capital ledgers bind the pinned lifecycle delegate', async () => {
 		const infrastructure = getInfraContractAddresses()
-		const expected = { lifecycleDelegate: infrastructure.securityPoolCapitalLifecycleDelegate, repairAuctionDelegate: infrastructure.securityPoolCapitalRepairAuctionDelegate }
-		for (const name of ['lifecycleDelegate', 'repairAuctionDelegate'] as const) {
+		const expected = { lifecycleDelegate: infrastructure.securityPoolCapitalLifecycleDelegate }
+		for (const name of ['lifecycleDelegate'] as const) {
 			const delegate = await f.owner().readContract({ abi: capitalArtifact.abi, address: f.capitalLedger, functionName: name })
 			expect(delegate).toBe(expected[name])
 			expect((await f.owner().getCode({ address: delegate })) ?? '0x').not.toBe('0x')

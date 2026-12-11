@@ -5,7 +5,6 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, keccak256, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as delegateArtifact,
 	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	test_statoblast_CapitalRepairAuctionHarness_CapitalRepairAuctionHarness as harnessArtifact,
 	test_statoblast_CapitalRepairAuctionHarness_CapitalRepairAuctionAdapterMock as adapterArtifact,
@@ -86,9 +85,6 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 	})
 
 	test('installation requires real collateral, valid lot precision and the fork authority', async () => {
-		const delegate = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionDelegate' })
-		await expect(caller.writeContract({ abi: delegateArtifact.abi, address: delegate, functionName: 'install', args: [adapter, 3n, REP, LOT] })).rejects.toThrow('Only capital delegatecall')
-		await expect(caller.writeContract({ abi: delegateArtifact.abi, address: delegate, functionName: 'claimBid', args: [1n] })).rejects.toThrow('Only capital delegatecall')
 		await expect(call('installRepairAuction')).rejects.toThrow('Auction principal unfunded')
 		await expect(call('installRepairAuction', REP + 1n)).rejects.toThrow('Auction collateral ratio rounds per vault')
 		await expect(call('installRepairAuction', REP, LOT - 1n)).rejects.toThrow('Invalid auction cohort')

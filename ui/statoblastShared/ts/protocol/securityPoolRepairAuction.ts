@@ -12,7 +12,6 @@ import { requireAddressValue } from './decoders.js'
 
 const custodyAbi = parseAbi([
 	'function lifecycleDelegate() view returns (address)',
-	'function repairAuctionDelegate() view returns (address)',
 	'function commitmentIndex() view returns (address)',
 	'function feeStreams() view returns (address)',
 	'function settlement() view returns (address)',
@@ -139,9 +138,8 @@ export function securityPoolAuctionCache(profile: NetworkProfile, pool: Address,
 /** Delegate and accounting contracts can spend or mutate deposited capital. */
 async function verifyAuctionCapitalCustody(client: ReadClient, securityPool: Address, capitalLedger: Address, blockNumber: bigint) {
 	const read = (address: Address, functionName: string) => client.readContract({ abi: custodyAbi, address, functionName, blockNumber })
-	const [lifecycle, repairAuctionDelegate, index, fees, capitalSettlement, poolSettlement, auctionImplementation] = await Promise.all([
+	const [lifecycle, index, fees, capitalSettlement, poolSettlement, auctionImplementation] = await Promise.all([
 		read(capitalLedger, 'lifecycleDelegate'),
-		read(capitalLedger, 'repairAuctionDelegate'),
 		read(capitalLedger, 'commitmentIndex'),
 		read(capitalLedger, 'feeStreams'),
 		read(capitalLedger, 'settlement'),
@@ -154,9 +152,8 @@ async function verifyAuctionCapitalCustody(client: ReadClient, securityPool: Add
 	)
 		throw new Error(auctionErrors.collateralContractMismatch)
 	const infrastructure = getInfraContractAddresses()
-	// The capital ledger clone binds its delegates, so they must be the shared infrastructure delegates.
-	if (getAddress(requireAddressValue(lifecycle, 'pool setup contract')) !== getAddress(infrastructure.securityPoolCapitalLifecycleDelegate) || getAddress(requireAddressValue(repairAuctionDelegate, 'pool auction contract')) !== getAddress(infrastructure.securityPoolCapitalRepairAuctionDelegate))
-		throw new Error(auctionErrors.collateralContractMismatch)
+	// The capital ledger clone binds its lifecycle delegate, so they must be the shared infrastructure delegate.
+	if (getAddress(requireAddressValue(lifecycle, 'pool setup contract')) !== getAddress(infrastructure.securityPoolCapitalLifecycleDelegate)) throw new Error(auctionErrors.collateralContractMismatch)
 	const collateralToken = requireAddressValue(await read(securityPool, 'collateralToken'), 'collateral token')
 	await Promise.all([
 		verifyCapitalModuleClone(client, requireAddressValue(index, 'pool capacity contract'), infrastructure.securityPoolCommitmentIndexImplementation, capitalLedger, 'pool capacity contract', blockNumber),

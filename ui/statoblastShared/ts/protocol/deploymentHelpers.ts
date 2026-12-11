@@ -10,7 +10,6 @@ import {
 	statoblast_questions_QuestionForker_QuestionForker,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
 	statoblast_securityPool_capital_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate,
-	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate,
 	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex,
 	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams,
 	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook,
@@ -35,7 +34,6 @@ type ModuleArtifact = { evm: { bytecode: { object: string }; deployedBytecode: {
 const SECURITY_POOL_MODULES: Readonly<Record<SecurityPoolModuleId, { artifact: ModuleArtifact; label: string }>> = {
 	securityPoolCapitalLedgerImplementation: { artifact: statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger, label: deploymentCopy.poolCapitalLedgerImplementation },
 	securityPoolCapitalLifecycleDelegate: { artifact: statoblast_securityPool_capital_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate, label: deploymentCopy.poolCapitalLifecycleDelegate },
-	securityPoolCapitalRepairAuctionDelegate: { artifact: statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate, label: deploymentCopy.poolCapitalRepairAuctionDelegate },
 	securityPoolCommitmentIndexImplementation: { artifact: statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex, label: deploymentCopy.poolCommitmentIndexImplementation },
 	securityPoolCapitalFeeStreamsImplementation: { artifact: statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams, label: deploymentCopy.poolFeeStreamsImplementation },
 	securityPoolSettlementBookImplementation: { artifact: statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook, label: deploymentCopy.poolSettlementBookImplementation },
@@ -106,7 +104,6 @@ type BootstrapDescendantAddresses = {
 	escalationGameImplementation: Address
 	questionLedgerImplementation: Address
 	securityPoolImplementation: Address
-	securityPoolSettlementWriter: Address
 	sharedPoolReportCallback: Address
 }
 
@@ -117,7 +114,6 @@ export function getBootstrapDescendantAddresses(profile: NetworkProfile = getRun
 		escalationGameImplementation: getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }),
 		questionLedgerImplementation: getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }),
 		securityPoolImplementation: getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 2n }),
-		securityPoolSettlementWriter: getCreateAddress({ from: infrastructure.securityPoolSettlementBookImplementation, nonce: 1n }),
 		// The shared price feed implementation constructor creates only the report settlement relay.
 		sharedPoolReportCallback: getCreateAddress({ from: infrastructure.sharedPoolPriceFeedImplementation, nonce: 1n }),
 	}

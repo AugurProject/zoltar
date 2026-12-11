@@ -5,7 +5,6 @@ import { getProxyDeployerCreate2Address } from '@zoltar/core-shared/deployment/d
 export const SECURITY_POOL_MODULE_IDS = [
 	'securityPoolCapitalLedgerImplementation',
 	'securityPoolCapitalLifecycleDelegate',
-	'securityPoolCapitalRepairAuctionDelegate',
 	'securityPoolCommitmentIndexImplementation',
 	'securityPoolCapitalFeeStreamsImplementation',
 	'securityPoolSettlementBookImplementation',
@@ -22,7 +21,6 @@ export function securityPoolModuleList<T>(record: Readonly<Record<SecurityPoolMo
 	return [
 		record.securityPoolCapitalLedgerImplementation,
 		record.securityPoolCapitalLifecycleDelegate,
-		record.securityPoolCapitalRepairAuctionDelegate,
 		record.securityPoolCommitmentIndexImplementation,
 		record.securityPoolCapitalFeeStreamsImplementation,
 		record.securityPoolSettlementBookImplementation,
@@ -38,7 +36,6 @@ export function mapSecurityPoolModules<T>(value: (id: SecurityPoolModuleId) => T
 	return {
 		securityPoolCapitalLedgerImplementation: value('securityPoolCapitalLedgerImplementation'),
 		securityPoolCapitalLifecycleDelegate: value('securityPoolCapitalLifecycleDelegate'),
-		securityPoolCapitalRepairAuctionDelegate: value('securityPoolCapitalRepairAuctionDelegate'),
 		securityPoolCommitmentIndexImplementation: value('securityPoolCommitmentIndexImplementation'),
 		securityPoolCapitalFeeStreamsImplementation: value('securityPoolCapitalFeeStreamsImplementation'),
 		securityPoolSettlementBookImplementation: value('securityPoolSettlementBookImplementation'),

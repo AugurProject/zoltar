@@ -544,21 +544,20 @@ describe('testnet deployment plan', () => {
 		const publishedAddresses = [SEPOLIA_NETWORK_PROFILE.wethAddress, uniswap.addresses.uniswapV3FactoryAddress, uniswap.addresses.uniswapV3QuoterAddress, uniswap.addresses.uniswapV4PoolManagerAddress, uniswap.addresses.uniswapV4QuoterAddress]
 		expect(uniswap.publishedContracts.map(contract => contract.address)).toEqual(publishedAddresses)
 		for (const address of publishedAddresses) expect(addressSet.has(address)).toBe(false)
-		expect(Object.keys(bootstrapDescendants)).toHaveLength(5)
-		expect(new Set(Object.values(bootstrapDescendants)).size).toBe(5)
+		expect(Object.keys(bootstrapDescendants)).toHaveLength(4)
+		expect(new Set(Object.values(bootstrapDescendants)).size).toBe(4)
 		for (const address of Object.values(bootstrapDescendants)) expect(addressSet.has(address)).toBe(false)
-		expect(bootstrapDescendants.securityPoolSettlementWriter).toBe(getCreateAddress({ from: infrastructure.securityPoolSettlementBookImplementation, nonce: 1n }))
 		expect(bootstrapDescendants.escalationGameImplementation).toBe(getCreateAddress({ from: infrastructure.escalationGameFactory, nonce: 1n }))
 		expect(bootstrapDescendants.questionLedgerImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 1n }))
 		expect(bootstrapDescendants.securityPoolImplementation).toBe(getCreateAddress({ from: infrastructure.securityPoolFactory, nonce: 2n }))
 		expect(bootstrapDescendants.sharedPoolReportCallback).toBe(getCreateAddress({ from: infrastructure.sharedPoolPriceFeedImplementation, nonce: 1n }))
 		expect(plan.some(step => step.id === 'escalationGameFactory')).toBe(true)
-		expect(plan).toHaveLength(28)
+		expect(plan).toHaveLength(27)
 		expect(new Set(plan.map(step => step.id)).size).toBe(plan.length)
 		expect(new Set(plan.map(step => step.address)).size).toBe(plan.length)
 		for (const step of plan) expect(CONSERVATIVE_DEPLOYMENT_GAS[step.id]).toBeGreaterThan(0n)
 		const deterministicPlan = createCompleteDeploymentPlan(SEPOLIA_NETWORK_PROFILE, await getUniswapDeployment(31_337))
-		expect(deterministicPlan).toHaveLength(33)
+		expect(deterministicPlan).toHaveLength(32)
 		expect(Object.keys(CONSERVATIVE_DEPLOYMENT_GAS).sort()).toEqual(deterministicPlan.map(step => step.id).sort())
 		const indexById = new Map(plan.map((step, index) => [step.id, index]))
 		for (const [index, step] of plan.entries()) {
@@ -737,7 +736,7 @@ describe('testnet deployment plan', () => {
 
 		const descendants = getBootstrapDescendantAddresses(SEPOLIA_NETWORK_PROFILE)
 		const expectedRuntimeCodeHashes = Object.fromEntries(Object.keys(descendants).map(id => [id, keccak256('0x01')]))
-		for (const id of ['questionLedgerImplementation', 'securityPoolImplementation', 'securityPoolSettlementWriter']) {
+		for (const id of ['questionLedgerImplementation', 'securityPoolImplementation']) {
 			const descendantAddress = descendants[id]
 			if (descendantAddress === undefined) throw new Error(`Missing test descendant ${id}`)
 			await expect(assertBootstrapDescendantCode({ getCode: async ({ address }) => (address === descendantAddress ? undefined : '0x01') }, SEPOLIA_NETWORK_PROFILE, async () => undefined, expectedRuntimeCodeHashes)).rejects.toThrow(`Bootstrap descendant ${id} is missing`)

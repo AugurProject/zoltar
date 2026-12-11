@@ -11,7 +11,6 @@ export const reportingGameDeploymentContract = 'Reporting game deployment contra
 export const poolDeploymentContract = 'Security pool deployment contract'
 export const poolCapitalLedgerImplementation = 'Pool capital contract'
 export const poolCapitalLifecycleDelegate = 'Pool capital lifecycle contract'
-export const poolCapitalRepairAuctionDelegate = 'Pool capital repair auction contract'
 export const poolCommitmentIndexImplementation = 'Pool commitment tracking contract'
 export const poolFeeStreamsImplementation = 'Pool fee tracking contract'
 export const poolSettlementBookImplementation = 'Pool payout records contract'

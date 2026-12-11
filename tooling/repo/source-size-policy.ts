@@ -14,6 +14,7 @@ const allowances = (reason: string, entries: readonly (readonly [path: string, m
  * Solidity line counts exclude comment-only lines (NatSpec and plain comments) so documentation never counts toward a contract's allowance.
  */
 export const sourceSizeAllowances = new Map<string, SourceSizeAllowance>([
+	...allowances('The settlement book owns its question snapshot and maturity updates directly after removing the storage-coupled writer delegate.', [['solidity/contracts/statoblast/securityPool/settlement/SecurityPoolSettlementBook.sol', 618]]),
 	...allowances('The arbitrage executor consolidates its V4 hedge and callback authentication so the shared execution guard and native settlement remain in one contract.', [['bots/open-oracle-arbitrager/contracts/OpenOracleArbitrageExecutor.sol', 650]]),
 	...allowances('Bot QA and documentation capture scripts grew with every dashboard surface they exercise.', [['bots/chaos/scripts/capture-dashboard-qa.mts', 884]]),
 	...allowances('Documentation runtime bundles and Solidity-side TypeScript utilities still need responsibility extraction.', [

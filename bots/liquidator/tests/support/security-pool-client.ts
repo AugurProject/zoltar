@@ -16,7 +16,6 @@ const contractSourcePaths: Readonly<Record<string, string>> = {
 	SecurityPoolReporterLedger: 'contracts/statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol',
 	SecurityPoolForkCoordinator: 'contracts/statoblast/securityPool/fork/SecurityPoolForkCoordinator.sol',
 	SecurityPoolCapitalLifecycleDelegate: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalLifecycleDelegate.sol',
-	SecurityPoolCapitalRepairAuctionDelegate: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalRepairAuctionDelegate.sol',
 	SecurityPoolRepairAuction: 'contracts/statoblast/securityPool/repair/SecurityPoolRepairAuction.sol',
 	Multicall3: 'contracts/statoblast/Multicall3.sol',
 }
@@ -25,19 +24,7 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 	const settings = securityPoolSettings()
 	const observation = securityPoolObservation()
 	const snapshot = observation.snapshot
-	const names = [
-		'SecurityPool',
-		'SecurityPoolCapitalLedger',
-		'SecurityPoolCommitmentIndex',
-		'SecurityPoolCapitalFeeStreams',
-		'SecurityPoolSettlement',
-		'SecurityPoolSettlementBook',
-		'SecurityPoolReporterLedger',
-		'SecurityPoolForkCoordinator',
-		'SecurityPoolCapitalLifecycleDelegate',
-		'SecurityPoolCapitalRepairAuctionDelegate',
-		'SecurityPoolRepairAuction',
-	]
+	const names = ['SecurityPool', 'SecurityPoolCapitalLedger', 'SecurityPoolCommitmentIndex', 'SecurityPoolCapitalFeeStreams', 'SecurityPoolSettlement', 'SecurityPoolSettlementBook', 'SecurityPoolReporterLedger', 'SecurityPoolForkCoordinator', 'SecurityPoolCapitalLifecycleDelegate', 'SecurityPoolRepairAuction']
 	const modules = new Map(names.map((name, index) => [name, index === 0 ? snapshot.securityPool : getAddress(`0x${(256 + index).toString(16).padStart(40, '0')}`)]))
 	const module = (name: string) => {
 		const address = modules.get(name)
@@ -87,7 +74,6 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 			securityMultiplierBps,
 			minimumCommitmentAttoEth: snapshot.economics.minimumCommitmentAttoEth,
 			lifecycleDelegate: module('SecurityPoolCapitalLifecycleDelegate'),
-			repairAuctionDelegate: module('SecurityPoolCapitalRepairAuctionDelegate'),
 			settlementAuthority: module('SecurityPoolSettlement'),
 			forkAuthority: module('SecurityPoolForkCoordinator'),
 		}),
@@ -133,7 +119,6 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		forkAuthority: module('SecurityPoolForkCoordinator'),
 		feeStreams: module('SecurityPoolCapitalFeeStreams'),
 		lifecycleDelegate: module('SecurityPoolCapitalLifecycleDelegate'),
-		repairAuctionDelegate: module('SecurityPoolCapitalRepairAuctionDelegate'),
 		repairAuctions: '0x0000000000000000000000000000000000000000',
 		...auctionTerms,
 		bidderBidCount: 0n,

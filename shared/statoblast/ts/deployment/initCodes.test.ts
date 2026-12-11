@@ -14,7 +14,7 @@ const artifacts = {
 	multicall3: artifact(4),
 	openOracle: artifact(5),
 	sharedPoolPriceFeed: artifact(6),
-	securityPoolFactory: artifact(9, 'address,address,address,address,address,address,address,address[10]'),
+	securityPoolFactory: artifact(9, 'address,address,address,address,address,address,address,address[9]'),
 	questionForker: artifact(10, 'address'),
 	shareTokenFactory: artifact(15, 'address'),
 	securityPoolModules: mapSecurityPoolModules(id => artifact(30 + SECURITY_POOL_MODULE_IDS.indexOf(id))),
@@ -37,14 +37,14 @@ describe('shared capital infrastructure init codes', () => {
 			expect(constructorArgs(code)).toBe(id === 'securityPoolSettlementBookImplementation' ? encodeAbiParameters(parseAbiParameters('uint48'), [86_400]) : '0x')
 			expect(addresses[id]).toBe(getCreate2Address({ bytecode: code, from: proxy, salt: zeroSalt }))
 		}
-		expect(new Set(SECURITY_POOL_MODULE_IDS.map(id => addresses[id])).size).toBe(10)
+		expect(new Set(SECURITY_POOL_MODULE_IDS.map(id => addresses[id])).size).toBe(9)
 	})
 
 	test('the factory pins the module implementations in security pool constructor order', () => {
 		const addresses = builders.createInfraContractAddresses(weth, { getZoltarAddress: () => zoltar, getZoltarQuestionDataAddress: () => questionData })()
 		const factoryCode = builders.getSecurityPoolFactoryByteCode(addresses)
 		expect(constructorArgs(factoryCode)).toBe(
-			encodeAbiParameters(parseAbiParameters('address,address,address,address,address,address,address,address[10]'), [
+			encodeAbiParameters(parseAbiParameters('address,address,address,address,address,address,address,address[9]'), [
 				addresses.questionForker,
 				addresses.zoltarQuestionData,
 				addresses.escalationGameFactory,
