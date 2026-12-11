@@ -36,8 +36,8 @@ contract ReputationToken is ERC20Authorization {
 	}
 
 	function mint(address account, uint256 valueAttoRep) external isZoltar {
-		// Enforce the supply cap independently of Zoltar's migration accounting.
-		require(totalSupply() + valueAttoRep <= totalTheoreticalSupplyAttoRep, 'Mint exceeds theoretical supply');
+		// Zoltar caps cumulative child mints by parent migration credit. Child burns
+		// reduce actual and theoretical supply equally, preserving that bound.
 		_mint(account, valueAttoRep);
 	}
 

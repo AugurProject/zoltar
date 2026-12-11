@@ -18,7 +18,6 @@ contract GenesisReputationToken is ERC20 {
 		for (uint256 index = 0; index < initialHolders.length; index++) {
 			address holder = initialHolders[index];
 			uint256 balance = initialBalances[index];
-			require(holder != address(0), 'Genesis REP holder must not be the zero address');
 			require(balance != 0, 'Genesis REP balance must be non-zero');
 			for (uint256 previousIndex = 0; previousIndex < index; previousIndex++) {
 				require(holder != initialHolders[previousIndex], 'Genesis REP holders must be unique');

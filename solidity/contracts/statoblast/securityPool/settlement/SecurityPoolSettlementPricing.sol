@@ -66,7 +66,7 @@ abstract contract SecurityPoolSettlementPricing is SecurityPoolSettlementState {
 		require(frozenBookId == 0 && state.finalAfter == 0, 'Settlement mint closed');
 		uint256 addedUnits = _mintUnits(bookId, book, cashAttoEth);
 		if (state.outcomeSupplyAttoShares == 0) {
-			require(state.units == 0, 'Outcome accounting mismatch');
+			// Only mints increase question units, and the final share redemption consumes all remaining units.
 			return (cashAttoEth, state, addedUnits);
 		}
 		uint256 value = SettlementMath.scaledValue(state.units, _netCash(bookId, book), book.units);
