@@ -246,36 +246,55 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 	}
 	if (capital.status !== 'success' || capital.result === zeroAddress) return row
 	const ledger = capital.result
-	const [price, demand, totals, position, account, index, conservativePrice, multiplier] = await read([
-		{ abi: capitalAbi, address: ledger, functionName: 'isPriceValid' },
-		{ abi: capitalAbi, address: ledger, functionName: 'demandAttoEth' },
-		{ abi: capitalAbi, address: ledger, functionName: 'totals' },
-		{ abi: capitalAbi, address: ledger, functionName: 'ownerCollateral', args: [owner ?? zeroAddress] },
-		{ abi: capitalAbi, address: ledger, functionName: 'ownerAccount', args: [owner ?? zeroAddress] },
-		{ abi: capitalAbi, address: ledger, functionName: 'commitmentIndex' },
-		{ abi: capitalAbi, address: ledger, functionName: 'ownerConservativePrice', args: [owner ?? zeroAddress] },
-		{ abi: capitalAbi, address: ledger, functionName: 'securityMultiplierBps' },
+	// These groups coalesce into one batch. Broad lens snapshots also calculate capacity,
+	// retirement and liquidation fields that this row does not display.
+	const [poolReads, ownerReads] = await Promise.all([
+		read([
+			{ abi: capitalAbi, address: ledger, functionName: 'isPriceValid' },
+			{ abi: capitalAbi, address: ledger, functionName: 'demandAttoEth' },
+			{ abi: capitalAbi, address: ledger, functionName: 'totals' },
+		]),
+		owner === undefined
+			? undefined
+			: read([
+					{ abi: capitalAbi, address: ledger, functionName: 'ownerAccount', args: [owner] },
+					{ abi: capitalAbi, address: ledger, functionName: 'commitmentIndex' },
+				]),
 	])
+	const [price, demand, totals] = poolReads
 	if (totals.status === 'success') row.capacity = totals.result[2]
 	if (price.status === 'success') row.priceValid = price.result
 	if (demand.status === 'success') row.demand = demand.result
-	if (owner !== undefined && account.status === 'success') {
-		row.earnedCollateral = account.result.feesAttoEth
-		if (position.status === 'success') {
-			const [principal, commitment] = position.result
-			row.commitment = commitment
-			if (account.result.positionId === 0n) row.pledged = commitment === 0n ? 0n : principal - account.result.freeAttoRep
-			else if (index.status === 'success' && index.result !== zeroAddress) {
-				const [deposited] = await read([{ abi: statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex.abi, address: index.result, functionName: 'accountOf', args: [account.result.positionId] }])
-				if (deposited.status === 'success') row.pledged = principal - account.result.freeAttoRep - deposited.result.releasedRep
-			}
-			if (row.pledged !== undefined && price.status === 'success' && price.result && conservativePrice.status === 'success' && multiplier.status === 'success') {
-				// Match the capital ledger's nested upward rounding for full backing.
-				const value = (commitment * conservativePrice.result + 10n ** 18n - 1n) / 10n ** 18n
-				const backing = (value * multiplier.result + 9_999n) / 10_000n
-				if (backing > 0n) row.healthBps = (row.pledged * 10_000n) / backing
-			}
-		}
+	if (owner === undefined || ownerReads === undefined) return row
+	const [account, index] = ownerReads
+	if (account.status !== 'success') return row
+	row.earnedCollateral = account.result.feesAttoEth
+	if (account.result.positionId === 0n) {
+		row.commitment = 0n
+		row.pledged = 0n
+		return row
+	}
+	if (index.status !== 'success' || index.result === zeroAddress) return row
+	const [positionReads, healthReads] = await Promise.all([
+		read([{ abi: statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex.abi, address: index.result, functionName: 'accountOf', args: [account.result.positionId] }]),
+		price.status === 'success' && price.result
+			? read([
+					{ abi: capitalAbi, address: ledger, functionName: 'ownerConservativePrice', args: [owner] },
+					{ abi: capitalAbi, address: ledger, functionName: 'securityMultiplierBps' },
+				])
+			: undefined,
+	])
+	const [position] = positionReads
+	if (position.status !== 'success') return row
+	row.commitment = position.result.commitment
+	row.pledged = position.result.rep
+	if (healthReads === undefined) return row
+	const [ownerPrice, multiplier] = healthReads
+	if (ownerPrice.status === 'success' && multiplier.status === 'success') {
+		// Match the capital ledger's nested upward rounding for full backing.
+		const value = (row.commitment * ownerPrice.result + 10n ** 18n - 1n) / 10n ** 18n
+		const backing = (value * multiplier.result + 9_999n) / 10_000n
+		if (backing > 0n) row.healthBps = (row.pledged * 10_000n) / backing
 	}
 	return row
 }

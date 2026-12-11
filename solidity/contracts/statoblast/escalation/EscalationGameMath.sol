@@ -14,6 +14,9 @@ import { Constants } from '../../Constants.sol';
 
 /// @dev Pure escalation math compiled into the game.
 library EscalationGameMath {
+	// Curve: startBond * exp(ln(threshold / startBond) * t / T), using a cached logarithm and SCALE=1e6.
+	// Endpoints are exact; rounded interior values are nondecreasing and capped at the threshold.
+	// The atanh and exponential series stop at a zero term or their configured iteration bounds.
 	function computeIterativeAttritionCostAttoRep(uint256 startBondAttoRep, uint256 nonDecisionThresholdAttoRep, uint256 lnRatioScaled, uint256 timeSinceStart, uint256 escalationTimeLength) internal pure returns (uint256) {
 		require(timeSinceStart <= escalationTimeLength, 'Time too high');
 		if (timeSinceStart == 0) return startBondAttoRep;
@@ -111,7 +114,7 @@ library EscalationGameMath {
 	}
 
 	function computeLnRatioScaled(uint256 lowValue, uint256 highValue) internal pure returns (uint256) {
-		require(lowValue != 0 && highValue >= lowValue, 'Invalid logarithm inputs');
+		// The only production caller, _initializeStartParams, requires highValue > lowValue > 0.
 		uint256 normalizedLow = lowValue;
 		uint256 log2Count = 0;
 		while (normalizedLow <= highValue / 2) {

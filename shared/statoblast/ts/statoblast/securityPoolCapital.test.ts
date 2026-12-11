@@ -1,3 +1,4 @@
+import { capitalPoolStateFixture, capitalOwnerStateFixture } from '../../../../tooling/testing/capitalLensFixture.js'
 import { describe, expect, test } from 'bun:test'
 import { decodeFunctionData, parseAbi, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -13,6 +14,7 @@ import {
 	type SecurityPoolReadClient,
 } from './securityPool.js'
 
+const lens: Address = '0x0000000000000000000000000000000000000011'
 const owner: Address = '0x0000000000000000000000000000000000000001'
 const securityPool: Address = '0x0000000000000000000000000000000000000002'
 const capitalLedger: Address = '0x0000000000000000000000000000000000000003'
@@ -34,6 +36,7 @@ const abi = parseAbi([
 function fixture(overrides: Record<string, unknown> = {}) {
 	const calls: { functionName: string; address: Address; blockNumber: bigint; args: readonly unknown[] | undefined }[] = []
 	const values: Record<string, unknown> = {
+		securityPool,
 		originUniverseId: 7n,
 		capitalLedger,
 		commitmentIndex: index,
@@ -70,6 +73,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		getForkChoiceDeadline: 0n,
 		getForkRecapitalizationDeadline: 0n,
 		ownerAccount: { freeAttoRep: 0n, feesAttoEth: 3n, targetHealthFactorBps: 12_000n, positionId: 1n },
+		lens,
 		ownerCollateral: [260n, 20n, 17n],
 		accountOf: { owner, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 60n, ethFees: 11n, remainingCommitment: 0n },
 		liquidationStarted: 0n,
@@ -84,6 +88,8 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		getBlock: async () => ({ number: 42n, hash, timestamp: 1_000n }),
 		readContract: async parameters => {
 			calls.push({ functionName: parameters.functionName, address: parameters.address, blockNumber: parameters.blockNumber, args: parameters.args })
+			if (parameters.functionName === 'poolState') return values['poolState'] ?? capitalPoolStateFixture(values)
+			if (parameters.functionName === 'ownerState') return values['ownerState'] ?? capitalOwnerStateFixture(values)
 			if (!(parameters.functionName in values)) throw new Error(`Unexpected read ${parameters.functionName}`)
 			return values[parameters.functionName]
 		},
@@ -161,10 +167,36 @@ describe('personal security pool capital SDK', () => {
 		})
 		expect(snapshot.positions.map(position => position.id)).toEqual([1n])
 		expect(snapshot.positions[0]).toMatchObject({ releasedRep: 60n, commitment: 20n })
+		expect(calls.find(call => call.functionName === 'lens')).toMatchObject({ address: capitalLedger, blockNumber: 42n })
+		expect(calls.find(call => call.functionName === 'ownerState')).toMatchObject({ address: lens, args: [capitalLedger, owner], blockNumber: 42n })
 		expect(new Set(calls.map(call => call.blockNumber))).toEqual(new Set([42n]))
-		expect(calls.filter(call => call.functionName === 'accountOf')).toHaveLength(1)
-		expect(calls.filter(call => call.functionName === 'getForkChoiceDeadline' || call.functionName === 'getForkRecapitalizationDeadline').map(call => call.address)).toEqual([forkController, forkController])
-		expect(calls.length).toBeLessThan(50)
+		expect(calls.some(call => ['accountOf', 'ownerCollateral', 'previewRetirement', 'totals'].includes(call.functionName))).toBe(false)
+		expect(calls.find(call => call.functionName === 'poolState')).toMatchObject({ address: lens, args: [capitalLedger], blockNumber: 42n })
+		expect(calls.length).toBeLessThan(20)
+	})
+
+	test('independent economics, oracle and payout reads progress while capital discovery is blocked', async () => {
+		const { client } = fixture()
+		const originalRead = client.readContract
+		const started: string[] = []
+		let release: (() => void) | undefined
+		const gate = new Promise<void>(resolve => {
+			release = resolve
+		})
+		client.readContract = async parameters => {
+			started.push(parameters.functionName)
+			if (parameters.functionName === 'capitalLedger') await gate
+			return originalRead(parameters)
+		}
+		const loading = loadSecurityPoolCapitalSnapshot({ client, securityPool, owner })
+		for (let turn = 0; turn < 30; turn++) await Promise.resolve()
+		const beforeRelease = [...started]
+		if (release === undefined) throw new Error('Capital discovery gate was not initialized')
+		release()
+		await loading
+		expect(beforeRelease).toContain('annualFeeBps')
+		expect(beforeRelease).toContain('minimumOutcomeExchangeRate')
+		expect(beforeRelease).toContain('acceptedExposureLimitAttoEth')
 	})
 
 	test('public capital reads preserve pool totals without loading a position', async () => {
@@ -199,8 +231,8 @@ describe('personal security pool capital SDK', () => {
 		const { client, calls } = fixture({ accountOf: { owner, batch: 9n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 11n, remainingCommitment: 7n } })
 		const snapshot = await loadSecurityPoolCapitalSnapshot({ client, securityPool, owner })
 		expect(snapshot.positions[0]).toMatchObject({ batch: 9n, commitment: 20n, remainingCommitment: 7n, retirementPreview: { status: 'ready', effectiveCurrentBatch: 9n, healthyCommitment: 50n, spareCommitment: 10n, queuedAheadCommitment: 0n, commitmentReduction: 13n, releasedRep: 0n } })
-		expect(calls.filter(call => call.functionName === 'accountOf')).toHaveLength(1)
-		expect(calls.filter(call => call.functionName === 'previewRetirement')).toEqual([{ functionName: 'previewRetirement', address: index, blockNumber: 42n, args: [1n, 3n, 40n] }])
+		expect(calls.some(call => ['accountOf', 'ownerCollateral', 'previewRetirement', 'totals'].includes(call.functionName))).toBe(false)
+		expect(calls.some(call => call.functionName === 'previewRetirement')).toBe(false)
 	})
 	test('retirement preview rejects an unknown status and does not inspect active or lazily closed history', async () => {
 		const retiring = { owner, batch: 9n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 0n, ethFees: 0n, remainingCommitment: 7n }
@@ -213,6 +245,12 @@ describe('personal security pool capital SDK', () => {
 		}
 	})
 
+	test('rejects pool snapshots belonging to a different pool or universe', async () => {
+		for (const overrides of [{ securityPool: owner }, { universeId: 8n }]) {
+			const { client } = fixture(overrides)
+			await expect(loadSecurityPoolCapitalSnapshot({ client, securityPool, owner, universeId: 7n })).rejects.toThrow('Capital pool snapshot identity mismatch.')
+		}
+	})
 	test('rejects malformed ownership and reorgs instead of double-counting or mixing snapshots', async () => {
 		const malformed = fixture({ ownerAccount: [10n, 3n, 12_000n, 1n << 96n] })
 		await expect(loadSecurityPoolCapitalSnapshot({ client: malformed.client, securityPool, owner })).rejects.toThrow('Position ID is out of range.')
@@ -257,6 +295,38 @@ test('#1683 reports the unclaimed repair auction bid count of the owner from the
 	const pending = fixture({ unclaimedRepairAuctionBids: 3n })
 	const snapshot = await loadSecurityPoolCapitalSnapshot({ client: pending.client, securityPool, owner })
 	expect(snapshot.unclaimedRepairAuctionBids).toBe(3n)
-	expect(pending.calls.find(call => call.functionName === 'unclaimedRepairAuctionBids')).toMatchObject({ address: capitalLedger, args: [owner], blockNumber: 42n })
+	expect(pending.calls.find(call => call.functionName === 'ownerState')).toMatchObject({ address: lens, args: [capitalLedger, owner], blockNumber: 42n })
 	expect((await loadSecurityPoolCapitalSnapshot({ client: fixture().client, securityPool, owner })).unclaimedRepairAuctionBids).toBe(0n)
 })
+
+for (const rejectedRead of ['annualFeeBps', 'minimumOutcomeExchangeRate', 'acceptedExposureLimitAttoEth']) {
+	test(`a rejected ${rejectedRead} RPC is handled while lens discovery remains pending`, async () => {
+		const source = new URL('./securityPoolCapital.ts', import.meta.url).href
+		const child = Bun.spawn(
+			[
+				process.execPath,
+				'--eval',
+				`
+ const { loadSecurityPoolCapitalSnapshot } = await import(${JSON.stringify(source)})
+ const address = '0x0000000000000000000000000000000000000001'
+ process.on('unhandledRejection', () => console.log('unhandled'))
+ process.on('rejectionHandled', () => {})
+ const client = {
+  getChainId: async () => 1,
+  getBlock: async () => ({ number: 42n, hash: '0x' + '11'.repeat(32), timestamp: 1000n }),
+  readContract: async ({ functionName }) => {
+   if (functionName === ${JSON.stringify(rejectedRead)}) throw new Error('RPC failed')
+   if (functionName === 'lens') return new Promise(resolve => setTimeout(() => resolve(address), 30))
+   return ['capitalLedger', 'zoltar', 'forkController', 'settlement', 'priceFeed', 'ledger'].includes(functionName) ? address : 1n
+  },
+ }
+ try { await loadSecurityPoolCapitalSnapshot({ client, securityPool: address, owner: address }) }
+ catch (error) { console.log(error.message) }
+ `,
+			],
+			{ stdout: 'pipe', stderr: 'pipe' },
+		)
+		const [output, errors, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
+		expect({ output: output.trim(), errors: errors.trim(), exitCode }).toEqual({ output: 'RPC failed', errors: '', exitCode: 0 })
+	})
+}

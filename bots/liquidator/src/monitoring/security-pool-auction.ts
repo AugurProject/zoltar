@@ -1,4 +1,4 @@
-import { securityPoolRuntimeIdentities, securityPoolCapitalLedgerAbi as capitalAbi, securityPoolCommitmentIndexAbi as indexAbi, securityPoolRepairAuctionAbi as auctionAbi } from '@zoltar/bot-shared/contracts/abi'
+import { securityPoolCapitalLensAbi, securityPoolRuntimeIdentities, securityPoolCapitalLedgerAbi as capitalAbi, securityPoolCommitmentIndexAbi as indexAbi, securityPoolRepairAuctionAbi as auctionAbi } from '@zoltar/bot-shared/contracts/abi'
 import { getAddress, parseAbiItem, zeroAddress, type Address } from '@zoltar/bot-shared/ethereum'
 import { verifyRuntimeIdentity } from '@zoltar/bot-shared/monitoring/runtime-identity'
 import { boundCloneImplementation, repairAuctionCloneBindings, type SecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
@@ -94,7 +94,11 @@ export async function authenticateSecurityPoolAuction(client: ReadClient, snapsh
 export async function loadSecurityPoolAuctionPosition(client: ReadClient, multicall3: Address, snapshot: SecurityPoolCapitalSnapshot, auction: Awaited<ReturnType<typeof authenticateSecurityPoolAuction>>, bidId: bigint): Promise<SecurityPoolPosition | undefined> {
 	if (bidId <= 0n || bidId > auction.bidCount) throw new Error('Auction bid is outside the authenticated registry')
 	const blockNumber = snapshot.blockNumber
-	const [positions, fill] = await Promise.all([client.readContract({ address: snapshot.capitalLedger, abi: capitalAbi, functionName: 'repairAuctionPositions', args: [[bidId]], blockNumber }), client.readContract({ address: auction.address, abi: auctionAbi, functionName: 'previewBid', args: [bidId], blockNumber })])
+	const lens = await client.readContract({ address: snapshot.capitalLedger, abi: capitalAbi, functionName: 'lens', blockNumber })
+	const [positions, fill] = await Promise.all([
+		client.readContract({ address: lens, abi: securityPoolCapitalLensAbi, functionName: 'repairAuctionPositions', args: [snapshot.capitalLedger, [bidId]], blockNumber }),
+		client.readContract({ address: auction.address, abi: auctionAbi, functionName: 'previewBid', args: [bidId], blockNumber }),
+	])
 	const [position] = positions
 	if (position === undefined || positions.length !== 1) throw new Error('Auction bid position response is invalid')
 	// A claimed bid belongs exclusively to the ordinary position registry.

@@ -217,7 +217,9 @@ async function computeContractHash(sourceFiles: Map<string, string>, openOracleC
 	hasher.update('\n')
 	hasher.update(
 		JSON.stringify({
-			artifactMergeVersion: 3,
+			artifactMergeVersion: 4,
+			settlementBookOutputPaths: [settlementBookSourcePath, settlementStateSourcePath],
+			settlementBookSources: sourceFiles.has(settlementBookSourcePath) ? [...createSettlementBookCompilerSources(sourceFiles).keys()] : [],
 			mainCompilerSettings,
 			openOracleCompilerSettings,
 			openOracleLocalPath: OPEN_ORACLE_LOCAL_PATH,
@@ -363,6 +365,34 @@ export function createMainCompilerSources(sourceFiles: Map<string, string>) {
 	return mainSources
 }
 
+export const settlementBookSourcePath = 'contracts/statoblast/securityPool/settlement/SecurityPoolSettlementBook.sol'
+export const settlementStateSourcePath = 'contracts/statoblast/securityPool/settlement/SecurityPoolSettlementState.sol'
+
+export function createSettlementBookCompilerSources(sourceFiles: Map<string, string>) {
+	const sources = createMainCompilerSources(sourceFiles)
+	const rootSource = sources.get(settlementBookSourcePath)
+	if (rootSource === undefined) throw new Error(`Missing ${settlementBookSourcePath}`)
+	// Let the pinned Solidity compiler resolve imports, including aliases and cycles.
+	// Unrelated files never enter this compilation unit or its AST id allocation.
+	const parsed: unknown = JSON.parse(solc.compile(JSON.stringify({
+		language: 'Solidity',
+		sources: { [settlementBookSourcePath]: { content: rootSource } },
+		settings: { outputSelection: { '*': { '': ['ast'] } } },
+	}), { import: sourcePath => {
+		const content = sources.get(sourcePath)
+		return content === undefined ? { error: `Missing compiler source ${sourcePath}` } : { contents: content }
+	} }))
+	if (!isObjectRecord(parsed)) throw new Error('Invalid settlement source parser output')
+	const errors = Array.isArray(parsed['errors']) ? parsed['errors'].filter(isCompileError).filter(error => error.severity === 'error') : []
+	if (errors.length > 0) throw new CompilationError(errors.map(error => error.formattedMessage))
+	if (!isObjectRecord(parsed['sources'])) throw new Error('Settlement compiler sources are missing')
+	return new Map(Object.keys(parsed['sources']).sort().map(sourcePath => {
+		const content = sources.get(sourcePath)
+		if (content === undefined) throw new Error(`Missing compiler source ${sourcePath}`)
+		return [sourcePath, content]
+	}))
+}
+
 export function createOpenOracleCompilerSources(sourceFiles: Map<string, string>) {
 	const openOracleSource = sourceFiles.get(OPEN_ORACLE_LOCAL_PATH)
 	if (openOracleSource === undefined) throw new Error(`Missing ${OPEN_ORACLE_LOCAL_PATH}`)
@@ -422,7 +452,7 @@ function remapOpenOracleSourcePath(sourcePath: string): string | undefined {
 	return undefined
 }
 
-function getOpenOracleSourceIdOffset(mainSources: unknown) {
+function getNextCompilerSourceId(mainSources: unknown) {
 	let maximumSourceId = -1
 	if (!isObjectRecord(mainSources)) return 0
 	for (const [sourcePath, sourceData] of Object.entries(mainSources)) {
@@ -447,7 +477,7 @@ function remapCompilerSourceMap(sourceMap: string, sourceIdOffset: number) {
 }
 
 function remapContractSourceMaps(contractData: unknown, sourceIdOffset: number) {
-	if (!isObjectRecord(contractData)) throw new Error('Invalid OpenOracle contract output')
+	if (!isObjectRecord(contractData)) throw new Error('Invalid compiler contract output')
 	if (!isObjectRecord(contractData['evm'])) return contractData
 	const evm = { ...contractData['evm'] }
 	for (const sectionName of ['bytecode', 'deployedBytecode']) {
@@ -488,7 +518,7 @@ function mergeCompileSources(mainSources: unknown, openOracleSources: unknown, s
 
 function mergeCompileResults(mainResult: funtypes.Static<typeof CompileResult>, openOracleResult: funtypes.Static<typeof CompileResult>, openOracleCompiler: SolcCompiler) {
 	const mergedContracts: Record<string, Record<string, unknown>> = {}
-	const openOracleSourceIdOffset = getOpenOracleSourceIdOffset(mainResult.sources)
+	const openOracleSourceIdOffset = getNextCompilerSourceId(mainResult.sources)
 
 	if (mainResult.contracts) {
 		for (const [sourcePath, contractFile] of Object.entries(mainResult.contracts)) {
@@ -516,6 +546,33 @@ function mergeCompileResults(mainResult: funtypes.Static<typeof CompileResult>, 
 		contracts: mergedContracts,
 		sources: mergeCompileSources(mainResult.sources, openOracleResult.sources, openOracleSourceIdOffset),
 	}
+}
+
+function mergeSettlementBookResult(baseResult: funtypes.Static<typeof CompileResult>, settlementResult: funtypes.Static<typeof CompileResult>) {
+	const offset = getNextCompilerSourceId(baseResult.sources)
+	const contracts = { ...baseResult.contracts }
+	// The book creates its writer in its constructor. Publish both from this same
+	// unit so the standalone writer artifact matches the constructor's bytecode.
+	for (const sourcePath of [settlementBookSourcePath, settlementStateSourcePath]) {
+		const file = settlementResult.contracts?.[sourcePath]
+		if (file === undefined) throw new Error(`Missing settlement output ${sourcePath}`)
+		contracts[sourcePath] = Object.fromEntries(Object.entries(file).map(([name, data]) => [name, ContractData.parse(remapContractSourceMaps(data, offset))]))
+	}
+	const sources = isObjectRecord(baseResult.sources) ? { ...baseResult.sources } : {}
+	if (!isObjectRecord(settlementResult.sources)) throw new Error('Missing settlement source metadata')
+	for (const [sourcePath, data] of Object.entries(settlementResult.sources)) {
+		if (!isObjectRecord(data) || typeof data['id'] !== 'number') throw new Error(`Invalid settlement source metadata ${sourcePath}`)
+		sources[`compiler-profiles/settlement-book/${sourcePath}`] = { ...data, id: data['id'] + offset, sourcePath }
+	}
+	return CompileResult.parse({
+		...baseResult,
+		contracts,
+		sources,
+		compilerProfiles: {
+			...(isObjectRecord(baseResult.compilerProfiles) ? baseResult.compilerProfiles : { main: { settings: mainCompilerSettings, version: getCompilerVersion(solc) } }),
+			settlementBook: { settings: mainCompilerSettings, version: getCompilerVersion(solc) },
+		},
+	})
 }
 
 const compileContracts = async () => {
@@ -552,7 +609,9 @@ const compileContracts = async () => {
 		const mainCompiler = selectMainCompiler(solc)
 		if (mainCompiler !== solc) console.log(`Using native solc from ${NATIVE_SOLC_PATH_VARIABLE}.`)
 		const mainResult = compileSourceMap('main contracts', mainCompiler, mainSources, mainSettings)
-		const mergedResult = sources.has(OPEN_ORACLE_LOCAL_PATH) ? CompileResult.parse(mergeCompileResults(mainResult, compileSourceMap('OpenOracle', openOracleCompiler, createOpenOracleCompilerSources(sources), openOracleCompilerSettings), openOracleCompiler)) : mainResult
+		const oracleMergedResult = sources.has(OPEN_ORACLE_LOCAL_PATH) ? CompileResult.parse(mergeCompileResults(mainResult, compileSourceMap('OpenOracle', openOracleCompiler, createOpenOracleCompilerSources(sources), openOracleCompilerSettings), openOracleCompiler)) : mainResult
+
+		const mergedResult = sources.has(settlementBookSourcePath) ? mergeSettlementBookResult(oracleMergedResult, compileSourceMap('settlement book', mainCompiler, createSettlementBookCompilerSources(sources), mainCompilerSettings)) : oracleMergedResult
 
 		if (!(await exists(ARTIFACTS_DIR))) await fs.mkdir(ARTIFACTS_DIR, { recursive: true })
 		await fs.writeFile(ARTIFACTS_JSON, JSON.stringify(mergedResult))

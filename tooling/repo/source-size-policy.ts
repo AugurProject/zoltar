@@ -35,7 +35,7 @@ export const testSourceSizeAllowances = new Map<string, SourceSizeAllowance>([
 	...allowances('Split by behavior area into sibling test files that share a fixture module.', [
 		['augurScan/tests/replay/indexer-lifecycle.test.ts', 3078],
 		['bots/chaos/tests/execution/transaction-executor.test.ts', 1847],
-		['bots/chaos/tests/monitoring/discovery.test.ts', 1576],
+		['bots/chaos/tests/monitoring/discovery.test.ts', 1573],
 		['bots/chaos/tests/runtime/dashboard-controller.test.ts', 1655],
 		['bots/liquidator/tests/dashboard/dashboard-refresh.test.ts', 2022],
 		['bots/open-oracle-arbitrager/tests/dashboard/dashboard-refresh.test.ts', 1566],

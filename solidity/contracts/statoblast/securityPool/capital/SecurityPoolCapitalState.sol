@@ -12,38 +12,6 @@ import { IERC20 } from '../../../IERC20.sol';
 import { Zoltar } from '../../../Zoltar.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
-/// @dev The ledger getters the static previews (`previewCollateral` and
-/// `previewRepairAuctionPositions`) read, since they run in the delegate's own empty context.
-interface ICapitalHost {
-	function securityPool() external view returns (address);
-	function securityMultiplierBps() external view returns (uint256);
-	function minimumCommitmentAttoEth() external view returns (uint256);
-	function ownerAccount(address owner) external view returns (SecurityPoolCapitalState.Owner memory);
-	function commitmentIndex() external view returns (SecurityPoolCommitmentIndex);
-	function repairAuctionCohort()
-		external
-		view
-		returns (
-			ISecurityPoolRepairAuctionCapital adapter,
-			uint96 positionId,
-			uint256 remainingLots,
-			uint256 repPerLot,
-			uint256 commitmentPerLot,
-			uint256 unallocatedFeesAttoEth,
-			uint256 feesPerLot,
-			uint256 feesPerLotRemainder
-		);
-	function forkAuthority() external view returns (address);
-	function importing() external view returns (bool);
-	function exported(address owner) external view returns (bool);
-	function isPriceValid() external view returns (bool);
-	function ownerConservativePrice(address owner) external view returns (uint256);
-	function demandAttoEth() external view returns (uint256);
-	function conservativePrice() external view returns (uint256);
-	function zoltar() external view returns (Zoltar);
-	function universeId() external view returns (uint248);
-}
-
 /// @dev Exact shared storage for the custody ledger and its delegates.
 /// Under delegatecall the delegates read their bindings from the clone's code; only the
 /// ledger holds assets or authorizes calls. Keep all mutable ledger state here.
@@ -179,23 +147,11 @@ abstract contract SecurityPoolCapitalState {
 		/// After the last claim it holds only rounding dust, which stays in the
 		/// ledger owned by no account.
 		uint256 unallocatedFeesAttoEth;
-		/// @dev Cumulative fees per lot since installation, scaled by
-		/// `REPAIR_AUCTION_FEES_PER_LOT_SCALE`. Every winning lot is in the cohort
-		/// from installation until its bid is claimed, so a bid is owed exactly
-		/// `filledLots * feesPerLot / scale`, floored, whatever order bids are claimed in.
+		/// @dev Cumulative fees per lot, scaled by `REPAIR_AUCTION_FEES_PER_LOT_SCALE`.
+		/// Each bid receives `filledLots * feesPerLot / scale`, floored.
 		uint256 feesPerLot;
 		/// @dev The scaled division remainder carried into the next accrual.
 		uint256 feesPerLotRemainder;
-	}
-	/// @dev Liquidation and earnings describe an unclaimed winning bid's share of
-	/// the cohort. A claimed bid's lots belong to its bidder's account.
-	struct RepairAuctionPosition {
-		address bidder;
-		uint256 principal;
-		uint256 commitment;
-		uint48 liquidationStarted;
-		bool claimed;
-		uint256 earnedAttoEth;
 	}
 	RepairAuctionCohort public repairAuctionCohort;
 
@@ -210,13 +166,6 @@ abstract contract SecurityPoolCapitalState {
 		retirementCashAttoRep -= rep;
 		account.feesAttoEth += ethFees;
 		if (commitment == 0) account.positionId = 0;
-	}
-	address internal reportOwner;
-
-	/// @dev Only the ledger's authenticated self-call inherits the report sponsor.
-	/// Reentrant external calls keep their actual caller identity.
-	function _capitalOwner() internal view returns (address) {
-		return msg.sender == address(this) && reportOwner != address(0) ? reportOwner : msg.sender;
 	}
 	function _target(Owner storage owner) internal view returns (uint256) {
 		return owner.targetHealthFactorBps == 0 ? SecurityPoolUtils.BPS_DENOMINATOR : owner.targetHealthFactorBps;

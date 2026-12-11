@@ -17,6 +17,7 @@ import {
 	statoblast_questions_QuestionLedger_QuestionLedger,
 	statoblast_questions_QuestionForker_QuestionForker,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
+	statoblast_securityPool_capital_SecurityPoolCapitalLens_SecurityPoolCapitalLens,
 	statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction,
 	statoblast_tokens_ERC1155_ERC1155,
 	statoblast_tokens_ShareToken_ShareToken,
@@ -49,6 +50,7 @@ describe('generated bot contract ABIs', () => {
 			[abis.sharedPoolPriceFeedAbi, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi],
 			[abis.questionForkerAbi, statoblast_questions_QuestionForker_QuestionForker.abi],
 			[abis.securityPoolCapitalLedgerAbi, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger.abi],
+			[abis.securityPoolCapitalLensAbi, statoblast_securityPool_capital_SecurityPoolCapitalLens_SecurityPoolCapitalLens.abi],
 			[abis.securityPoolRepairAuctionAbi, statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction.abi],
 			[abis.openOracleAbi, statoblast_openOracle_OpenOracle_OpenOracle.abi],
 			[abis.weth9Abi, statoblast_WETH9_WETH9.abi],
@@ -105,6 +107,7 @@ describe('generated bot contract ABIs', () => {
 			'deployQuestionLedgerEvent',
 			'securityPoolRuntimeIdentities',
 			'securityPoolCapitalLedgerAbi',
+			'securityPoolCapitalLensAbi',
 			'securityPoolRepairAuctionAbi',
 		])
 		expect(Object.keys(abis).sort()).toEqual([...asserted].sort())

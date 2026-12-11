@@ -88,7 +88,7 @@ function buildSourceObject(sources: ReadonlyMap<string, string>): Record<string,
 	return Object.fromEntries(Array.from(sources, ([sourcePath, content]) => [sourcePath, { content }]))
 }
 
-async function buildStandardJsonInputs(): Promise<StandardJsonInputs> {
+export async function buildStandardJsonInputs(): Promise<StandardJsonInputs> {
 	const compileModule = await import('../../solidity/ts/compile.ts')
 	const sources = await compileModule.loadContractSources()
 	return {
@@ -98,6 +98,14 @@ async function buildStandardJsonInputs(): Promise<StandardJsonInputs> {
 				language: 'Solidity',
 				settings: compileModule.mainCompilerSettings,
 				sources: buildSourceObject(compileModule.createMainCompilerSources(sources)),
+			}),
+		},
+		settlementBook: {
+			compilerVersion: toExplorerCompilerVersion(compileModule.getMainCompilerVersion()),
+			inputJson: JSON.stringify({
+				language: 'Solidity',
+				settings: compileModule.mainCompilerSettings,
+				sources: buildSourceObject(compileModule.createSettlementBookCompilerSources(sources)),
 			}),
 		},
 		openOracle: {

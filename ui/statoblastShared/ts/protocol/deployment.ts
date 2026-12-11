@@ -1,9 +1,10 @@
+import { deploymentRuntimeCodeHashes } from '@zoltar/statoblast-shared/deployment/runtimeCodeHashes'
 import * as deploymentCopy from '../copy/deployment.js'
 import { deploymentErrors } from '../copy/protocolErrors.js'
 import { questionDataContract, universeContract } from '../copy/app.js'
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { getRuntimeNetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
-import { bytesToHex, encodeDeployData, getCreateAddress, hexToBytes, keccak256, toHex, type Address, type Hash, type Hex } from '@zoltar/core-shared/evm/ethereum'
+import { bytesToHex, encodeDeployData, getCreateAddress, hexToBytes, keccak256, toHex, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import type { DeploymentStatusSnapshot, DeploymentStep, DeploymentStepId, ReadClient, WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import {
 	assertDeploymentStepRuntimeCode,
@@ -25,21 +26,7 @@ import { PROXY_DEPLOYER_ADDRESS, ZERO_SALT } from './deploymentHelpers.js'
 
 export { loadErc20Balance } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
 
-export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameFactory: '0xb7fa2acd7f23778c7f87dea64aa994969a7c6a71ab01405166cb23e764e904c5',
-	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
-	sharedPoolPriceFeedImplementation: '0x245c462e94ecf694a38051659680bb327d308bbc4e684adbb52e4e084dc8d1e7',
-	securityPoolFactory: '0x0a67d6ce504519ff52e42dcc6a38db1cd786870b0ca5fb0224f9ff5f2bfbfd79',
-	questionForker: '0x2248f066b3129509462ddbb44bba8717be197d15c2cddf7caa2cbb9e98d2d496',
-	shareTokenFactory: '0x81b8f55abbd4785b15c57e1f16d568d2c9a02e59ec655e285ddc4aecf844a6ce',
-}
-
-const EXPECTED_NO_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	...EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0xd6ea63112878487d90b04efc520d7836105919a9f2e4cecc83e583c90c6ec061',
-	questionForker: '0x2ca7973035949748413ab838b3f39534c25d0a3c5d2375620e992c99e8178b4a',
-	shareTokenFactory: '0xa915944a1073649f65003c8212c45817f8cbef0412825483e7ef3805209e416b',
-}
+export const EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES = deploymentRuntimeCodeHashes.sepolia.yes.statoblast
 
 /** Fee-stream end granularity the settlement book implementation is deployed with; see `getSecurityPoolModuleByteCode`. */
 const SETTLEMENT_FEE_END_GRANULARITY_SECONDS = 86_400n
@@ -63,6 +50,9 @@ function runtimeWithImmutables(artifact: { evm: { deployedBytecode: { object: st
 function moduleRuntimeCode(module: (typeof securityPoolModuleDeployments)[number], addresses: ReturnType<typeof getInfraContractAddresses>) {
 	const address = addresses[module.id]
 	switch (module.id) {
+		// The capital implementation creates the shared stateless lens at its first CREATE.
+		case 'securityPoolCapitalLedgerImplementation':
+			return runtimeWithImmutables(module.artifact, [getCreateAddress({ from: address, nonce: 1n })])
 		// Capital delegates pin their own address to reject direct (non-delegate) calls.
 		case 'securityPoolCapitalLifecycleDelegate':
 		case 'securityPoolCapitalRepairAuctionDelegate':
@@ -88,29 +78,9 @@ export function assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes(
 	return assertStaticDeploymentArtifactRuntimeCodeHashes(parameters)
 }
 
-const EXPECTED_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	escalationGameFactory: '0xb7fa2acd7f23778c7f87dea64aa994969a7c6a71ab01405166cb23e764e904c5',
-	openOracle: '0x994db45e5c25cab071f7f8cfecbe28badd177f9015fd8efe58f17dbf18aab408',
-	sharedPoolPriceFeedImplementation: '0xe25ef020bb94b10c7c9e6895f5c7b9628102d7857f0e0971948057bc46bb753d',
-	securityPoolFactory: '0x38fab52529b5188af9639ba27a540cc8a7bcaee8fba78bcbda1bc2f7eeead503',
-	questionForker: '0x2aac10afb7efb03c26381289c9e894c04890b3786fa76a977ca2e333b334bc34',
-	shareTokenFactory: '0x05badfdcb2798891f95f0c5ae56f6c2d760cd8041c9aa08e7fe56ff6b0ed0505',
-}
-
-const EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES: Readonly<Partial<Record<DeploymentStepId, Hash>>> = {
-	...EXPECTED_MAINNET_RUNTIME_CODE_HASHES,
-	securityPoolFactory: '0x7e26de4d35d0f9691dbecded3ed9d51e3eea8278e1990c45f88b1df0fb1362c1',
-	questionForker: '0x8a97d296f1fb8413be4b9042cc6cd5b5b67c647f96a66dece5c4118bdbe1dc49',
-	shareTokenFactory: '0x4fafc9b2af51e65360e946d5a29e70a91e2552e2195cedcb6ed98c72d8ced6e8',
-}
-const EXPECTED_PUBLIC_RUNTIME_CODE_HASHES = {
-	mainnet: { yes: EXPECTED_MAINNET_RUNTIME_CODE_HASHES, no: EXPECTED_NO_MAINNET_RUNTIME_CODE_HASHES },
-	sepolia: { yes: EXPECTED_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES, no: EXPECTED_NO_SEPOLIA_STATOBLAST_DEPLOYMENT_RUNTIME_CODE_HASHES },
-}
-
 export function getDeploymentSteps(profile: NetworkProfile = getRuntimeNetworkProfile(), wait?: Parameters<typeof getZoltarDeploymentSteps>[1]): DeploymentStep[] {
 	const addresses = getInfraContractAddresses(profile)
-	const expectedRuntimeCodeHashes = profile.id === 'simulation' ? undefined : EXPECTED_PUBLIC_RUNTIME_CODE_HASHES[profile.id][profile.genesisOutcome]
+	const expectedRuntimeCodeHashes = profile.id === 'simulation' ? undefined : deploymentRuntimeCodeHashes[profile.id][profile.genesisOutcome].statoblast
 	const steps: DeploymentStep[] = [
 		// Statoblast replaces the deployment status oracle step: the statoblast oracle
 		// must monitor additional Statoblast contracts, so it is deployed with

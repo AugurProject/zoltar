@@ -1,4 +1,4 @@
-import { securityPoolCapitalLedgerAbi, securityPoolCommitmentIndexAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
+import { securityPoolCapitalLensAbi, securityPoolCapitalLedgerAbi, securityPoolCommitmentIndexAbi, zoltarAbi } from '@zoltar/bot-shared/contracts/abi'
 import { decodeFunctionData, parseTransaction, type TransactionReceipt } from '@zoltar/bot-shared/ethereum'
 import { settledQuorumValue } from '@zoltar/bot-shared/monitoring/read-quorum'
 import type { RpcQuorumRequirement } from '@zoltar/bot-shared/monitoring/rpc-quorum-policy'
@@ -68,7 +68,8 @@ export async function explainTakeoverReceiptExpiry(intent: PendingTransactionInt
 
 /** A claimed bid's lots joined its bidder's own position; an unclaimed bid's lots are still in the auction cohort. A bid that won no lots joined no position. */
 async function claimedBidPositionId(client: ReadClient, atReceipt: { address: `0x${string}`; abi: typeof securityPoolCapitalLedgerAbi; blockNumber: bigint }, bidId: bigint) {
-	const [bid] = await client.readContract({ ...atReceipt, functionName: 'repairAuctionPositions', args: [[bidId]] })
+	const lens = await client.readContract({ ...atReceipt, functionName: 'lens' })
+	const [bid] = await client.readContract({ ...atReceipt, address: lens, abi: securityPoolCapitalLensAbi, functionName: 'repairAuctionPositions', args: [atReceipt.address, [bidId]] })
 	if (bid === undefined || !bid.claimed || bid.principal === 0n) return 0n
 	return (await client.readContract({ ...atReceipt, functionName: 'ownerAccount', args: [bid.bidder] })).positionId
 }

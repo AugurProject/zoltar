@@ -32,8 +32,9 @@
 							>.
 						</li>
 						<li>
-							Review the pinned runtime-code hashes: the <code>EXPECTED_*_RUNTIME_CODE_HASHES</code> maps in <a href="https://github.com/AugurProject/statoblast/blob/main/ui/zoltarShared/ts/protocol/deployment.ts"><code>ui/zoltarShared/ts/protocol/deployment.ts</code></a> and <a href="https://github.com/AugurProject/statoblast/blob/main/ui/statoblastShared/ts/protocol/deployment.ts"><code>ui/statoblastShared/ts/protocol/deployment.ts</code></a
-							>. Check them in three ways, then publish the reviewed hashes with the release:
+							Run <code>bun run generate:runtime-hashes</code> to regenerate the committed Statoblast, Trading and factory-created runtime pins from isolated local deployments, then review the changes in <a href="https://github.com/AugurProject/statoblast/blob/main/shared/statoblast/ts/deployment/runtimeCodeHashes.generated.ts"><code>runtimeCodeHashes.generated.ts</code></a
+							>. Run <code>bun run check:runtime-hashes</code> to verify freshness without rewriting the snapshot. Also review Zoltar’s <code>EXPECTED_*_RUNTIME_CODE_HASHES</code> maps in <a href="https://github.com/AugurProject/statoblast/blob/main/ui/zoltarShared/ts/protocol/deployment.ts"><code>ui/zoltarShared/ts/protocol/deployment.ts</code></a
+							>. Check the release in three ways, then publish the reviewed hashes:
 							<ul>
 								<li>Run <code>bun ./tooling/testing/bun-test.mts --preload ./bun-test-setup-ui.ts ui/zoltar/ts/tests/protocol/deployment.test.ts ui/statoblast/ts/tests/protocol/deployment.test.ts</code>. It confirms that a clean local build still matches the pinned hashes of the directly compiled steps (the deployment status oracle, Multicall3, ZoltarQuestionData, and six Statoblast artifacts); it does not cover the other pinned contracts.</li>
 								<li>On Sepolia, rerun <code>bun run deploy:testnet</code>. It checks the runtime code of every installed contract against its pinned hash. It is not read-only: it needs <code>PRIVATE_KEY</code>, deploys any missing step, and then runs explorer verification.</li>
