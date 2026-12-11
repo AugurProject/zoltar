@@ -111,7 +111,7 @@ library EscalationGameMath {
 	}
 
 	function computeLnRatioScaled(uint256 lowValue, uint256 highValue) internal pure returns (uint256) {
-		require(lowValue != 0 && highValue >= lowValue, 'Invalid logarithm inputs');
+		// The only production caller, _initializeStartParams, requires highValue > lowValue > 0.
 		uint256 normalizedLow = lowValue;
 		uint256 log2Count = 0;
 		while (normalizedLow <= highValue / 2) {

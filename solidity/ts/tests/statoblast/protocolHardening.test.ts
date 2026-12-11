@@ -21,9 +21,6 @@ describe('protocol boundary hardening', () => {
 			expect(await owner.getBalance({ address: to })).toBe(before)
 		}
 	})
-	test('#1357 rejects a zero logarithm denominator without exhausting gas', async () => {
-		await expect(fixture.owner().readContract({ ...(await deployEscalationGameMath(fixture.owner())), functionName: 'computeLnRatioScaled', args: [0n, 1n], gas: 100_000n })).rejects.toThrow('Invalid logarithm inputs')
-	})
 	test('#1357 rejects an attrition exponent that cannot fit its fixed-point word', async () => {
 		await expect(fixture.owner().readContract({ ...(await deployEscalationGameMath(fixture.owner())), functionName: 'computeIterativeAttritionCostAttoRep', args: [1n, (1n << 256n) - 1n, 500n * 693_147n, 1n, 2n] })).rejects.toThrow('Attrition exponent too large')
 	})

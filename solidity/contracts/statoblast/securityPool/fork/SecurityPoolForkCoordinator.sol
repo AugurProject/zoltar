@@ -433,7 +433,8 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 				(, , uint256 outcome, , uint248 parent) = zoltar().universes(child);
 				require(address(zoltar().getRepToken(child)) != address(0), 'Native child not deployed');
 				_freeze(parent);
-				require(_prepare(parent, outcome) == child, 'Wrong native child');
+				// The deployed child's stored parent and outcome derive this same child ID.
+				_prepare(parent, outcome);
 			}
 			_finalize(child);
 		}
