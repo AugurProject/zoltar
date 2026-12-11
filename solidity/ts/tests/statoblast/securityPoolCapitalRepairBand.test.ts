@@ -1,4 +1,5 @@
 import { readOwnerCollateral } from '../../testSupport/capitalLens'
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -41,7 +42,7 @@ describe('capital repairs never leave a position between the liquidation and con
 	const deposit = (client: WriteClient, amount: bigint) => writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address: ledger, functionName: 'deposit', args: [amount] }))
 	const setCommitment = (client: WriteClient, commitment: bigint) => writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address: ledger, functionName: 'setCommitment', args: [commitment] }))
 	const serve = (client: WriteClient, id: bigint) => writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address: ledger, functionName: 'serveRetirement', args: [id] }))
-	const take = (client: WriteClient, id: bigint, amount: bigint) => writeContractAndWait(client, () => client.writeContract({ abi: artifact.abi, address: ledger, functionName: 'takeOver', args: [id, amount, 0n, 10_000n * E] }))
+	const take = (client: WriteClient, id: bigint, amount: bigint) => writeContractAndWait(client, async () => client.sendTransaction(await takeoverRequest(client, ledger, id, amount, 0n, 10_000n * E)))
 	const commit = async (client: WriteClient, rep: bigint, commitment: bigint) => {
 		await deposit(client, rep)
 		await setCommitment(client, commitment)

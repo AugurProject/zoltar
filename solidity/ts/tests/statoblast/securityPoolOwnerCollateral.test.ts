@@ -1,4 +1,5 @@
 import { readOwnerCollateral } from '../../testSupport/capitalLens'
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -153,7 +154,7 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		await demand(100n * E)
 		await price(2n * E)
 		await getAnvilWindowEthereum().advanceTime(1800n)
-		await writeContractAndWait(keeper, () => keeper.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'takeOver', args: [id, 50n * E, 0n, 200n * E] }))
+		await writeContractAndWait(keeper, async () => keeper.sendTransaction(await takeoverRequest(keeper, ledger, id, 50n * E, 0n, 200n * E)))
 		const source = await position(id)
 		const receiver = await position((await account(keeper)).positionId)
 		expect(receiver.rep).toBeGreaterThan(200n * E)
@@ -172,8 +173,8 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		await getAnvilWindowEthereum().advanceTime(3601n)
 		expect((await account(keeper)).freeAttoRep).toBe(200n * E)
 		expect((await account(keeper)).positionId).toBe(0n)
-		await expect(writeContractAndWait(keeper, () => keeper.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'takeOver', args: [id, 50n * E, 0n, 200n * E - 1n] }))).rejects.toThrow('Receiver consent exceeded')
-		await writeContractAndWait(keeper, () => keeper.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'takeOver', args: [id, 50n * E, 0n, 200n * E] }))
+		await expect(writeContractAndWait(keeper, async () => keeper.sendTransaction(await takeoverRequest(keeper, ledger, id, 50n * E, 0n, 200n * E - 1n)))).rejects.toThrow('Receiver consent exceeded')
+		await writeContractAndWait(keeper, async () => keeper.sendTransaction(await takeoverRequest(keeper, ledger, id, 50n * E, 0n, 200n * E)))
 		expect((await account(keeper)).freeAttoRep).toBe(0n)
 		expect((await position((await account(keeper)).positionId)).commitment).toBe(50n * E)
 	})
@@ -202,7 +203,7 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		await retire(keeper)
 		await price(2n * E)
 		await getAnvilWindowEthereum().advanceTime(3601n)
-		const takeover = () => writeContractAndWait(keeper, () => keeper.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'takeOver', args: [source, 50n * E, 0n, 0n] }))
+		const takeover = async () => writeContractAndWait(keeper, async () => keeper.sendTransaction(await takeoverRequest(keeper, ledger, source, 50n * E, 0n, 0n)))
 		await expect(takeover()).rejects.toThrow('Receiver retirement differs')
 		expect((await position(receiver)).commitment).toBe(100n * E)
 		await expect(writeContractAndWait(keeper, () => keeper.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'setCommitment', args: [100n * E] }))).rejects.toThrow('Retirement pending')

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
+import { Pagination } from '../../Pagination.sol';
+
 import { Constants } from '../../Constants.sol';
 import { CheckedCast } from '../../CheckedCast.sol';
 
@@ -232,9 +234,7 @@ contract SecurityPool is ISecurityPool {
 	}
 	function getQuestions(uint256 start, uint256 count) external view returns (uint256[] memory page) {
 		require(start <= questions.length, 'Invalid question page');
-		count = Math.min(count, questions.length - start);
-		page = new uint256[](count);
-		for (uint256 i; i < count; i++) page[i] = questions[start + i];
+		return Pagination.questionPage(questions, start, count);
 	}
 	/// @notice This pool's canonical ledger of `questionId` in `universeId`, from the factory's registry.
 	function getQuestionLedger(uint256 questionId, uint248 universeId) public view returns (IQuestionLedger pool) {

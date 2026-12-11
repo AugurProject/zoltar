@@ -1,4 +1,5 @@
 import { readRepairAuctionPositions, readOwnerCollateral } from '../testSupport/capitalLens'
+import { takeoverRequest } from '../testSupport/simulator/utils/contracts/takeover'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, getAddress, parseAbiItem, toEventSelector, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
@@ -216,7 +217,7 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 				} else if (choice === 3 && !forked) await setPrice(pick([UNIT, UNIT / 2n, (UNIT * 3n) / 4n, UNIT - 1n]))
 				else if (choice === 4) {
 					// Third parties cannot act on the shared cohort position. A deposit credits only its caller.
-					expect(await reasonOf(() => keeper.simulateContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [cohortId, LOT, 0n, 0n] }))).not.toBe('no revert')
+					expect(await reasonOf(async () => keeper.call(await takeoverRequest(keeper, capital, cohortId, LOT, 0n, 0n)))).not.toBe('no revert')
 					expect(await reasonOf(() => keeper.simulateContract({ abi: capitalArtifact.abi, address: capital, functionName: 'serveRetirement', args: [cohortId] }))).not.toBe('no revert')
 					expect(await reasonOf(() => keeper.simulateContract({ abi: capitalArtifact.abi, address: capital, functionName: 'registerRepairAuctionBidder', args: [keeper.account.address] }))).toContain('Only the repair auction')
 				} else if (choice === 5 && !forked && !owners.some(holder => holder.takenOver)) {
