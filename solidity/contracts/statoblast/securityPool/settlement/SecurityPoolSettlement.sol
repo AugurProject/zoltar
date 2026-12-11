@@ -23,6 +23,8 @@ contract SecurityPoolSettlement {
 	uint256 private constant RESOLUTION_FEE_DENOMINATOR = 10_000 * 365 days;
 	/// @dev Each settlement clone binds its security pool and that pool's collateral token as ABI words.
 	uint256 private constant BINDING_WORDS = 2;
+	uint256 private constant SECURITY_POOL_BINDING_INDEX = 0;
+	uint256 private constant COLLATERAL_TOKEN_BINDING_INDEX = 1;
 	bool private operationEntered;
 	event ResolutionFeeCharged(uint248 indexed universeId, uint256 indexed questionId, uint256 amountAttoEth);
 	modifier nonReentrantOperation() {
@@ -67,11 +69,11 @@ contract SecurityPoolSettlement {
 
 	/// @notice The security pool that created this custody and authenticates its callbacks.
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS));
+		return ISecurityPool(SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, BINDING_WORDS));
 	}
 
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return IERC20(SecurityPoolBoundClones.boundAddress(COLLATERAL_TOKEN_BINDING_INDEX, BINDING_WORDS));
 	}
 
 	modifier onlySecurityPool() {
