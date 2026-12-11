@@ -1,16 +1,16 @@
 import type { ContractReference } from './contract-reference-metadata.mts'
 export const questionLedgerContractReference: ContractReference = {
-	compiledAbiFingerprint: '70bb3ddf0baad078fc868b9b5a38dcc23c563e46f1cabda686499013e48559c3',
+	compiledAbiFingerprint: 'b27889e28bc3887a96922bddc70aabe8c71cdbbd7af46c025be0da961e8e6689',
 	name: 'QuestionLedger',
 	interactionNotes: 'See the [security pool module boundaries](./contract-inventory.html#security-pool-boundary) for capital, settlement, and reporter custody.',
 	purpose: 'Question ledger for one shared security pool, question and universe. Shares and reporting are question-specific; provider capital, settlement cash and fees are accounted centrally.',
-	readAbiFingerprint: 'a93a714c9907ee3cfe67f24710c5c32d003a2cce8a4bb1d3681005cbad47a4e3',
+	readAbiFingerprint: '5b61f26412293ca62047c21184970f93a5dd367815596708d46c10a2eec0a981',
 	readSurface:
-		'Read security pool owner positions from the capital ledger and question fee streams from the settlement book. Amounts named `AttoEth` use raw units of the security pool collateral token; no token metadata is required. Each question ledger is a clone of one shared implementation; its code binds its canonical security pool, parent, share token, price feed, REP token, universe, question and security multiplier, and exposes the security pool as `securityPool`. After the security pool registers the ledger, question storage mirrors settlement cash, share supply and `lastSettlementSecurityPoolTime`, the security pool time of its last checkpoint. Fee stream deadlines use native time; question storage does not enumerate owners. `requirePurchaseOpen` reverts unless the ledger is operational and unforked, reporting has not started, no inherited fork outcome exists and the question has not ended; the security pool calls it before purchase accounting. `additionalMintCapacityAttoEth` is zero once the question ends, reporting starts or its admission policy rejects it; otherwise it returns available shared capacity, excluding existing question collateral. `attoSharesToAttoEth` and `attoEthToAttoShares` quote central settlement including fork recovery rights. The collateral quote projects holding fees through the effective price checkpoint. After the source book seals, active source claims quote zero current collateral; protected claims finalized in that source retain their ordinary quotes. `isEscalationResolved` recognizes inherited final outcomes and locally finalized reports. The settlement book tracks each question’s fee stream. An unreported question can continue paying fees after its calendar end until reporting starts. `initialReportingResponseWindow` returns the seconds between the first report and ordinary escalation game activation, and can be read before a game exists. Additional validated configuration and accounting getters: `questionId`, `universeId`, `initialEscalationGameDepositAttoRep`, `zoltar`, `parent`, `shareToken`, `repToken`, `priceFeed`, `openOracle`, `escalationGameFactory`, `escalationGame`, `questionData`, `questionForker`, `securityPoolFactory`, `settlementCollateralAttoEth`, `statoblastSecurityMultiplierBps`, `shareTokenSupplyAttoShares`, `lastSettlementSecurityPoolTime`, `systemState`, `securityPool`.',
+		'Read security pool owner positions from the capital ledger and question fee streams from the settlement book. Amounts named `AttoEth` use raw units of the security pool collateral token; no token metadata is required. Each question ledger is a clone of one shared implementation; its code binds its canonical security pool, parent, share token, price feed, REP token, universe, question and security multiplier, and exposes the security pool as `securityPool`. After the security pool registers the ledger, question storage mirrors settlement cash, share supply and `lastSettlementSecurityPoolTime`, the security pool time of its last checkpoint. Fee stream deadlines use native time; question storage does not enumerate owners. `requireCompleteSetMintOpen` reverts unless the ledger is operational and unforked, reporting has not started, no inherited fork outcome exists and the question has not ended; the security pool calls it before complete-set mint accounting. `additionalMintCapacityAttoEth` is zero once the question ends, reporting starts or its admission policy rejects it; otherwise it returns available shared capacity, excluding existing question collateral. `attoSharesToAttoEth` and `attoEthToAttoShares` quote central settlement including fork recovery rights. The collateral quote projects holding fees through the effective price checkpoint. After the source book seals, active source claims quote zero current collateral; protected claims finalized in that source retain their ordinary quotes. `isEscalationResolved` recognizes inherited final outcomes and locally finalized reports. The settlement book tracks each question’s fee stream. An unreported question can continue paying fees after its calendar end until reporting starts. `initialReportingResponseWindow` returns the seconds between the first report and ordinary escalation game activation, and can be read before a game exists. Additional validated configuration and accounting getters: `questionId`, `universeId`, `initialEscalationGameDepositAttoRep`, `zoltar`, `parent`, `shareToken`, `repToken`, `priceFeed`, `openOracle`, `escalationGameFactory`, `escalationGame`, `questionData`, `questionForker`, `securityPoolFactory`, `settlementCollateralAttoEth`, `statoblastSecurityMultiplierBps`, `shareTokenSupplyAttoShares`, `lastSettlementSecurityPoolTime`, `systemState`, `securityPool`.',
 	securityBoundary:
 		'Price-sensitive withdrawal, commitment-increase, and liquidation calls depend on [A16 timely inclusion](./security-model.html#assumption-a16), [A21 REP and selected collateral behavior](./security-model.html#assumption-a21), [A19 observable correctable price](./security-model.html#assumption-a19), and [A06 lifecycle executors](./security-model.html#assumption-a06). User-initiated question ledger calls additionally depend on [A28 account authority](./security-model.html#assumption-a28).',
 	readDeclarations: [
-		{ name: 'requirePurchaseOpen' },
+		{ name: 'requireCompleteSetMintOpen' },
 		{
 			name: 'attoSharesToAttoEth',
 		},
@@ -147,19 +147,19 @@ export const questionLedgerContractReference: ContractReference = {
 			signals: 'Relevant share, reporting or central accounting events; no standalone vault accounting.',
 		},
 		{
-			call: '`applyPurchase(cash, minted, supply, collateral, timestamp)`',
+			call: '`applyCompleteSetMint(cash, minted, supply, collateral, timestamp)`',
 			caller: 'The bound settlement module',
-			effect: 'Applies the funded purchase’s final supply, collateral and settlement-time snapshot and emits the purchase accounting events.',
-			declarations: [{ name: 'applyPurchase' }],
+			effect: 'Applies the funded complete-set mint’s final supply, collateral and settlement-time snapshot and emits the complete-set mint accounting events.',
+			declarations: [{ name: 'applyCompleteSetMint' }],
 			preconditions: 'Operational unforked universe, reporting not started, question not ended and no inherited fork outcome. Settlement has updated backing and refreshed holding fees.',
 			signals: 'CompleteSetCreated and QuestionAccountingCheckpoint.',
 		},
 		{
-			call: '`mintPurchasedShares(recipient, minted)`',
+			call: '`mintCompleteSetShares(recipient, minted)`',
 			caller: 'The bound settlement module',
-			effect: 'Mints complete sets directly to the recipient, invoking its ERC-1155 callback after settlement has applied question accounting and funded purchase fees.',
-			declarations: [{ name: 'mintPurchasedShares' }],
-			preconditions: 'Settlement invokes this final step of its funded purchase; the share token requires a positive mint amount and a valid recipient.',
+			effect: 'Mints complete sets directly to the recipient, invoking its ERC-1155 callback after settlement has applied question accounting and funded complete-set mint fees.',
+			declarations: [{ name: 'mintCompleteSetShares' }],
+			preconditions: 'Settlement invokes this final step of its funded complete-set mint; the share token requires a positive mint amount and a valid recipient.',
 			signals: 'Share-token mint events and recipient acceptance callback.',
 		},
 		{

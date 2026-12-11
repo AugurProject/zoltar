@@ -129,7 +129,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		expect(await owner.readContract({ ...ledger, functionName: 'securityPool' })).toBe(zeroAddress)
 		// Capacity and collateralized entry points call the security pool, which has no code here.
 		await expect(owner.readContract({ ...ledger, functionName: 'additionalMintCapacityAttoEth' })).rejects.toThrow()
-		await expect(owner.simulateContract({ ...ledger, functionName: 'applyPurchase', args: [unit, unit, unit, unit, 0n] })).rejects.toThrow()
+		await expect(owner.simulateContract({ ...ledger, functionName: 'applyCompleteSetMint', args: [unit, unit, unit, unit, 0n] })).rejects.toThrow()
 	})
 
 	test('a foreign question ledger clone bound to a real pool, share token and REP never operates', async () => {
@@ -159,7 +159,7 @@ describe('Statoblast: lazily reached fork branch paths', () => {
 		await expect(owner.simulateContract({ ...ledger, functionName: 'depositWalletRepToEscalationGame', args: [YES, unit] })).rejects.toThrow('Not initialized')
 		await expect(owner.simulateContract({ ...ledger, functionName: 'redeemCompleteSet', args: [0n] })).rejects.toThrow('Not initialized')
 		await expect(owner.simulateContract({ ...ledger, functionName: 'redeemShares' })).rejects.toThrow('Not initialized')
-		await expect(owner.simulateContract({ ...ledger, account: services.address, functionName: 'applyPurchase', args: [unit, unit, unit, unit, 0n] })).rejects.toThrow('Not initialized')
+		await expect(owner.simulateContract({ ...ledger, account: services.address, functionName: 'applyCompleteSetMint', args: [unit, unit, unit, unit, 0n] })).rejects.toThrow('Not initialized')
 		const pairFactory = await deployContract(owner, encodeDeployData({ abi: pairFactoryArtifact.abi, bytecode: `0x${pairFactoryArtifact.evm.bytecode.object}`, args: [getInfraContractAddresses().securityPoolFactory, 30n] }))
 		await expect(owner.simulateContract({ abi: pairFactoryArtifact.abi, address: pairFactory, functionName: 'createPair', args: [clone] })).rejects.toThrow('Noncanonical question ledger')
 		await e2e.forkOn(owner, U0, await e2e.unrelatedQuestion('Foreign ledger clone fork'))

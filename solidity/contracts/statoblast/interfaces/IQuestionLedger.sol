@@ -47,9 +47,9 @@ interface IQuestionLedger {
 
 	function updateSettlementCollateral() external;
 
-	function requirePurchaseOpen() external view;
-	function applyPurchase(uint256 cash, uint256 minted, uint256 supply, uint256 collateral, uint48 timestamp) external;
-	function mintPurchasedShares(address recipient, uint256 minted) external;
+	function requireCompleteSetMintOpen() external view;
+	function applyCompleteSetMint(uint256 cash, uint256 minted, uint256 supply, uint256 collateral, uint48 timestamp) external;
+	function mintCompleteSetShares(address recipient, uint256 minted) external;
 	function redeemCompleteSet(uint256 amountAttoShares) external;
 
 	function escalationGame() external view returns (EscalationGame);

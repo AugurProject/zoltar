@@ -16,7 +16,7 @@ import { getInfraContractAddresses } from '../../testSupport/simulator/utils/con
 import { getTestSecurityPoolModules } from '../../testSupport/simulator/utils/contracts/deployTestSecurityPool'
 import { getRepTokenAddress, getZoltarAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { boundCloneInitCode } from '../../testSupport/boundClones'
-import { mintPurchasedShares, redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/questionLedger'
+import { mintCompleteSetShares, redeemCompleteSet } from '../../testSupport/simulator/utils/contracts/questionLedger'
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
@@ -233,7 +233,7 @@ describe('Statoblast: central security pool and native question integration', ()
 	test('bound native entry points cannot bypass purchase fees or create manual competing backing', async () => {
 		await fixture.prepare()
 		const pool = fixture.poolFor(fixture.base.questionId).questionLedger
-		await expect(mintPurchasedShares(fixture.other(), pool, unit)).rejects.toThrow('Use security pool purchase')
+		await expect(mintCompleteSetShares(fixture.other(), pool, unit)).rejects.toThrow('Use security pool mint')
 		// Encode the removed selector explicitly so the EVM, rather than the current ABI encoder, rejects it.
 		const data = encodeFunctionData({ abi: parseAbi(['function depositRepToVault(uint256,uint256)']), functionName: 'depositRepToVault', args: [100n * unit, 15_000n] })
 		// The simulator executes and reports reverting transactions before mining them.
@@ -271,7 +271,7 @@ describe('Statoblast: central security pool and native question integration', ()
 		const settlement = await fixture.owner().readContract({ ...securityPool(), functionName: 'settlement' })
 		const snapshot = () => fixture.owner().readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'snapshotQuestion', args: [pool] })
 		const before = await snapshot()
-		await expect(mintPurchasedShares(caller, pool, unit)).rejects.toThrow('Use security pool purchase')
+		await expect(mintCompleteSetShares(caller, pool, unit)).rejects.toThrow('Use security pool mint')
 		expect(await demand()).toBe(beforeDemand)
 		expect(await snapshot()).toEqual(before)
 		// The same registered pool can mint through the purchase that funds settlement.

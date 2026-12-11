@@ -700,7 +700,7 @@ export const questionLedgerAbi = [
 	{ type: 'function', name: 'additionalMintCapacityAttoEth', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{
 		type: 'function',
-		name: 'applyPurchase',
+		name: 'applyCompleteSetMint',
 		stateMutability: 'nonpayable',
 		inputs: [
 			{ name: 'cash', type: 'uint256', internalType: 'uint256' },
@@ -746,7 +746,7 @@ export const questionLedgerAbi = [
 	{ type: 'function', name: 'lastSettlementSecurityPoolTime', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
 	{
 		type: 'function',
-		name: 'mintPurchasedShares',
+		name: 'mintCompleteSetShares',
 		stateMutability: 'nonpayable',
 		inputs: [
 			{ name: 'recipient', type: 'address', internalType: 'address' },
@@ -764,7 +764,7 @@ export const questionLedgerAbi = [
 	{ type: 'function', name: 'redeemShares', stateMutability: 'nonpayable', inputs: [], outputs: [] },
 	{ type: 'function', name: 'refreshSecurityPoolFees', stateMutability: 'nonpayable', inputs: [], outputs: [] },
 	{ type: 'function', name: 'repToken', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract ReputationToken' }] },
-	{ type: 'function', name: 'requirePurchaseOpen', stateMutability: 'view', inputs: [], outputs: [] },
+	{ type: 'function', name: 'requireCompleteSetMintOpen', stateMutability: 'view', inputs: [], outputs: [] },
 	{ type: 'function', name: 'securityPool', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract ISecurityPool' }] },
 	{ type: 'function', name: 'securityPoolFactory', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract ISecurityPoolFactory' }] },
 	{ type: 'function', name: 'settlementCollateralAttoEth', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }] },
@@ -2432,6 +2432,16 @@ export const securityPoolAbi = [
 	{ type: 'function', name: 'originUniverseId', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint248', internalType: 'uint248' }] },
 	{
 		type: 'function',
+		name: 'prepareCompleteSetMint',
+		stateMutability: 'nonpayable',
+		inputs: [
+			{ name: 'universeId', type: 'uint248', internalType: 'uint248' },
+			{ name: 'questionId', type: 'uint256', internalType: 'uint256' },
+		],
+		outputs: [{ name: 'pool', type: 'address', internalType: 'contract IQuestionLedger' }],
+	},
+	{
+		type: 'function',
 		name: 'prepareForkChild',
 		stateMutability: 'nonpayable',
 		inputs: [
@@ -2439,16 +2449,6 @@ export const securityPoolAbi = [
 			{ name: 'outcome', type: 'uint256', internalType: 'uint256' },
 		],
 		outputs: [],
-	},
-	{
-		type: 'function',
-		name: 'prepareSettlementPurchase',
-		stateMutability: 'nonpayable',
-		inputs: [
-			{ name: 'universeId', type: 'uint248', internalType: 'uint248' },
-			{ name: 'questionId', type: 'uint256', internalType: 'uint256' },
-		],
-		outputs: [{ name: 'pool', type: 'address', internalType: 'contract IQuestionLedger' }],
 	},
 	{ type: 'function', name: 'priceFeed', stateMutability: 'view', inputs: [{ name: 'universeId', type: 'uint248', internalType: 'uint248' }], outputs: [{ name: '', type: 'address', internalType: 'address' }] },
 	{ type: 'function', name: 'purchaseFeePeriod', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'uint48', internalType: 'uint48' }] },
@@ -3108,17 +3108,7 @@ export const securityPoolSettlementAbi = [
 	{ type: 'function', name: 'ledger', stateMutability: 'view', inputs: [], outputs: [{ name: '', type: 'address', internalType: 'contract SecurityPoolSettlementBook' }] },
 	{
 		type: 'function',
-		name: 'onQuestionFinalityChanged',
-		stateMutability: 'nonpayable',
-		inputs: [
-			{ name: 'pool', type: 'address', internalType: 'contract IQuestionLedger' },
-			{ name: 'finalAfter', type: 'uint48', internalType: 'uint48' },
-		],
-		outputs: [],
-	},
-	{
-		type: 'function',
-		name: 'purchase',
+		name: 'mintCompleteSets',
 		stateMutability: 'nonpayable',
 		inputs: [
 			{ name: 'trader', type: 'address', internalType: 'address' },
@@ -3133,6 +3123,16 @@ export const securityPoolSettlementAbi = [
 			{ name: 'minted', type: 'uint256', internalType: 'uint256' },
 			{ name: 'fee', type: 'uint256', internalType: 'uint256' },
 		],
+	},
+	{
+		type: 'function',
+		name: 'onQuestionFinalityChanged',
+		stateMutability: 'nonpayable',
+		inputs: [
+			{ name: 'pool', type: 'address', internalType: 'contract IQuestionLedger' },
+			{ name: 'finalAfter', type: 'uint48', internalType: 'uint48' },
+		],
+		outputs: [],
 	},
 	{
 		type: 'function',
@@ -4884,7 +4884,7 @@ export const deployQuestionLedgerEvent = {
 
 export const securityPoolRuntimeIdentities = {
 	SecurityPool: {
-		runtimeCodeHash: '0xbd8a9ff3ae16ea929ffa02d031fe5f86c89d2130c6abe9dfd3dc7e318c495f48',
+		runtimeCodeHash: '0xdc80e61e4a26917eeebfe4e2272375cefaa76d544b55921ca15ae370edf1fc89',
 		runtimeCodeLength: 14960,
 		immutableReferences: {
 			'29167': [
@@ -4948,7 +4948,7 @@ export const securityPoolRuntimeIdentities = {
 	SecurityPoolCapitalLedger: { runtimeCodeHash: '0xb4323864df8de2ef5b2dffdb858d78e25d2e3e3e2fd6586f8d2e0d3908f82a12', runtimeCodeLength: 18114, immutableReferences: { '32007': [{ length: 32, start: 9331 }] } },
 	SecurityPoolCommitmentIndex: { runtimeCodeHash: '0x9a835b9995689b628fa824d34ba748b2517729caa0b9d55d17e0dc3595907ece', runtimeCodeLength: 21034, immutableReferences: {} },
 	SecurityPoolCapitalFeeStreams: { runtimeCodeHash: '0x3ef5c563cd0c9fbc1cd31a7cbaee63ec2690ee1a015380f75a9ebda3bd7619d6', runtimeCodeLength: 3345, immutableReferences: {} },
-	SecurityPoolSettlement: { runtimeCodeHash: '0x74ed5d7b08fff72e304691833c189061c932b2c7b33e9caec804c75b3de3ec5b', runtimeCodeLength: 23529, immutableReferences: {} },
+	SecurityPoolSettlement: { runtimeCodeHash: '0x22c6e6325d22762814adc5687e4cc2fcfc5bf3060cbbc6c029e05657dbc3d5c6', runtimeCodeLength: 23529, immutableReferences: {} },
 	SecurityPoolSettlementBook: {
 		runtimeCodeHash: '0xcaf3e0f26ef0adaa3fb36b02addf6e2bcaa7fe2cc19a5ed0e333fd3395ae2e7a',
 		runtimeCodeLength: 19761,
