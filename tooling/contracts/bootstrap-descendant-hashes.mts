@@ -11,40 +11,40 @@ export type BootstrapDescendantHashProfile = 'deterministic' | 'mainnet' | 'sepo
 // Every descendant except the question ledger and security pool implementations hashes identically on all profiles.
 const PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<string, Hash>> = {
 	escalationGameImplementation: '0xa2b33c368933d8a82989347cb94b24213726400d4825cb412e561c6c3ed7ad5e',
-	securityPoolSettlementWriter: '0x4974a8ba072c20db4c9e39185b0d65f0faea392a2b870c647cea2c438b94d621',
+	securityPoolSettlementWriter: '0xddd6bafed7059bfe2c70cc53db74aa170e7967c5178f9a63cd8d965c7c6b334e',
 	sharedPoolReportCallback: '0xddfc52de52015c175fe56829e8436232072829eb65c34ca8fa9a87db552b1bdc',
 }
 
 export const EXPECTED_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0x6c40546e59b65e0b7ac78147475398efc4ab9b2f5a8dd99c29ae472972cdb5d4',
-		securityPoolImplementation: '0x2b668ab35c35718dcdd9dbfc367b5f23eb0cd9d24966b3c994c949e39b9350d6',
+		questionLedgerImplementation: '0xd0217ccfa5352a72469d2ca3817798fc47239048337b777d3fa42e89f3e8bb2c',
+		securityPoolImplementation: '0x6885db76272b6fcdd00f43e06c1ed705243b6243c7223630a35f0efb7f949e03',
 	},
 	deterministic: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0x864a72117eb279c125b7cf0194e166c6d754de647f83819bd7f914735df7ad42',
-		securityPoolImplementation: '0xf09da1f72971bf0e9f3578874e9e2484710a70a92d658b7ab49bbad25009bcfb',
+		questionLedgerImplementation: '0x69eae5c20990f98f872faedbb8b35f27064a4d580b28d1686a6fa1c7f65554be',
+		securityPoolImplementation: '0x22ee34a5612b2fc51dba13401afe2a55a2b7c1faa19ce47b5527a908d12da998',
 	},
 	mainnet: {
 		...PROFILE_INDEPENDENT_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES,
-		questionLedgerImplementation: '0x915205ae2af1218c8f64d405e552c8f03a4cb749346c99102474fbf2305d2597',
-		securityPoolImplementation: '0x66dfa2e0a39f0bc0f162b4364b7743a35a2b80756112f5a671cdc2d0c5ac7c6e',
+		questionLedgerImplementation: '0xece6a1f05709a2e0ba9b930181326106b761567519f5e61d40c45c90aa3a1da0',
+		securityPoolImplementation: '0x3693613916e9ee50509b1ff7520e86fa3867386ac5215f8929547b9e4673ddc6',
 	},
 }
 
 // Only descendants that embed a selected Zoltar address differ between the two genesis deployments.
 export const EXPECTED_NO_BOOTSTRAP_DESCENDANT_RUNTIME_CODE_HASHES: Readonly<Record<BootstrapDescendantHashProfile, Readonly<Record<string, Hash>>>> = {
 	sepolia: {
-		questionLedgerImplementation: '0x0d6134675fcb5229267a0d4eac7dc61be48d18d65aaa77138b046c70a86049b3',
-		securityPoolImplementation: '0x24ad10c1c05fbbc85f1a86a3a4dccf001b2dc924129652ae65f0a460a41d0a38',
+		questionLedgerImplementation: '0x5a4bb09c5cf4a553407bb47236cfc9d22f5dcd0a70312e50539850a4337fd200',
+		securityPoolImplementation: '0x0518c334d3353b650729e788d65b44505ee068f0ff48dfa141dc432483ce5e6c',
 	},
 	deterministic: {
-		questionLedgerImplementation: '0xa8deb0372fb81427a6d2cd7a8c06c5379ebe6b473237f3a7421f1242a16ad9dc',
-		securityPoolImplementation: '0x6472cd6ff0256e37d029290fdf21f0bef3fcf75e06ed0307d6cebdfb292bea25',
+		questionLedgerImplementation: '0x58c3417ef0e2e2bef7c1a48fa81271cfcda98dc2198b2f7383af18026eea9bc6',
+		securityPoolImplementation: '0x63281e9a5635a84463c4e37bc0726edd52190e31f448e868ed37eae242702e31',
 	},
 	mainnet: {
-		questionLedgerImplementation: '0x61b0692d5eda85b7c12d6eeb1e8b8050a675639b91af5c26163c69d332996413',
-		securityPoolImplementation: '0x8d9cc5bcbb62fa38e598593318f51af27380ba475feaecacb5bd13ad7a3a8fa9',
+		questionLedgerImplementation: '0x8267239f21b61c9245e81d0e2527b418c5dbdcdaf3677927779d8149b664ad94',
+		securityPoolImplementation: '0x810747f9e188ccff768650888285a2e0741573e4067f45a92356431c6589a618',
 	},
 }

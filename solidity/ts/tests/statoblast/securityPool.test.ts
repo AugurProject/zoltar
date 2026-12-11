@@ -133,6 +133,13 @@ describe('Statoblast: central security pool and native question integration', ()
 		await fixture.register(secondQuestionId)
 		expect(await owner().readContract({ ...securityPool(), functionName: 'questionCount' })).toBe(2n)
 		expect(await owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [0n, 10n] })).toEqual([base.questionId, secondQuestionId])
+		expect(await owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [1n, (1n << 256n) - 1n] })).toEqual([secondQuestionId])
+		for (const { start, count } of [
+			{ start: 0n, count: 0n },
+			{ start: 2n, count: 10n },
+		])
+			expect(await owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [start, count] })).toEqual([])
+		await expect(owner().readContract({ ...securityPool(), functionName: 'getQuestions', args: [3n, 1n] })).rejects.toThrow('Invalid question page')
 		expect(poolFor(base.questionId).shareToken).not.toBe(poolFor(secondQuestionId).shareToken)
 		for (const question of [base.questionId, secondQuestionId]) {
 			const pool = poolFor(question).questionLedger

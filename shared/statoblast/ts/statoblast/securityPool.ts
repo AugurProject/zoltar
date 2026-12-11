@@ -148,7 +148,6 @@ export {
 	type SecurityPoolCapitalSnapshot,
 } from './securityPoolCapital.js'
 /** @public Explicitly bounded commitment takeovers for external keeper implementations. */
-export { buildSecurityPoolCapitalTakeOverRequest } from './securityPoolCapital.js'
 export { buildSecurityPoolCapitalTakeOverWithBoundsRequest } from './securityPoolCapital.js'
 export { buildSecurityPoolCapitalCureRequest } from './securityPoolCapital.js'
 export { buildSecurityPoolMintRequest, loadSecurityPoolMintQuote } from './securityPoolMint.js'

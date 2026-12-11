@@ -1,3 +1,4 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { describe, expect, test } from 'bun:test'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { capitalUnit as E, useCapitalTestFixture } from './securityPoolCapitalTestFixture'
@@ -13,7 +14,7 @@ describe('Statoblast: one-hour liquidation auction', () => {
 		await f.price(2n * E)
 		return source
 	}
-	const take = (source: bigint, commitment: bigint, minimumTakeoverReward: bigint) => writeContractAndWait(f.client(2), () => f.client(2).writeContract({ ...f.capital, functionName: 'takeOver', args: [source, commitment, minimumTakeoverReward, 105n * E + 10n] }))
+	const take = (source: bigint, commitment: bigint, minimumTakeoverReward: bigint) => writeContractAndWait(f.client(2), async () => f.client(2).sendTransaction(await takeoverRequest(f.client(2), f.capital.address, source, commitment, minimumTakeoverReward, 105n * E + 10n)))
 
 	test('at one hour the entire principal and commitment move to the funded receiver vault, with no wallet payout', async () => {
 		const source = await prepare()
@@ -40,7 +41,7 @@ describe('Statoblast: one-hour liquidation auction', () => {
 		const source = await prepare()
 		await f.getAnvilWindowEthereum().advanceTime(3601n)
 		const before = await f.position(source)
-		await expect(writeContractAndWait(f.client(1), () => f.client(1).writeContract({ ...f.capital, functionName: 'takeOver', args: [source, 100n * E, 105n * E, 0n] }))).rejects.toThrow('Receiver collateral insufficient')
+		await expect(writeContractAndWait(f.client(1), async () => f.client(1).sendTransaction(await takeoverRequest(f.client(1), f.capital.address, source, 100n * E, 105n * E, 0n)))).rejects.toThrow('Receiver collateral insufficient')
 		expect(await f.position(source)).toEqual(before)
 	})
 

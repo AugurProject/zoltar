@@ -172,7 +172,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('SecurityPoolCapitalLedger', 'setDemand', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalLedger', 'setHealthTarget', 'selectable', 'statoblast.capital.set-health'),
 	entry('SecurityPoolCapitalLedger', 'synchronizeDemand', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
-	entry('SecurityPoolCapitalLedger', 'takeOver', 'excluded-dangerous', undefined, 'Unbounded takeover omits receiver quote protection; the liquidator uses the bounded takeover API.'),
 	entry('SecurityPoolCapitalLedger', 'takeOverRepairAuctionBid', 'excluded-dangerous', undefined, 'Unclaimed winning bid liquidation uses the dedicated liquidator bid discovery and bounded receiver quote.'),
 	entry('SecurityPoolCapitalLedger', 'takeOverWithBounds', 'excluded-dangerous', undefined, 'Receiver recapitalization requires the dedicated liquidator quote, inventory budget, and profit policy rather than randomized commitments.'),
 	entry('SecurityPoolCapitalLedger', 'withdrawPrincipal', 'selectable', 'statoblast.capital.withdraw'),

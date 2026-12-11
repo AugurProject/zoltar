@@ -1,3 +1,4 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { describe, expect, test } from 'bun:test'
 import { concatHex, encodeFunctionData, hexToBytes } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -228,7 +229,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 			await ethereum.advanceTime(3601n)
 			await action(
 				'takeover transfers queued reduction and inherited residual intent',
-				() => writeContractAndWait(fixture.client(2), () => fixture.client(2).writeContract({ ...fixture.capital, functionName: 'takeOver', args: [aliceId, 50n * U, 0n, 500n * U] })),
+				async () => writeContractAndWait(fixture.client(2), async () => fixture.client(2).sendTransaction(await takeoverRequest(fixture.client(2), fixture.capital.address, aliceId, 50n * U, 0n, 500n * U))),
 				() => {
 					alice.principal = 63n * U
 					alice.commitment = 50n * U
