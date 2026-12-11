@@ -18,12 +18,12 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 		const sender = fixture.client()
 		const delegate = await sender.readContract({ ...fixture.capital, functionName: 'lifecycleDelegate' })
 		const delegateAbi = delegateArtifact.abi
-		const ownerUpdates = [encodeFunctionData({ abi: delegateAbi, functionName: 'setHealthTarget', args: [10_000n] }), encodeFunctionData({ abi: delegateAbi, functionName: 'recordSettlementRepair', args: [0n] })]
+		const ownerUpdates = [encodeFunctionData({ abi: delegateAbi, functionName: 'setHealthTarget', args: [sender.account.address, 10_000n] }), encodeFunctionData({ abi: delegateAbi, functionName: 'recordSettlementRepair', args: [0n] })]
 		for (const data of [
 			...ownerUpdates,
 			encodeFunctionData({ abi: delegateAbi, functionName: 'acceptPrice', args: [E, 1_000_000, 1n, 0n] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'beginForkImport' }),
-			encodeFunctionData({ abi: delegateAbi, functionName: 'authorize', args: [E, 0n, false, 0n, 0n] }),
+			encodeFunctionData({ abi: delegateAbi, functionName: 'authorize', args: [sender.account.address, E, 0n, false, 0n, 0n] }),
 			encodeFunctionData({ abi: delegateAbi, functionName: 'importChoice', args: [sender.account.address, { rep: 2n * E, commitment: E, batch: 0n, remainingCommitment: 0n, retirementOrder: 0n }, 10_000n] }),
 		])
 			await expect(sender.call({ to: delegate, data })).rejects.toThrow('Only capital delegatecall')
