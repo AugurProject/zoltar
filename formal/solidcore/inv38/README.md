@@ -10,7 +10,7 @@ with mint, burn, transfer and allowance storage readback. Successful public
 `transferFrom` calls now derive both physical ledgers and their source guards.
 It also checks actual internal spending and complete public rejection of positive lock debits after
 ordinary approval histories. Actual interleaved ordinary approvals and
-delegated transfers now derive the ordinary call history and physical readback together. The complete public
+delegated transfers now derive the ordinary call history and physical readback together. The successful public
 initializer and pair liquidity-call/callback correspondence remain open, so this checkpoint does not
 increase catalogue coverage.
 
@@ -125,6 +125,14 @@ increase catalogue coverage.
   that positive bounded supply from the actual history. Equality of the
   guard-entry supply remains explicit; this is not a full initializer-call
   correspondence.
+- `Reinit.publicDenied` evaluates the complete current public initializer with
+  positive bounded physical supply and valid word arguments in a compatible
+  zero-value context. Every packed-flag and deadline branch rejects, restoring
+  the original state. No foreign-call premise is used. The existing prefix
+  guard now lifts through parameter cleanup, both modifier wrappers and the
+  public-call rollback. `ContextHistory.noReinitialization` derives this result
+  after the actual token history, without a guard-entry supply equality or an
+  assumed clear entry flag or valid deadline.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -175,7 +183,9 @@ clearing, self-transfer and positive lock-debit rejection across the precompile
 boundary. All 53 earlier fixtures remain unchanged. Three further fixtures vary timestamps from 100 through 102 across successful
 spending/clearing, expired second-permit rollback and positive lock-debit
 rejection after maximum approval. All 59 earlier fixtures remain unchanged.
-There are 62 fixtures in total.
+Four additional public initializer-selector fixtures cover reentrancy, expiry,
+a false low-byte entry flag with nonzero upper bits, and nonpayable rollback.
+All 62 earlier fixtures remain unchanged. There are 66 fixtures in total.
 
 ## Domain and remaining boundary
 
@@ -196,11 +206,11 @@ and a fixed contract address.
 
 The final logical balances must be shared by the ordinary call history and the
 concrete-write history. Their correspondence is not yet derived from complete
-public initialization and pair liquidity-call/callback executions. Actual
+successful public initialization and pair liquidity-call/callback executions. Actual
 interleavings of all four token methods now derive physical correspondence,
 ordinary call history and well-formed maps from one initial state. The initial
 logical call history and physical readbacks remain explicit; the token history
-is not an execution of the complete public initializer, addition or removal.
+does not establish successful public initialization, addition or removal.
 Initial physical zero/readback and foreign-slot separation are explicit. The generated primitive
 refinement does not silently turn the source census into that missing history
 lift. No calldata-decoder, EVM bytecode or gas theorem is claimed.
