@@ -1,3 +1,4 @@
+import { takeoverRequest } from '../testSupport/simulator/utils/contracts/takeover'
 import { auditFuzzSeeds, positiveFuzzInteger } from './auditFuzzBudget'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { encodeDeployData, encodeFunctionData, type Address } from '@zoltar/core-shared/evm/ethereum'
@@ -638,7 +639,7 @@ const createDriver = (getEthereum: ReturnType<typeof useIsolatedAnvilNode>['getA
 			case 'claim':
 				return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'claimEarnings', args: [ownerAddress(op.o)] }))]
 			case 'takeover':
-				if (op.bounds === undefined) return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'takeOver', args: [op.id, op.k, op.minimumTakeoverReward, op.maxOwn] }))]
+				if (op.bounds === undefined) return [asOwner(op.o, (await takeoverRequest(ownerClient(op.o), ledger, op.id, op.k, op.minimumTakeoverReward, op.maxOwn)).data)]
 				return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'takeOverWithBounds', args: [op.id, op.k, op.minimumTakeoverReward, op.maxOwn, op.bounds] }))]
 			case 'takeoverBid':
 				return [asOwner(op.o, encodeFunctionData({ abi: capitalAbi, functionName: 'takeOverRepairAuctionBid', args: [op.bid, op.k, op.minimumTakeoverReward, op.maxOwn, op.bounds] }))]
