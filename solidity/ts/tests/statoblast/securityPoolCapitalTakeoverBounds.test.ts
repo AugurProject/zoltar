@@ -1,5 +1,6 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { describe, expect, test } from 'bun:test'
-import { parseAbi } from '@zoltar/core-shared/evm/ethereum'
+import { encodeFunctionData, parseAbi } from '@zoltar/core-shared/evm/ethereum'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { capitalUnit as E, useCapitalTestFixture } from './securityPoolCapitalTestFixture'
 
@@ -34,9 +35,18 @@ describe('Statoblast: takeover owner consent bounds', () => {
 		await fixture.price(2n * E)
 		await fixture.getAnvilWindowEthereum().advanceTime(3601n)
 		const buyer = fixture.client(1)
-		await writeContractAndWait(buyer, () => buyer.writeContract({ ...fixture.capital, functionName: 'takeOver', args: [source, 50n * E, 0n, 0n] }))
+		await writeContractAndWait(buyer, async () => buyer.sendTransaction(await takeoverRequest(buyer, fixture.capital.address, source, 50n * E, 0n, 0n)))
 		expect(await fixture.position(receiver)).toMatchObject({ rep: (5525n * E) / 10n, commitment: 150n * E, batch: 0n, remainingCommitment: 0n })
 		expect(await fixture.position(source)).toMatchObject({ rep: (525n * E) / 10n, commitment: 50n * E, batch: queued.batch })
+	})
+
+	test('the removed unbounded selector cannot acquire a position', async () => {
+		const { source } = await prepare()
+		const buyer = fixture.client(1)
+		const data = encodeFunctionData({ abi: parseAbi(['function takeOver(uint96,uint256,uint256,uint256)']), functionName: 'takeOver', args: [source, 50n * E, 0n, 500n * E] })
+		const before = await fixture.position(source)
+		await expect(buyer.call({ to: fixture.capital.address, data })).rejects.toThrow()
+		expect(await fixture.position(source)).toEqual(before)
 	})
 
 	test('a bounded takeover accepts the exact final principal and commitment consent', async () => {

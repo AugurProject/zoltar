@@ -116,6 +116,12 @@ describe('Statoblast: pluggable question admission', () => {
 		await expect(deployFixed([])).rejects.toThrow('Question list empty')
 		await expect(deployFixed([fixture.base.questionId, fixture.base.questionId])).rejects.toThrow('Choose increasing unique questions')
 		await expect(fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [3n, 1n] })).rejects.toThrow('Invalid page')
+		for (const { start, count } of [
+			{ start: 0n, count: 0n },
+			{ start: 2n, count: 1n },
+		])
+			expect(await fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [start, count] })).toEqual([])
+		await expect(fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [0n, 65n] })).rejects.toThrow('Invalid page')
 		await expect(fixture.deploySecurityPool(zeroAddress)).rejects.toThrow()
 	})
 
