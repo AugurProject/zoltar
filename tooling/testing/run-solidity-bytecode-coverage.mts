@@ -5,6 +5,7 @@ import { join, relative } from 'node:path'
 import { runBunTestProcess } from './run-bun-test-process.mts'
 import { createBalancedTestShards, discoverTestFiles, toBunTestPath } from './test-discovery.mts'
 import { isPlainRecord } from '@zoltar/core-shared/validation/guards'
+import { type BranchOutcomes, emitBranchRecords } from '../../solidity/ts/testSupport/coverage/reporter'
 
 const coverageDirectory = join(process.cwd(), 'solidity', 'coverage')
 const summaryPath = join(coverageDirectory, 'coverage-summary.json')
@@ -15,6 +16,7 @@ interface SolidityCoverageFileSummary {
 	readonly totalLines: number
 	readonly coveredLines: number
 	readonly lineHits: Record<string, number>
+	readonly branchHits: Record<string, BranchOutcomes>
 }
 
 interface SolidityCoverageSummary {
@@ -38,7 +40,22 @@ const parseCoverageFileSummary = (value: unknown): SolidityCoverageFileSummary |
 		if (typeof hitCount !== 'number') return undefined
 		lineHits[line] = hitCount
 	}
-	return { file, totalLines, coveredLines, lineHits }
+	const branchHitsValue = value['branchHits'] ?? {}
+	if (!isPlainRecord(branchHitsValue)) return undefined
+	const branchHits: Record<string, BranchOutcomes> = {}
+	for (const [key, outcomes] of Object.entries(branchHitsValue)) {
+		const parsed = parseBranchOutcomes(outcomes)
+		if (parsed === undefined) return undefined
+		branchHits[key] = parsed
+	}
+	return { file, totalLines, coveredLines, lineHits, branchHits }
+}
+
+const parseBranchOutcomes = (value: unknown): BranchOutcomes | undefined => {
+	if (!isPlainRecord(value)) return undefined
+	const { line, offset, length, jumped, fell } = value
+	if (typeof line !== 'number' || typeof offset !== 'number' || typeof length !== 'number' || typeof jumped !== 'number' || typeof fell !== 'number') return undefined
+	return { line, offset, length, jumped, fell }
 }
 
 const parseCoverageSummary = (value: unknown): SolidityCoverageSummary | undefined => {
@@ -89,6 +106,7 @@ const recomputeCoverageSummaryTotals = (files: Record<string, SolidityCoverageFi
 			totalLines: totalLinesInFile,
 			coveredLines,
 			lineHits: fileSummary.lineHits,
+			branchHits: fileSummary.branchHits,
 		}
 		totalLines += totalLinesInFile
 		totalCoveredLines += coveredLines
@@ -104,11 +122,17 @@ const mergeCoverageSummaries = (first: SolidityCoverageSummary | undefined, seco
 			const existing = files[absoluteFile]
 			const lineHits = { ...(existing?.lineHits ?? {}) }
 			for (const [line, hitCount] of Object.entries(fileSummary.lineHits)) lineHits[line] = (lineHits[line] ?? 0) + hitCount
+			const branchHits = { ...(existing?.branchHits ?? {}) }
+			for (const [key, outcomes] of Object.entries(fileSummary.branchHits)) {
+				const previous = branchHits[key]
+				branchHits[key] = previous === undefined ? outcomes : { ...outcomes, jumped: previous.jumped + outcomes.jumped, fell: previous.fell + outcomes.fell }
+			}
 			files[absoluteFile] = {
 				file: fileSummary.file,
 				totalLines: 0,
 				coveredLines: 0,
 				lineHits,
+				branchHits,
 			}
 		}
 	}
@@ -124,6 +148,7 @@ const emitLcov = (summary: SolidityCoverageSummary): string => {
 		for (const [line, hitCount] of lineEntries) lines.push(`DA:${line},${hitCount}`)
 		lines.push(`LF:${fileSummary.totalLines}`)
 		lines.push(`LH:${fileSummary.coveredLines}`)
+		lines.push(...emitBranchRecords(Object.values(fileSummary.branchHits)))
 		lines.push('end_of_record')
 	}
 	return `${lines.join('\n')}\n`

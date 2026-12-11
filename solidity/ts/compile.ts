@@ -204,6 +204,11 @@ export function getMainCompilerVersion(): string {
 	return getCompilerVersion(solc)
 }
 
+/** The main-pass compiler: the pinned WASM build, or the matching native binary when configured. */
+export function loadMainCompiler(): SolcCompiler {
+	return selectMainCompiler(solc)
+}
+
 export function loadOpenOracleCompiler(): SolcCompiler {
 	return openOracleSolc
 }
@@ -549,7 +554,7 @@ const compileContracts = async () => {
 					outputSelection: Object.fromEntries([...mainSources.keys()].filter(sourcePath => !isTemporaryCompilerSourcePath(sourcePath) && !isReplacedLocalOracleSourcePath(sourcePath)).map(sourcePath => [sourcePath, mainCompilerSettings.outputSelection['*']])),
 				}
 			: mainCompilerSettings
-		const mainCompiler = selectMainCompiler(solc)
+		const mainCompiler = loadMainCompiler()
 		if (mainCompiler !== solc) console.log(`Using native solc from ${NATIVE_SOLC_PATH_VARIABLE}.`)
 		const mainResult = compileSourceMap('main contracts', mainCompiler, mainSources, mainSettings)
 		const mergedResult = sources.has(OPEN_ORACLE_LOCAL_PATH) ? CompileResult.parse(mergeCompileResults(mainResult, compileSourceMap('OpenOracle', openOracleCompiler, createOpenOracleCompilerSources(sources), openOracleCompilerSettings), openOracleCompiler)) : mainResult
