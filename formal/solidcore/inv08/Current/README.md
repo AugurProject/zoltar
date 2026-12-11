@@ -251,7 +251,7 @@ earlier helper, preview-selector and authority fixtures and all recursive axiom
 audits. Historical full-stream endpoints remain mandatory when explicitly
 requested with `--with-streams`.
 
-Funding and the reachable physical-storage correspondence remain open. These conditional public refinements do not yet
+The reachable physical-storage correspondence remains open. These conditional public refinements do not yet
 establish the full catalogue claim; coverage stays 50/74.
 
 ## Current public checkpoint
@@ -273,7 +273,7 @@ nonpayable rejection and nonzero ABI padding. Four repeated-call fixtures use
 state and cumulative 21 units. All 95 earlier fixtures and recursive axiom audits
 remain required, for 117 fixtures in total.
 
-Funding and the reachable physical-storage correspondence remain open. These conditional generated refinements do not yet establish the full
+The reachable physical-storage correspondence remains open. These conditional generated refinements do not yet establish the full
 INV-08 frequency claim; coverage remains 50/74.
 
 ## Current public initializer
@@ -298,9 +298,45 @@ selector and name adapters. These raw-value fixtures do not claim calldata ABI
 decoder behavior. The entrypoint retains all 117 earlier fixtures and recursive
 axiom audits, for 131 fixtures in total.
 
-Funding and the reachable physical-storage correspondence remain open. The
+The reachable physical-storage correspondence remains open. The
 initializer refinement does not establish the full INV-08 frequency claim;
 coverage remains 50/74.
+
+## Current public funding
+
+`prove_inv32.py --with-stream-funding` checks the complete current generated
+`addStream(uint8,uint256)` selector `2102794451`, its internal call and all eleven
+actions. The body/selector bound is `fuel+65`; the internal-call bound is
+`fuel+66`. The proof retains the actual 77-byte clone authorization, fixed-array
+kind bounds, clock agreement, expiry horizon, nonzero amount, checked outstanding
+increment and uint128 budget cap. It resolves the captured schedule reference,
+loads the previous three-field record and copies it into memory before the
+append-or-merge decision. The packed count write preserves duration, settled ID
+and unused header bits. The tuple assignment uses that saved record even when
+it overwrites the same ID. The final cursor write follows the record write.
+
+Readiness identifies the saved record with its actual storage read after the outstanding increment and requires the checked ID, rate, weight and cursor arithmetic to fit.
+The post-state follows the concrete writes in source order. No global
+mapping-hash injectivity is assumed. Storage-congruence lemmas carry readiness
+across public entry without reducing symbolic mapping hashes. The internal-call
+result retains both allocations: clone bytes and the previous-record tuple.
+
+Twenty actual selector fixtures cover purchase and resolution funding,
+same-expiry merging, nonzero-time cursor initialization, stale-clock error
+priority, empty funding, the expiry horizon, budget cap, arithmetic and ID
+overflow, invalid kinds, authorization, malformed clones and nonpayable
+rejection. Failure fixtures inspect the restored outstanding balance. Authorized
+funding of a zero-duration uninitialized schedule at time zero succeeds; the
+source has no initialization guard. Raw kind `256` produces checked-narrowing
+panic 17 through this value adapter, without claiming calldata ABI decoding.
+All 131 earlier fixtures and recursive axiom audits remain required, for 151
+fixtures in total.
+
+The reachable physical-storage correspondence remains open: derive these
+arithmetic premises from funded histories and connect generated calls to the
+pair projection, with finite storage separation. Positive periods must follow
+from initialization history. These conditional generated refinements do not yet
+establish the full INV-08 frequency claim; coverage remains 50/74.
 
 ## Replay
 
