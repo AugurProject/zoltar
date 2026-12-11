@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { readFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { pathToFileURL } from 'node:url'
 import { repositoryRoot } from '../repo/root.mts'
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { dockerInstructions, parseDockerfile, requireDockerStage, shellCommandSegments } from '../testing/packaging-parsers.ts'
@@ -199,6 +201,28 @@ describe('UI Docker packaging', () => {
 			}
 		} finally {
 			await server.stop(true)
+		}
+	})
+
+	test('loads the compiler using only the image compiler source copies', async () => {
+		const workspace = await mkdtemp(join(tmpdir(), 'ui-image-compiler-'))
+		try {
+			const common = requireDockerStage(parseDockerfile(await readFile(dockerfile, 'utf8')), 'common-builder')
+			for (const copy of dockerInstructions(common, 'COPY').filter(value => value.startsWith('./solidity/ts/'))) {
+				const paths = copy.split(/\s+/u)
+				const destination = paths.pop()
+				if (destination === undefined) throw new Error('Missing compiler COPY destination')
+				const target = join(workspace, destination.replace('/source/', ''))
+				await mkdir(target, { recursive: true })
+				for (const source of paths) await cp(join(repositoryRoot, source), join(target, basename(source)), { recursive: true })
+			}
+			for (const directory of ['node_modules', 'solidity/node_modules']) await symlink(join(repositoryRoot, directory), join(workspace, directory), 'dir')
+			const compiler = pathToFileURL(join(workspace, 'solidity/ts/compile.ts')).href
+			const child = Bun.spawn([process.execPath, '-e', `await import(${JSON.stringify(compiler)})`], { cwd: workspace, stdout: 'pipe', stderr: 'pipe' })
+			const [status, output, errors] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()])
+			expect(status, `${output}\n${errors}`).toBe(0)
+		} finally {
+			await rm(workspace, { recursive: true, force: true })
 		}
 	})
 
