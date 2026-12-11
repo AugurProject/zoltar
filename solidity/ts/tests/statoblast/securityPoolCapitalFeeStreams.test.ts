@@ -84,6 +84,8 @@ describe('Statoblast: fixed-horizon capital fee streams', () => {
 		const duration = (schedule: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'rewardDuration', args: [schedule] })
 		const outstanding = (schedule: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'outstandingEth', args: [schedule] })
 		expect([await duration(0), await duration(1)]).toEqual([100n, 300n])
+		await expect(duration(2)).rejects.toThrow('Module requires a clone')
+		await expect(duration(255)).rejects.toThrow()
 		await getAnvilWindowEthereum().setTime(9n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: both.harness, functionName: 'add', args: [1000n] }))
 		await getAnvilWindowEthereum().setTime(10n)

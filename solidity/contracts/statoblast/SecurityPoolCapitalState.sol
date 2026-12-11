@@ -7,7 +7,7 @@ import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { ICapitalFeeStreams } from './interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from './SecurityPoolCommitmentIndex.sol';
 import { ISecurityPoolRepairAuctionCapital } from './interfaces/ISecurityPoolRepairAuctionCapital.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolCapitalBindings } from './bindings/SecurityPoolCapitalBindings.sol';
 import { IERC20 } from '../IERC20.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
@@ -114,35 +114,31 @@ abstract contract SecurityPoolCapitalState {
 		return owners[owner].exported;
 	}
 
-	/// @dev A ledger clone binds, as ABI words in this order: its universe, that universe's REP, the
-	/// security pool, Zoltar, the security multiplier, the minimum commitment, the lifecycle and repair
-	/// auction delegates, the pool's settlement and its fork coordinator. `SecurityPool._createCapital`
-	/// encodes them. They are read from the clone's code, so the delegates read them directly too.
-	uint256 internal constant CAPITAL_BINDING_WORDS = 10;
+	/// @dev The ledger and its delegates read the same typed configuration from the host clone.
 	function universeId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(0, CAPITAL_BINDING_WORDS));
+		return SecurityPoolCapitalBindings.read().universeId;
 	}
 	function repToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(1, CAPITAL_BINDING_WORDS));
+		return IERC20(SecurityPoolCapitalBindings.read().repToken);
 	}
 	/// @notice The security pool that created this ledger and authorizes its accounting.
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(2, CAPITAL_BINDING_WORDS);
+		return SecurityPoolCapitalBindings.read().securityPool;
 	}
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(3, CAPITAL_BINDING_WORDS));
+		return Zoltar(SecurityPoolCapitalBindings.read().zoltar);
 	}
 	function securityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(4, CAPITAL_BINDING_WORDS);
+		return SecurityPoolCapitalBindings.read().securityMultiplierBps;
 	}
 	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(5, CAPITAL_BINDING_WORDS);
+		return SecurityPoolCapitalBindings.read().minimumCommitmentAttoEth;
 	}
 	function settlement() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(8, CAPITAL_BINDING_WORDS);
+		return SecurityPoolCapitalBindings.read().settlement;
 	}
 	function forkAuthority() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(9, CAPITAL_BINDING_WORDS);
+		return SecurityPoolCapitalBindings.read().forkAuthority;
 	}
 	function _requireOpen() internal view {
 		require(!importing && zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');

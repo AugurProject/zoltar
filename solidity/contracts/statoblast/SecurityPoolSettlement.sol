@@ -11,7 +11,7 @@ import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoor
 import { SecurityPoolSettlementBook } from './SecurityPoolSettlementBook.sol';
 import { IERC20 } from '../IERC20.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolSettlementBindings } from './bindings/SecurityPoolSettlementBindings.sol';
 
 /// @notice Actual ERC20 custody for the security pool's virtual question and branch settlement books.
 /// @dev The bound security pool authenticates native callbacks, decides fee policy and supplies
@@ -22,7 +22,6 @@ contract SecurityPoolSettlement {
 	/// @dev The basis-point denominator over one year in seconds.
 	uint256 private constant RESOLUTION_FEE_DENOMINATOR = 10_000 * 365 days;
 	/// @dev Each settlement clone binds its security pool and that pool's collateral token as ABI words.
-	uint256 private constant BINDING_WORDS = 2;
 	bool private operationEntered;
 	struct Purchase {
 		address pool;
@@ -73,20 +72,25 @@ contract SecurityPoolSettlement {
 
 	/// @notice The security pool that created this custody and authenticates its callbacks.
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS));
+		return ISecurityPool(SecurityPoolSettlementBindings.read().securityPool);
 	}
 
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return IERC20(SecurityPoolSettlementBindings.read().collateralToken);
 	}
 
 	modifier onlySecurityPool() {
-		require(msg.sender == address(securityPool()), 'Only security pool');
+		_requireSecurityPool();
 		_;
 	}
 
+	function _requireSecurityPool() private view {
+		require(msg.sender == address(securityPool()), 'Only security pool');
+	}
+
 	modifier onlyForkAuthority() {
-		require(msg.sender == address(securityPool()) || msg.sender == address(securityPool().forkController()), 'Only security pool fork authority');
+		ISecurityPool poolRoot = securityPool();
+		require(msg.sender == address(poolRoot) || msg.sender == address(poolRoot.forkController()), 'Only security pool fork authority');
 		_;
 	}
 
@@ -99,8 +103,7 @@ contract SecurityPoolSettlement {
 
 	/// @notice Installs the book, then opens the origin universe's book with fee accrual disabled.
 	/// @dev The security pool creates `book` with this settlement as its authority.
-	function initialize(SecurityPoolSettlementBook book, uint248 originUniverseId, uint48 timestamp) external {
-		require(msg.sender == address(securityPool()), 'Only security pool');
+	function initialize(SecurityPoolSettlementBook book, uint248 originUniverseId, uint48 timestamp) external onlySecurityPool {
 		require(address(ledger) == address(0) && address(book) != address(0), 'Settlement ledger initialized');
 		ledger = book;
 		universes[originUniverseId].bookId = book.createBook(timestamp);
@@ -282,8 +285,9 @@ contract SecurityPoolSettlement {
 	/// @dev Shared prologue of the permissionless entry points that checkpoint unforked capital.
 	function _unforkedCapital(uint248 universeId) private view returns (SecurityPoolCapitalLedger capital) {
 		require(!entered, 'Settlement reentry');
-		require(securityPool().zoltar().getForkTime(universeId) == 0, 'Settlement universe forked');
-		capital = securityPool().capitalLedger(universeId);
+		ISecurityPool poolRoot = securityPool();
+		require(poolRoot.zoltar().getForkTime(universeId) == 0, 'Settlement universe forked');
+		capital = poolRoot.capitalLedger(universeId);
 	}
 
 	function _repair(uint248 universeId, uint64 bookId, SecurityPoolCapitalLedger capital, uint256 maximumCashAttoEth) private nonReentrant returns (uint256 cashAttoEth) {
@@ -487,9 +491,11 @@ contract SecurityPoolSettlement {
 	/// @dev The security pool activates a fork child once it is ready; the universe's capital
 	/// ledger asks each time it accepts a price, which counts only once the universe is ready.
 	function activateFees(uint248 universeId) external {
-		require(msg.sender == address(securityPool()) || msg.sender == address(securityPool().capitalLedger(universeId)), 'Only security pool or universe capital');
-		if (!_clock().isReady(universeId)) return;
-		(uint256 fees, uint256 demand) = _setFeesEnabled(universeId, true, _clock().securityPoolTime(universeId));
+		ISecurityPool poolRoot = securityPool();
+		require(msg.sender == address(poolRoot) || msg.sender == address(poolRoot.capitalLedger(universeId)), 'Only security pool or universe capital');
+		ISecurityPoolForkCoordinator clock = poolRoot.forkController();
+		if (!clock.isReady(universeId)) return;
+		(uint256 fees, uint256 demand) = _setFeesEnabled(universeId, true, clock.securityPoolTime(universeId));
 		_creditUniverse(universeId, fees, demand);
 	}
 	/// @dev Capital owns checkpoint recursion and calls settlement before changing weights.
@@ -517,9 +523,10 @@ contract SecurityPoolSettlement {
 	/// `finalAfter` is security pool time, zero when the question has no deadline.
 	function onQuestionFinalityChanged(IQuestionLedger pool, uint48 finalAfter) external onlySecurityPool {
 		uint248 universeId = pool.universeId();
-		SecurityPoolCapitalLedger capital = securityPool().capitalLedger(universeId);
+		ISecurityPool poolRoot = securityPool();
+		SecurityPoolCapitalLedger capital = poolRoot.capitalLedger(universeId);
 		capital.checkpoint();
-		(Snapshot memory snapshot, uint256 resolutionFee) = _scheduleFinality(address(pool), finalAfter, _clock().securityPoolTime(universeId), securityPool().annualFeeBps() * securityPool().resolutionFeePeriod());
+		(Snapshot memory snapshot, uint256 resolutionFee) = _scheduleFinality(address(pool), finalAfter, poolRoot.forkController().securityPoolTime(universeId), poolRoot.annualFeeBps() * poolRoot.resolutionFeePeriod());
 		snapshot.earnedFeesAttoEth -= resolutionFee;
 		_creditSnapshot(universeId, snapshot);
 		if (resolutionFee == 0) return;

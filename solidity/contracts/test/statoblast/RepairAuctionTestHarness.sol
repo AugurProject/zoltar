@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { SecurityPoolRepairAuctionBindings } from '../../statoblast/bindings/SecurityPoolRepairAuctionBindings.sol';
 
 import { IERC20 } from '../../IERC20.sol';
 import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
@@ -29,7 +30,7 @@ contract RepairAuctionTestHarness {
 	function create(uint256 closesAt, uint256 inventory, uint256 lot, uint256 target, uint256 grid) external returns (SecurityPoolRepairAuction auction) {
 		minimumCommitmentAttoEth = lot;
 		securityMultiplierBps = grid * 10_000;
-		auction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(implementation, abi.encode(address(this), address(this), UNIVERSE, closesAt, inventory, lot * target, address(this), collateralToken, lot, grid * 10_000, grid)));
+		auction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(implementation, SecurityPoolRepairAuctionBindings.encode(SecurityPoolRepairAuctionBindings.Config({forkAuthority: address(this), securityPool: address(this), universeId: UNIVERSE, closesAt: closesAt, inventoryAttoRep: inventory, shortfallAttoEth: lot * target, capital: address(this), collateralToken: address(collateralToken), minimumLotAttoEth: lot, securityMultiplierBps: grid * 10_000, repGrid: grid}))));
 		auction.initialize();
 		conservativePrice = 1;
 		lastSettlementTimestamp = block.timestamp;

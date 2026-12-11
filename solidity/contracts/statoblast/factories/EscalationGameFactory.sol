@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { EscalationGameBindings } from '../bindings/EscalationGameBindings.sol';
 
 import { Create2Address } from '../../Create2Address.sol';
 
@@ -50,8 +51,9 @@ contract EscalationGameFactory {
 			EscalationGame(SecurityPoolBoundClones.create2(address(escalationGameImplementation), _bindings(questionLedger), bytes32(0)));
 	}
 
-	/// @dev The clone binds its question ledger and REP token, in `EscalationGameState`'s binding order.
+	/// @dev Deployment and address prediction share the named Escalation Game schema.
 	function _bindings(IQuestionLedger questionLedger) private view returns (bytes memory) {
-		return abi.encode(questionLedger, questionLedger.repToken());
+		return
+			EscalationGameBindings.encode(EscalationGameBindings.Config({questionLedger: address(questionLedger), repToken: address(questionLedger.repToken())}));
 	}
 }

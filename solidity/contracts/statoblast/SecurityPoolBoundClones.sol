@@ -5,26 +5,13 @@ pragma solidity 0.8.39;
 library SecurityPoolBoundClones {
 	uint256 internal constant FORWARDER_LENGTH = 45;
 
-	/// @dev Word `index` of a clone that binds exactly `count` ABI words. The length check
-	/// rejects the shared implementation and any clone with another layout.
-	function word(uint256 index, uint256 count) internal view returns (uint256 value) {
-		require(index < count && address(this).code.length == FORWARDER_LENGTH + count * 32, 'Module requires a clone');
+	/// @dev Copy the complete payload of a clone with the schema's exact encoded length.
+	/// Length validates shape, not implementation identity or factory provenance.
+	function readBindings(uint256 encodedLength) internal view returns (bytes memory result) {
+		require(address(this).code.length == FORWARDER_LENGTH + encodedLength, 'Module requires a clone');
+		result = new bytes(encodedLength);
 		assembly ('memory-safe') {
-			extcodecopy(address(), 0, add(FORWARDER_LENGTH, mul(index, 32)), 32)
-			value := mload(0)
-		}
-	}
-
-	function boundAddress(uint256 index, uint256 count) internal view returns (address) {
-		return address(uint160(word(index, count)));
-	}
-
-	/// @dev Every bound word of a clone that binds exactly `count` words, for `abi.decode`.
-	function words(uint256 count) internal view returns (bytes memory bindings) {
-		require(address(this).code.length == FORWARDER_LENGTH + count * 32, 'Module requires a clone');
-		bindings = new bytes(count * 32);
-		assembly ('memory-safe') {
-			extcodecopy(address(), add(bindings, 0x20), FORWARDER_LENGTH, mul(count, 32))
+			extcodecopy(address(), add(result, 0x20), FORWARDER_LENGTH, encodedLength)
 		}
 	}
 

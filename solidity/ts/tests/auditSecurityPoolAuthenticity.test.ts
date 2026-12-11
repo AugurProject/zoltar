@@ -112,7 +112,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		await expect(deploy(`${configuration()}${'00'.repeat(32)}`)).rejects.toThrow('Security pool configuration length invalid')
 		await expect(deploy(`0x${configuration().slice(2 + 64)}`)).rejects.toThrow('Security pool configuration length invalid')
 		await expect(deploy('0x')).rejects.toThrow('Security pool configuration length invalid')
-		// A word outside its type fails decoding in `initialize`, so no getter ever truncates it.
+		// A word outside its type fails factory decoding, so no getter ever truncates it.
 		const dirtyUniverse: Hex = `0x${configuration().slice(2, 2 + 64 * 2)}${'ff'.repeat(32)}${configuration().slice(2 + 64 * 3)}`
 		await expect(deploy(dirtyUniverse)).rejects.toThrow()
 		expect(await securityPoolCount()).toBe(before)

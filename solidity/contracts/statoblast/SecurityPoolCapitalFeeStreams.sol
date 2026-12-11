@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
+import { SecurityPoolCapitalFeeStreamsBindings } from './bindings/SecurityPoolCapitalFeeStreamsBindings.sol';
+
 import { CheckedCast } from '../CheckedCast.sol';
 
 import { SecurityPoolCapitalModule } from './SecurityPoolCapitalModule.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
 
 /// @notice Exact vesting of independently funded collateral fee budgets.
 /// @dev Amounts use raw collateral token units. The authority holds the tokens. Nothing here transfers assets or visits
@@ -33,10 +34,9 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	}
 	Schedule[2] private schedules;
 
-	/// @dev A fee streams clone binds, as ABI words in this order: its capital ledger, the purchase-fee
-	/// period and the resolution-fee period, which are the security pool's and are validated there.
-	function _bindingWords() internal pure override returns (uint256) {
-		return 3;
+	/// @dev The pool validates the fee periods in the shared named binding schema.
+	function capitalLedger() public view override returns (address) {
+		return SecurityPoolCapitalFeeStreamsBindings.read().capitalLedger;
 	}
 
 	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction
@@ -49,7 +49,9 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @notice The period over which every stream of schedule `kind` vests.
 	function rewardDuration(uint8 kind) public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(1 + kind, 3));
+		require(kind <= RESOLUTION_FEES, 'Module requires a clone');
+		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		return kind == PURCHASE_FEES ? config.purchaseFeePeriod : config.resolutionFeePeriod;
 	}
 	function outstandingEth(uint8 kind) external view returns (uint256) {
 		return schedules[kind].outstandingEth;

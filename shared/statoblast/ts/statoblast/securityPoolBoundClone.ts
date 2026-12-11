@@ -29,30 +29,21 @@ export function boundCloneImplementation(code: Hex | undefined, bindings: Hex, l
 	return implementation
 }
 
-/** Bindings of a module clone bound to one address, such as a capital ledger's commitment index and fee streams. */
+/** Bindings of a module clone bound to one address, such as a capital ledger's commitment index. */
 export function addressCloneBindings(binding: Address): Hex {
 	return encodeAbiParameters(parseAbiParameters('address'), [binding])
 }
 
 /** Bindings of a security pool capital ledger clone, as `SecurityPool` appends them. */
 export function capitalCloneBindings(capital: { universeId: bigint; repToken: Address; securityPool: Address; zoltar: Address; securityMultiplierBps: bigint; minimumCommitmentAttoEth: bigint; lifecycleDelegate: Address; repairAuctionDelegate: Address; settlementAuthority: Address; forkAuthority: Address }): Hex {
-	return encodeAbiParameters(parseAbiParameters('uint248, address, address, address, uint256, uint256, address, address, address, address'), [
-		capital.universeId,
-		capital.repToken,
-		capital.securityPool,
-		capital.zoltar,
-		capital.securityMultiplierBps,
-		capital.minimumCommitmentAttoEth,
-		capital.lifecycleDelegate,
-		capital.repairAuctionDelegate,
-		capital.settlementAuthority,
-		capital.forkAuthority,
+	return encodeAbiParameters(parseAbiParameters('(uint248 universeId, address repToken, address securityPool, address zoltar, uint256 securityMultiplierBps, uint256 minimumCommitmentAttoEth, address lifecycleDelegate, address repairAuctionDelegate, address settlement, address forkAuthority)'), [
+		{ ...capital, settlement: capital.settlementAuthority },
 	])
 }
 
 /** Bindings of a capital ledger's fee streams clone: the ledger and the security pool's purchase- and resolution-fee periods. */
 export function feeStreamsCloneBindings(streams: { capitalLedger: Address; purchaseFeePeriod: number | bigint; resolutionFeePeriod: number | bigint }): Hex {
-	return encodeAbiParameters(parseAbiParameters('address, uint48, uint48'), [streams.capitalLedger, streams.purchaseFeePeriod, streams.resolutionFeePeriod])
+	return encodeAbiParameters(parseAbiParameters('(address capitalLedger, uint48 purchaseFeePeriod, uint48 resolutionFeePeriod)'), [streams])
 }
 
 /** The repair auction's REP price grid for a security multiplier: `multiplier / gcd(multiplier, 10_000)`. */
@@ -65,17 +56,7 @@ function repairRepGrid(securityMultiplierBps: bigint): bigint {
 
 /** Bindings of a branch repair auction clone, as the fork coordinator appends them; the REP grid follows from the multiplier. */
 export function repairAuctionCloneBindings(auction: { forkAuthority: Address; securityPool: Address; universeId: bigint; closesAt: bigint; inventoryAttoRep: bigint; shortfallAttoEth: bigint; capitalLedger: Address; collateralToken: Address; minimumCommitmentAttoEth: bigint; securityMultiplierBps: bigint }): Hex {
-	return encodeAbiParameters(parseAbiParameters('address, address, uint248, uint256, uint256, uint256, address, address, uint256, uint256, uint256'), [
-		auction.forkAuthority,
-		auction.securityPool,
-		auction.universeId,
-		auction.closesAt,
-		auction.inventoryAttoRep,
-		auction.shortfallAttoEth,
-		auction.capitalLedger,
-		auction.collateralToken,
-		auction.minimumCommitmentAttoEth,
-		auction.securityMultiplierBps,
-		repairRepGrid(auction.securityMultiplierBps),
+	return encodeAbiParameters(parseAbiParameters('(address forkAuthority, address securityPool, uint248 universeId, uint256 closesAt, uint256 inventoryAttoRep, uint256 shortfallAttoEth, address capital, address collateralToken, uint256 minimumLotAttoEth, uint256 securityMultiplierBps, uint256 repGrid)'), [
+		{ ...auction, capital: auction.capitalLedger, minimumLotAttoEth: auction.minimumCommitmentAttoEth, repGrid: repairRepGrid(auction.securityMultiplierBps) },
 	])
 }

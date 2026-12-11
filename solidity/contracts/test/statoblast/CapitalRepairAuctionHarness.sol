@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { SecurityPoolRepairAuctionBindings } from '../../statoblast/bindings/SecurityPoolRepairAuctionBindings.sol';
 
 import { CapitalLedgerHarness, CapitalLedgerTestComponents } from './CapitalLedgerHarness.sol';
 import { SecurityPoolCapitalLedger } from '../../statoblast/SecurityPoolCapitalLedger.sol';
@@ -77,7 +78,7 @@ contract RepairAuctionLotSizingHarness is CapitalLedgerHarness {
 	}
 	/// @notice Clones `implementation` for universe one as the fork coordinator would, with this harness as pool and authority.
 	function createAuction(address implementation, uint256 closesAt, uint256 inventory, uint256 shortfall) external returns (SecurityPoolRepairAuction auction) {
-		auction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(implementation, abi.encode(address(this), address(this), uint248(1), closesAt, inventory, shortfall, ledger, collateralToken, minimumCommitmentAttoEth, ledger.securityMultiplierBps(), SecurityPoolUtils.repairRepGrid(ledger.securityMultiplierBps()))));
+		auction = SecurityPoolRepairAuction(SecurityPoolBoundClones.create(implementation, SecurityPoolRepairAuctionBindings.encode(SecurityPoolRepairAuctionBindings.Config({forkAuthority: address(this), securityPool: address(this), universeId: uint248(1), closesAt: closesAt, inventoryAttoRep: inventory, shortfallAttoEth: shortfall, capital: address(ledger), collateralToken: address(collateralToken), minimumLotAttoEth: minimumCommitmentAttoEth, securityMultiplierBps: ledger.securityMultiplierBps(), repGrid: SecurityPoolUtils.repairRepGrid(ledger.securityMultiplierBps())}))));
 		auction.initialize();
 	}
 }

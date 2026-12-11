@@ -7,11 +7,10 @@ import { BinaryOutcomes } from './BinaryOutcomes.sol';
 import { IEscalationGameEvents } from './interfaces/IEscalationGame.sol';
 import { EscalationGameStorage } from './EscalationGameStorage.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { EscalationGameBindings } from './bindings/EscalationGameBindings.sol';
 
 abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameEvents {
 	/// @dev Each game is a clone of one implementation that binds its question ledger and REP token as ABI words.
-	uint256 private constant BINDING_WORDS = 2;
 	/// @dev The factory that created the implementation; every clone shares this immutable.
 	address internal immutable owner;
 
@@ -40,11 +39,11 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 
 	/// @notice The question ledger this game resolves. The shared implementation has none, so it cannot be used.
 	function questionLedger() public view returns (IQuestionLedger) {
-		return IQuestionLedger(payable(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS)));
+		return IQuestionLedger(payable(EscalationGameBindings.read().questionLedger));
 	}
 
 	function repToken() public view returns (ReputationToken) {
-		return ReputationToken(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return ReputationToken(EscalationGameBindings.read().repToken);
 	}
 
 	function disputeStakedRepByVaultAttoRep(address vault) public view returns (uint256 amountAttoRep) {

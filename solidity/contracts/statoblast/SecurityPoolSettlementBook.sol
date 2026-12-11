@@ -9,7 +9,7 @@ import { SecurityPoolSettlementWriter } from './SecurityPoolSettlementState.sol'
 import { SecurityPoolPersistentMap } from './SecurityPoolPersistentMap.sol';
 import { SecurityPoolMaturityMap } from './SecurityPoolMaturityMap.sol';
 import { DelegateCall } from './DelegateCall.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolSettlementBookBindings } from './bindings/SecurityPoolSettlementBookBindings.sol';
 import { SecurityPoolFrozenHistory } from './SecurityPoolFrozenHistory.sol';
 
 /// @notice Central collateral settlement accounting with distinct internal units and outcome supply.
@@ -32,7 +32,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// The production daily cadence has at most 17 branch levels.
 	uint48 public immutable feeEndGranularity;
 	/// @dev Each book clone binds its authority and its minimum outcome exchange rate as ABI words.
-	uint256 private constant BINDING_WORDS = 2;
 
 	event SettlementBookRepaired(uint64 indexed bookId, uint256 cashAttoEth);
 	event BookCreated(uint64 indexed bookId, uint64 indexed sourceBookId, uint256 cashAttoEth, uint256 units);
@@ -51,11 +50,11 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 
 	/// @notice The settlement custody that authorizes every mutation of this book.
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
+		return SecurityPoolSettlementBookBindings.read().securityPool;
 	}
 
 	function minimumOutcomeExchangeRate() public view override returns (uint256) {
-		return SecurityPoolBoundClones.word(1, BINDING_WORDS);
+		return SecurityPoolSettlementBookBindings.read().minimumOutcomeExchangeRate;
 	}
 
 	modifier onlySecurityPool() {

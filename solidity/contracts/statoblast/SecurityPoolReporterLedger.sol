@@ -2,7 +2,7 @@
 pragma solidity 0.8.39;
 
 import { Zoltar } from '../Zoltar.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolReporterLedgerBindings } from './bindings/SecurityPoolReporterLedgerBindings.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
 import { SecurityPoolQuestionMap } from './SecurityPoolQuestionMap.sol';
@@ -52,7 +52,6 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	}
 
 	/// @dev Each reporter ledger clone binds its security pool and Zoltar as ABI words.
-	uint256 private constant BINDING_WORDS = 2;
 	SecurityPoolMaturityMap.Store private tree;
 	SecurityPoolQuestionMap.Store private questionMap;
 	SecurityPoolFrozenHistory.Store private frozenHistory;
@@ -69,11 +68,11 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	event ReporterFinalityScheduled(address indexed game, uint48 finalAfter);
 
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
+		return SecurityPoolReporterLedgerBindings.read().securityPool;
 	}
 
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return Zoltar(SecurityPoolReporterLedgerBindings.read().zoltar);
 	}
 
 	modifier onlySecurityPool() {

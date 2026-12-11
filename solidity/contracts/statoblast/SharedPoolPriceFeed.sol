@@ -6,7 +6,7 @@ import { Collateral } from '../Collateral.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SharedPoolPriceFeedBindings } from './bindings/SharedPoolPriceFeedBindings.sol';
 import { IReportOperations } from './interfaces/IReportOperations.sol';
 import { IWeth9 } from './interfaces/IWeth9.sol';
 import { OpenOracle } from './openOracle/OpenOracle.sol';
@@ -30,6 +30,10 @@ import {
 /// @notice One REP/collateral report and freshness clock for all question ledgers in one pool and universe.
 /// @dev Report sizing reads live aggregate capital, including direct authorizations
 /// that do not touch any question. No question or owner enumeration is required.
+/// Every feed is a clone of one implementation, which holds the oracle configuration
+/// shared by all security pools. Each clone binds, as ABI words, its security pool, universe
+/// and that universe's REP. The security pool supplies its own report configuration. A feed
+/// is canonical only when its factory's `sharedPriceFeeds(securityPool, universeId)` returns it.
 contract SharedPoolPriceFeed {
 	using SafeERC20Ops for IERC20;
 	bool public constant timeType = true;
@@ -44,11 +48,6 @@ contract SharedPoolPriceFeed {
 	/// @dev Upper bound on callback gas, including sponsor operations, so every
 	/// report this feed creates stays settleable within one transaction.
 	uint256 private constant MAXIMUM_REPORT_CALLBACK_GAS = 10_000_000;
-	/// @dev Every feed is a clone of one implementation, which holds the oracle configuration
-	/// shared by all security pools. Each clone binds, as ABI words, its security pool, universe
-	/// and that universe's REP. The security pool supplies its own report configuration. A feed
-	/// is canonical only when its factory's `sharedPriceFeeds(securityPool, universeId)` returns it.
-	uint256 private constant BINDING_WORDS = 3;
 	OpenOracle public immutable openOracle;
 	/// @notice OpenOracle callback contract for every report a clone of this implementation creates.
 	SharedPoolReportCallback public immutable reportCallback;
@@ -138,13 +137,13 @@ contract SharedPoolPriceFeed {
 	}
 
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS));
+		return ISecurityPool(SharedPoolPriceFeedBindings.read().securityPool);
 	}
 	function universeId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(1, BINDING_WORDS));
+		return SharedPoolPriceFeedBindings.read().universeId;
 	}
 	function reputationToken() public view returns (ReputationToken) {
-		return ReputationToken(SecurityPoolBoundClones.boundAddress(2, BINDING_WORDS));
+		return ReputationToken(SharedPoolPriceFeedBindings.read().reputationToken);
 	}
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
 		return securityPool().initialReportPriorityFeeAttoEthPerGas();

@@ -2,7 +2,7 @@
 pragma solidity 0.8.39;
 
 import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolRepairAuctionBindings } from './bindings/SecurityPoolRepairAuctionBindings.sol';
 import { Collateral } from '../Collateral.sol';
 import { Constants } from '../Constants.sol';
 import { ISecurityPool } from './interfaces/ISecurityPool.sol';
@@ -67,11 +67,6 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		uint128 claimedWinningLots;
 	}
 
-	/// @dev Each auction clone binds, as ABI words in this order: the fork coordinator, the security pool, the
-	/// branch universe, the closing time, the REP inventory, the collateral shortfall, the branch's capital ledger,
-	/// the collateral token, the minimum lot (the pool's minimum commitment), the security multiplier and the REP
-	/// price grid derived from it. The coordinator encodes them in `_createBranchRepairAuctionIfNeeded`.
-	uint256 private constant BINDING_WORDS = 11;
 	bool private constant REQUIRE_FRESH_QUOTE = true;
 	bool private constant ALLOW_EXPIRED_QUOTE = false;
 
@@ -99,39 +94,39 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	event RefundWithdrawn(address indexed bidder, address indexed recipient, uint256 amountAttoEth);
 
 	function forkAuthority() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(0, BINDING_WORDS);
+		return SecurityPoolRepairAuctionBindings.read().forkAuthority;
 	}
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolBoundClones.boundAddress(1, BINDING_WORDS));
+		return ISecurityPool(SecurityPoolRepairAuctionBindings.read().securityPool);
 	}
 	function universeId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(2, BINDING_WORDS));
+		return SecurityPoolRepairAuctionBindings.read().universeId;
 	}
 	function closesAt() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(3, BINDING_WORDS);
+		return SecurityPoolRepairAuctionBindings.read().closesAt;
 	}
 	/// @notice REP the fork coordinator holds for this sale; it never enters this contract.
 	function inventoryAttoRep() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(4, BINDING_WORDS);
+		return SecurityPoolRepairAuctionBindings.read().inventoryAttoRep;
 	}
 	function shortfallAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(5, BINDING_WORDS);
+		return SecurityPoolRepairAuctionBindings.read().shortfallAttoEth;
 	}
 	function capital() public view returns (SecurityPoolCapitalLedger) {
-		return SecurityPoolCapitalLedger(SecurityPoolBoundClones.boundAddress(6, BINDING_WORDS));
+		return SecurityPoolCapitalLedger(SecurityPoolRepairAuctionBindings.read().capital);
 	}
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(7, BINDING_WORDS));
+		return IERC20(SecurityPoolRepairAuctionBindings.read().collateralToken);
 	}
 	function minimumLotAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(8, BINDING_WORDS);
+		return SecurityPoolRepairAuctionBindings.read().minimumLotAttoEth;
 	}
 	function securityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(9, BINDING_WORDS);
+		return SecurityPoolRepairAuctionBindings.read().securityMultiplierBps;
 	}
 	/// @notice Bids and floors are multiples of this REP amount per lot.
 	function repGrid() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(10, BINDING_WORDS);
+		return SecurityPoolRepairAuctionBindings.read().repGrid;
 	}
 
 	modifier nonReentrant() {

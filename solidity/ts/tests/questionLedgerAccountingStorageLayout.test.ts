@@ -25,7 +25,7 @@ test('QuestionLedger keeps low-level assembly outside the stateful ledger contra
 	assert.strictEqual(questionLedgerSource.match(/\bassembly\b/), null)
 })
 
-test('the factory binds exactly the clone words QuestionLedger reads, in its order', async () => {
+test('named question ledger bindings retain the static ABI encoding', async () => {
 	const { encodeAbiParameters, parseAbiParameters } = await import('@zoltar/core-shared/evm/ethereum')
 	const { questionLedgerCloneBindings } = await import('../testSupport/evm/questionLedgerAddressDerivation')
 	const ledger = {
@@ -40,8 +40,4 @@ test('the factory binds exactly the clone words QuestionLedger reads, in its ord
 	} as const
 	const bindings = questionLedgerCloneBindings(ledger)
 	assert.strictEqual(bindings, encodeAbiParameters(parseAbiParameters('address, address, address, address, address, uint248, uint256, uint256'), Object.values(ledger)))
-	const factorySource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/factories/SecurityPoolFactory.sol'), 'utf8')
-	assert.ok(factorySource.includes('abi.encode(securityPool, deployment.parent, deployment.shareToken, deployment.priceFeed, zoltar.getRepToken(deployment.universeId), deployment.universeId, deployment.questionId, deployment.statoblastSecurityMultiplierBps)'), 'factory bindings diverged from QuestionLedger order')
-	const ledgerSource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/QuestionLedger.sol'), 'utf8')
-	assert.ok(ledgerSource.includes('uint256 private constant BINDING_WORDS = 8;'))
 })

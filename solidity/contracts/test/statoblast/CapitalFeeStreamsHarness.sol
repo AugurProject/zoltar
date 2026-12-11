@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
+import { SecurityPoolCapitalFeeStreamsBindings } from '../../statoblast/bindings/SecurityPoolCapitalFeeStreamsBindings.sol';
 
 import { SecurityPoolCapitalFeeStreams } from '../../statoblast/SecurityPoolCapitalFeeStreams.sol';
 import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
@@ -9,7 +10,7 @@ contract CapitalFeeStreamsHarness {
 	uint256 public releasedEth;
 	constructor(uint48 purchaseDuration, uint48 resolutionDuration) {
 		SecurityPoolCapitalFeeStreams implementation = new SecurityPoolCapitalFeeStreams();
-		streams = SecurityPoolCapitalFeeStreams(SecurityPoolBoundClones.create(address(implementation), abi.encode(address(this), purchaseDuration, resolutionDuration)));
+		streams = SecurityPoolCapitalFeeStreams(SecurityPoolBoundClones.create(address(implementation), SecurityPoolCapitalFeeStreamsBindings.encode(SecurityPoolCapitalFeeStreamsBindings.Config({capitalLedger: address(this), purchaseFeePeriod: purchaseDuration, resolutionFeePeriod: resolutionDuration}))));
 		streams.initialize();
 	}
 	function add(uint256 ethAmount) external {

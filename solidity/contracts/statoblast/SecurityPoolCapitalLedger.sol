@@ -11,7 +11,7 @@ import { ISecurityPoolForkCoordinator } from './interfaces/ISecurityPoolForkCoor
 import { SecurityPoolCapitalState, ICapitalHost } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCapitalLifecycleDelegate } from './SecurityPoolCapitalLifecycleDelegate.sol';
 import { SecurityPoolCapitalRepairAuctionDelegate } from './SecurityPoolCapitalRepairAuctionDelegate.sol';
-import { SecurityPoolBoundClones } from './SecurityPoolBoundClones.sol';
+import { SecurityPoolCapitalBindings } from './bindings/SecurityPoolCapitalBindings.sol';
 import { DelegateCall } from './DelegateCall.sol';
 import { IERC20 } from '../IERC20.sol';
 import { SafeERC20Ops } from '../SafeERC20Ops.sol';
@@ -38,10 +38,10 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	event UnassignedFeesBurned(uint256 ethAmount);
 
 	function lifecycleDelegate() public view returns (SecurityPoolCapitalLifecycleDelegate) {
-		return SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(6, CAPITAL_BINDING_WORDS));
+		return SecurityPoolCapitalLifecycleDelegate(SecurityPoolCapitalBindings.read().lifecycleDelegate);
 	}
 	function repairAuctionDelegate() public view returns (SecurityPoolCapitalRepairAuctionDelegate) {
-		return SecurityPoolCapitalRepairAuctionDelegate(SecurityPoolBoundClones.boundAddress(7, CAPITAL_BINDING_WORDS));
+		return SecurityPoolCapitalRepairAuctionDelegate(SecurityPoolCapitalBindings.read().repairAuctionDelegate);
 	}
 
 	function _requireInitialized() private view {
