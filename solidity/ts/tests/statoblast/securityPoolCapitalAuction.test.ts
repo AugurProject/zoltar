@@ -3,9 +3,9 @@ import { collateralBalance } from './burnEvidence'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, keccak256, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import {
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as delegateArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as delegateArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	test_statoblast_CapitalRepairAuctionHarness_CapitalRepairAuctionHarness as harnessArtifact,
 	test_statoblast_CapitalRepairAuctionHarness_CapitalRepairAuctionAdapterMock as adapterArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,

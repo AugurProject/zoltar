@@ -5,11 +5,11 @@ import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
 	ReputationToken_ReputationToken as tokenArtifact,
 	Zoltar_Zoltar as zoltarArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
 	test_statoblast_CounterfeitSecurityPoolQuestionSource_CounterfeitSecurityPoolQuestionSource as counterfeitArtifact,
 } from '../../types/contractArtifact'

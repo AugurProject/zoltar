@@ -3,8 +3,8 @@ pragma solidity 0.8.39;
 
 import { Zoltar } from '../../Zoltar.sol';
 import { EscalationGameProofTestQuestionLedger } from './EscalationGameProofTestQuestionLedger.sol';
-import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
-import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
+import { SecurityPoolReporterLedger } from '../../statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol';
+import { SecurityPoolBoundClones } from '../../statoblast/libraries/SecurityPoolBoundClones.sol';
 
 /// @dev Real game/report custody with a branch clock: it reads `inheritedTime` until the branch activates at
 /// `activatedAt`, then `inheritedTime + 1` onward, like the fork coordinator's child clock.

@@ -2,7 +2,7 @@ import * as copy from '../copy/questionPage.js'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { readOptionalMulticall } from '@zoltar/ui-zoltar-shared/protocol/core.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'
-import { statoblast_SecurityPool_SecurityPool, statoblast_SecurityPoolSettlement_SecurityPoolSettlement } from '../contractArtifact.js'
+import { statoblast_securityPool_SecurityPool_SecurityPool, statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement } from '../contractArtifact.js'
 import { isReadCheckpointRecent } from './readCheckpoint.js'
 import { checkStatoblastEntries } from './statoblastEntries.js'
 import { loadQuestionLedgerDetails } from './questionLedgerSnapshot.js'
@@ -102,7 +102,7 @@ export async function loadStatoblastQuestion(client: ReadClient, pool: Address, 
 }
 
 async function readSharesFacts(client: ReadClient, pool: Address, universeId: bigint, blockNumber: bigint) {
-	const contract = { abi: statoblast_SecurityPool_SecurityPool.abi, address: pool }
+	const contract = { abi: statoblast_securityPool_SecurityPool_SecurityPool.abi, address: pool }
 	const [collateral, services, annual, purchasePeriod, minimum, resolutionPeriod] = await readOptionalMulticall(
 		client,
 		[
@@ -115,7 +115,7 @@ async function readSharesFacts(client: ReadClient, pool: Address, universeId: bi
 		],
 		blockNumber,
 	)
-	const [capacity] = services.status === 'success' ? await readOptionalMulticall(client, [{ abi: statoblast_SecurityPoolSettlement_SecurityPoolSettlement.abi, address: services.result, functionName: 'availableMintCapacity', args: [universeId] }], blockNumber) : [undefined]
+	const [capacity] = services.status === 'success' ? await readOptionalMulticall(client, [{ abi: statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement.abi, address: services.result, functionName: 'availableMintCapacity', args: [universeId] }], blockNumber) : [undefined]
 	return {
 		collateral: collateral.status === 'success' ? collateral.result : undefined,
 		capacity: capacity?.status === 'success' ? capacity.result : undefined,

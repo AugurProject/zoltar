@@ -1,6 +1,6 @@
 import { outcomeValue, simulateSettlement } from './settlementSimulation.js'
 import type { Address, Hash, WalletClient } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_questions_QuestionLedger_QuestionLedger } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { getReportingOutcomeKey } from '@zoltar/ui-core-shared/lib/contractEnums.js'
 import type { DeploymentConfiguration } from './config.js'
 import type { LiveBalances, LiveMarket, MarketLifecycle } from './liveMarket.js'
@@ -8,7 +8,7 @@ import { latestBlockIdentity, retainApprovedMinimum, type GuardedWalletWrite, ty
 import { encodeReceiveBasedRedeemRequest, shareOperationRouter, shareTokenAbi } from './authorization.js'
 import { loadTransactionFeeMarket, loadRedemptionPayout, sellHoldingFeeBlocker } from './holdingFees.js'
 
-const questionLedgerAbi = statoblast_QuestionLedger_QuestionLedger.abi
+const questionLedgerAbi = statoblast_questions_QuestionLedger_QuestionLedger.abi
 
 export type SettlementOperation = 'redeem-complete-set' | 'redeem-winning-shares' | 'migrate-shares'
 export type ShareOutcome = 'INVALID' | 'YES' | 'NO'

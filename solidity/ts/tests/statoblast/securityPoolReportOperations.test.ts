@@ -2,10 +2,10 @@ import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, encodeFunctionData, parseAbi, keccak256, hexToBytes, toHex, type Hash, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
-	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
 	test_statoblast_OpenOracleAdversarialHarnesses_OpenOracleRejectingETHReceiver as receiverArtifact,
 } from '../../types/contractArtifact'

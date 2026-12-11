@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { prepareSecurityPoolCollateralRepairAuction } from './securityPoolCollateralRepairAuctionFixture'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
-import { statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact } from '../../types/contractArtifact'
 
 describe('Statoblast: repair-auction bid positions before finalization', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })

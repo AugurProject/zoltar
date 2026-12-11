@@ -44,9 +44,9 @@ function solidityFunction(source: string, name: string, sourceLabel: string): st
 }
 
 async function assertEscalationRulesMatchContracts(): Promise<void> {
-	const escalationGameMath = await readFile('solidity/contracts/statoblast/EscalationGameMath.sol', 'utf8')
-	const escalationGameTypes = await readFile('solidity/contracts/statoblast/EscalationGameTypes.sol', 'utf8')
-	const escalationGameStorage = await readFile('solidity/contracts/statoblast/EscalationGameStorage.sol', 'utf8')
+	const escalationGameMath = await readFile('solidity/contracts/statoblast/escalation/EscalationGameMath.sol', 'utf8')
+	const escalationGameTypes = await readFile('solidity/contracts/statoblast/escalation/EscalationGameTypes.sol', 'utf8')
+	const escalationGameStorage = await readFile('solidity/contracts/statoblast/escalation/EscalationGameStorage.sol', 'utf8')
 	// Durations and the payout split are defined once in Constants.sol (#1479); the escalation sources must reference them.
 	const constants = await readFile('solidity/contracts/Constants.sol', 'utf8')
 	assert.equal(solidityConstant(escalationGameTypes, 'EXCESS_REWARD_WINDOW_DIVISOR', 'EscalationGameTypes.sol'), escalationRules.excessRewardWindowDivisor)
@@ -60,7 +60,7 @@ async function assertEscalationRulesMatchContracts(): Promise<void> {
 	assert.match(ordinaryWithdrawal, /computeAllocatedWinningWithdrawal\(cumulativeAmountAttoRep, cumulativeAmountAttoRep, bindingCapitalAttoRep,/)
 	assert.match(ordinaryWithdrawal, /computeAllocatedWinningWithdrawal\(start, start, bindingCapitalAttoRep,/)
 	assert.match(ordinaryWithdrawal, /return \(payoutEnd - payoutStart, burnEnd - burnStart\);/)
-	const calculations = await readFile('solidity/contracts/statoblast/EscalationGameCalculations.sol', 'utf8')
+	const calculations = await readFile('solidity/contracts/statoblast/escalation/EscalationGameCalculations.sol', 'utf8')
 	assert.match(calculations, /computeOrdinaryWinningWithdrawal\(/, 'ordinary settlement must call the cumulative payout path')
 	const withdrawal = solidityFunction(escalationGameMath, 'computeAllocatedWinningWithdrawal', 'EscalationGameMath.sol')
 	assert.match(withdrawal, /bindingCapitalAttoRep \+ bindingCapitalAttoRep \/ EXCESS_REWARD_WINDOW_DIVISOR/, 'the reward-eligible cap must add binding capital divided by the excess-reward window divisor')

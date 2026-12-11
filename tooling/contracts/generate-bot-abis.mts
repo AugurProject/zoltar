@@ -18,7 +18,7 @@ const statoblast = (contract: string, functions?: readonly string[]): ContractSe
 const trading = (contract: string): ContractSelection => ({ artifactSource: `contracts/trading/${contract}.sol`, contract })
 const root = (contract: string, functions?: readonly string[]): ContractSelection => ({ artifactSource: `contracts/${contract}.sol`, contract, ...(functions === undefined ? {} : { functions }) })
 const uniswapSeeder = (contract: string): ContractSelection => ({ artifactSource: 'contracts/chaos/GenesisUniswapV3Seeder.sol', contract })
-const escalationGame = [statoblast('EscalationGame')]
+const escalationGame = [statoblast('escalation/EscalationGame')]
 
 /** One generated module in bots/shared serves every bot; names follow the contract names so bots alias locally if they prefer shorter ones. */
 const SHARED_ABI_EXPORTS: readonly AbiExport[] = [
@@ -27,19 +27,19 @@ const SHARED_ABI_EXPORTS: readonly AbiExport[] = [
 	{ name: 'zoltarAbi', sources: [root('Zoltar')] },
 	{ name: 'zoltarQuestionDataAbi', sources: [root('ZoltarQuestionData')] },
 	{ name: 'securityPoolFactoryAbi', sources: [statoblast('factories/SecurityPoolFactory')] },
-	{ name: 'questionLedgerAbi', sources: [statoblast('QuestionLedger')] },
-	{ name: 'sharedPoolPriceFeedAbi', sources: [statoblast('SharedPoolPriceFeed')] },
-	{ name: 'questionForkerAbi', sources: [statoblast('QuestionForker')] },
+	{ name: 'questionLedgerAbi', sources: [statoblast('questions/QuestionLedger')] },
+	{ name: 'sharedPoolPriceFeedAbi', sources: [statoblast('oracle/SharedPoolPriceFeed')] },
+	{ name: 'questionForkerAbi', sources: [statoblast('questions/QuestionForker')] },
 	{ name: 'escalationGameAbi', sources: escalationGame },
 	{ name: 'multicall3Abi', sources: [statoblast('Multicall3')] },
-	{ name: 'securityPoolRepairAuctionAbi', sources: [statoblast('SecurityPoolRepairAuction')] },
-	{ name: 'securityPoolCapitalLensAbi', sources: [statoblast('SecurityPoolCapitalLens')] },
-	{ name: 'securityPoolCapitalLedgerAbi', sources: [statoblast('SecurityPoolCapitalLedger')] },
-	{ name: 'securityPoolAbi', sources: [statoblast('SecurityPool')] },
-	{ name: 'securityPoolCommitmentIndexAbi', sources: [statoblast('SecurityPoolCommitmentIndex')] },
-	{ name: 'securityPoolForkCoordinatorAbi', sources: [statoblast('SecurityPoolForkCoordinator')] },
-	{ name: 'securityPoolSettlementAbi', sources: [statoblast('SecurityPoolSettlement')] },
-	{ name: 'securityPoolReporterLedgerAbi', sources: [statoblast('SecurityPoolReporterLedger')] },
+	{ name: 'securityPoolRepairAuctionAbi', sources: [statoblast('securityPool/repair/SecurityPoolRepairAuction')] },
+	{ name: 'securityPoolCapitalLensAbi', sources: [statoblast('securityPool/capital/SecurityPoolCapitalLens')] },
+	{ name: 'securityPoolCapitalLedgerAbi', sources: [statoblast('securityPool/capital/SecurityPoolCapitalLedger')] },
+	{ name: 'securityPoolAbi', sources: [statoblast('securityPool/SecurityPool')] },
+	{ name: 'securityPoolCommitmentIndexAbi', sources: [statoblast('securityPool/commitments/SecurityPoolCommitmentIndex')] },
+	{ name: 'securityPoolForkCoordinatorAbi', sources: [statoblast('securityPool/fork/SecurityPoolForkCoordinator')] },
+	{ name: 'securityPoolSettlementAbi', sources: [statoblast('securityPool/settlement/SecurityPoolSettlement')] },
+	{ name: 'securityPoolReporterLedgerAbi', sources: [statoblast('securityPool/reporting/SecurityPoolReporterLedger')] },
 	{ name: 'openOracleAbi', sources: [statoblast('openOracle/OpenOracle')] },
 	{ name: 'weth9Abi', sources: [statoblast('WETH9')] },
 	{ name: 'erc1155Abi', sources: [statoblast('tokens/ERC1155')] },
@@ -51,24 +51,25 @@ const SHARED_ABI_EXPORTS: readonly AbiExport[] = [
 	{ name: 'deployQuestionLedgerEvent', source: statoblast('factories/SecurityPoolFactory'), event: 'DeployQuestionLedger' },
 ]
 const SECURITY_POOL_RUNTIME_CONTRACTS = [
-	'SecurityPool',
-	'SecurityPoolCapitalLedger',
-	'SecurityPoolCommitmentIndex',
-	'SecurityPoolCapitalFeeStreams',
-	'SecurityPoolSettlement',
-	'SecurityPoolSettlementBook',
-	'SecurityPoolReporterLedger',
-	'SecurityPoolForkCoordinator',
-	'SecurityPoolCapitalLifecycleDelegate',
-	'SecurityPoolCapitalRepairAuctionDelegate',
-	'SecurityPoolRepairAuction',
+	'securityPool/SecurityPool',
+	'securityPool/capital/SecurityPoolCapitalLedger',
+	'securityPool/commitments/SecurityPoolCommitmentIndex',
+	'securityPool/capital/SecurityPoolCapitalFeeStreams',
+	'securityPool/settlement/SecurityPoolSettlement',
+	'securityPool/settlement/SecurityPoolSettlementBook',
+	'securityPool/reporting/SecurityPoolReporterLedger',
+	'securityPool/fork/SecurityPoolForkCoordinator',
+	'securityPool/capital/SecurityPoolCapitalLifecycleDelegate',
+	'securityPool/capital/SecurityPoolCapitalRepairAuctionDelegate',
+	'securityPool/repair/SecurityPoolRepairAuction',
 	'Multicall3',
 ] as const
 
 function renderRuntimeIdentities(contracts: Record<string, unknown>) {
 	const identities = Object.fromEntries(
-		SECURITY_POOL_RUNTIME_CONTRACTS.map(name => {
-			const selection = statoblast(name)
+		SECURITY_POOL_RUNTIME_CONTRACTS.map(sourcePath => {
+			const selection = statoblast(sourcePath)
+			const name = selection.contract
 			const artifact = record(record(contracts[selection.artifactSource], selection.artifactSource)[name], name)
 			const bytecode = record(record(artifact['evm'], `${name}.evm`)['deployedBytecode'], `${name}.runtime`)
 			const object = bytecode['object']

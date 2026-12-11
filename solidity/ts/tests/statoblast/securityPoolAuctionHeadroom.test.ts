@@ -5,7 +5,7 @@ import { createWriteClient, writeContractAndWait } from '../../testSupport/simul
 import { DAY, TEST_ADDRESSES } from '../../testSupport/simulator/utils/constants'
 import { setupTestAccounts } from '../../testSupport/simulator/utils/utilities'
 import { deployContract } from '../../testSupport/deployContract'
-import { statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact, test_statoblast_CollateralTestToken_CollateralTestToken as tokenArtifact, test_statoblast_RepairAuctionTestHarness_RepairAuctionTestHarness as harnessArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact, test_statoblast_CollateralTestToken_CollateralTestToken as tokenArtifact, test_statoblast_RepairAuctionTestHarness_RepairAuctionTestHarness as harnessArtifact } from '../../types/contractArtifact'
 
 describe('auction cumulative collateral headroom', () => {
 	const node = useIsolatedAnvilNode()

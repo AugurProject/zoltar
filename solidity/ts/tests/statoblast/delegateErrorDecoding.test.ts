@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { encodeAbiParameters, encodeFunctionData, type Hex } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_QuestionLedger_QuestionLedger as ledgerArtifact } from '../../types/contractArtifact'
+import { statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact } from '../../types/contractArtifact'
 import { useSecurityPoolFixture } from './securityPoolFixture'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getQuestionLedgerImplementationAddress } from '../../testSupport/evm/questionLedgerAddressDerivation'

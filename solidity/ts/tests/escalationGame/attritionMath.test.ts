@@ -4,7 +4,7 @@ import { beforeEach, describe, test } from 'bun:test'
 import type { AnvilWindowEthereum } from '../../testSupport/simulator/AnvilWindowEthereum'
 import type { WriteClient } from '../../testSupport/simulator/utils/clients'
 import { deployEscalationGame, deployEscalationGameMath, getActivationTime, readIterativeAttritionCost, readTimeSinceStartFromAttritionCost } from '../../testSupport/simulator/utils/contracts/escalationGame'
-import { statoblast_EscalationGame_EscalationGame } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame } from '../../types/contractArtifact'
 import { ESCALATION_TIME_LENGTH } from './carryHelpers'
 import { useEscalationGameFixture } from './fixture'
 
@@ -163,7 +163,7 @@ describe('Escalation Game: attrition math', () => {
 
 		// totalCostAttoRep before activationTime (3 days in the future) returns 0
 		const costBeforeStart = await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'totalCostAttoRep',
 			address: escalationGame,
 			args: [],
@@ -174,7 +174,7 @@ describe('Escalation Game: attrition math', () => {
 		const activationTime = await getActivationTime(client, escalationGame)
 		await mockWindow.setTime(activationTime + ESCALATION_TIME_LENGTH + 1n)
 		const costAfterTimeout = await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'totalCostAttoRep',
 			address: escalationGame,
 			args: [],

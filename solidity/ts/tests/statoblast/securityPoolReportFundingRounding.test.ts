@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { decodeEventLog, encodeFunctionData, parseAbiItem, toEventSelector } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, ReputationToken_ReputationToken as repArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
+import { statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, ReputationToken_ReputationToken as repArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { fundCoordinatorInitialReport, getRequestPriceCostAttoEth } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'

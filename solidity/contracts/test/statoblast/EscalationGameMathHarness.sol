@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { BinaryOutcomes } from '../../statoblast/BinaryOutcomes.sol';
-import { EscalationGameMath } from '../../statoblast/EscalationGameMath.sol';
+import { BinaryOutcomes } from '../../statoblast/libraries/BinaryOutcomes.sol';
+import { EscalationGameMath } from '../../statoblast/escalation/EscalationGameMath.sol';
 
 /// @dev Exposes the internal escalation math library so tests can call it directly.
 contract EscalationGameMathHarness {

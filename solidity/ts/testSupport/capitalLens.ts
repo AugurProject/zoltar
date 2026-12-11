@@ -1,5 +1,5 @@
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as ledgerArtifact, statoblast_SecurityPoolCapitalLens_SecurityPoolCapitalLens as lensArtifact } from '../types/contractArtifact'
+import { statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as ledgerArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLens_SecurityPoolCapitalLens as lensArtifact } from '../types/contractArtifact'
 import type { ReadClient } from './simulator/utils/clients'
 
 export async function readOwnerCollateral(client: Pick<ReadClient, 'readContract'>, ledger: Address, owner: Address) {

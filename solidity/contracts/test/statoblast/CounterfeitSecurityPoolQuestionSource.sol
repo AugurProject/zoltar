@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
+import { SecurityPoolReporterLedger } from '../../statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol';
 
 /// @dev Attacker-controlled source pool, factory, security pool, fork coordinator and reporter ledger in one
 /// contract. It reports itself canonical and returns a real pool as its new child.

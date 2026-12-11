@@ -16,11 +16,11 @@ import { createQuestion, makeQuestion } from '../testSupport/simulator/utils/con
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { approveToken, getERC20Balance, overrideGenesisTheoreticalSupply as overrideGenesisFixtureSupply } from '../testSupport/simulator/utils/utilities'
 import {
-	statoblast_EscalationGame_EscalationGame,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_QuestionLedger_QuestionLedger,
+	statoblast_escalation_EscalationGame_EscalationGame,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger,
 	Zoltar_Zoltar,
 } from '../types/contractArtifact'
 
@@ -50,7 +50,8 @@ describe('Escalation Game Fork Threshold Test', () => {
 		questionLedgerAddresses = fixture.poolFor(questionId)
 		await approveToken(client, getRepTokenAddress(GENESIS_UNIVERSE), questionLedgerAddresses.questionLedger)
 	})
-	const depositToEscalationGame = (sender: WriteClient, pool: Address, outcome: QuestionOutcome, amount: bigint) => writeContractAndWait(sender, () => sender.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
+	const depositToEscalationGame = (sender: WriteClient, pool: Address, outcome: QuestionOutcome, amount: bigint) =>
+		writeContractAndWait(sender, () => sender.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: pool, functionName: 'depositWalletRepToEscalationGame', args: [outcome, amount] }))
 	const reporterBalance = async () => {
 		const ledger = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'reporters' })
 		return client.readContract({ abi: reporterArtifact.abi, address: ledger, functionName: 'balanceOfGame', args: [questionLedgerAddresses.escalationGame] })
@@ -100,7 +101,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 		const before = await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)
 		await withdrawFromEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, [0n])
 		await overrideGenesisTheoreticalSupply(initialSupply / 20n)
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: questionLedgerAddresses.escalationGame, functionName: 'settleOrdinaryGame' }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: questionLedgerAddresses.escalationGame, functionName: 'settleOrdinaryGame' }))
 		assert.strictEqual(await reporterBalance(), depositAmount / 2n, 'the reserve should cover precisely the remaining claim')
 		await withdrawFromEscalationGame(client, questionLedgerAddresses.questionLedger, QuestionOutcome.Yes, [1n])
 		assert.strictEqual((await getERC20Balance(client, addressString(GENESIS_REPUTATION_TOKEN), client.account.address)) - before, depositAmount, 'supply changes must neither enlarge nor shrink the payout')
@@ -158,7 +159,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 		assert.strictEqual(await reporterBalance(), 0n, 'late migration must not leave confiscated winner principal in the escalation game')
 		await assert.rejects(
 			client.writeContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: questionLedgerAddresses.escalationGame,
 				functionName: 'sweepResidualRepToQuestionLedger',
 			}),
@@ -166,7 +167,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 		)
 		await writeContractAndWait(client, () =>
 			client.writeContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: questionLedgerAddresses.escalationGame,
 				functionName: 'settleOrdinaryGame',
 			}),
@@ -195,7 +196,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 
 		assert.strictEqual(
 			await client.readContract({
-				abi: statoblast_QuestionLedger_QuestionLedger.abi,
+				abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 				address: questionLedgerAddresses.questionLedger,
 				functionName: 'initialEscalationGameDepositAttoRep',
 				args: [],
@@ -225,7 +226,7 @@ describe('Escalation Game Fork Threshold Test', () => {
 		const nextPool = fixture.poolFor(nextQuestionId).questionLedger
 		const expectedInitialDeposit = liveSupply / 10_000_000n < 10n ** 18n ? 10n ** 18n : liveSupply / 10_000_000n
 
-		assert.strictEqual(await client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: nextPool, functionName: 'initialEscalationGameDepositAttoRep' }), expectedInitialDeposit, 'initial escalation deposit should use live Zoltar supply')
+		assert.strictEqual(await client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: nextPool, functionName: 'initialEscalationGameDepositAttoRep' }), expectedInitialDeposit, 'initial escalation deposit should use live Zoltar supply')
 	})
 
 	test.each([

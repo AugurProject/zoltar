@@ -8,7 +8,7 @@ import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { depositIdOf, readCarryTotal, readIsDepositConsumed } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
-import { statoblast_EscalationGame_EscalationGame } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame } from '../../types/contractArtifact'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 import { FRESH_FORK_RESPONSE_PERIOD } from './carryHelpers'
 import { useEscalationGameFixture } from './fixture'
@@ -35,7 +35,7 @@ describe('Escalation Game: chained fork continuations', () => {
 		client = fixture.client
 	})
 
-	const readBacking = async (game: Address) => await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDisputeBackingAttoRep' })
+	const readBacking = async (game: Address) => await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: game, functionName: 'getDisputeBackingAttoRep' })
 	const readRep = async (account: Address) => await getERC20Balance(client, getRepTokenAddress(0n), account)
 
 	// A live continuation of `source`: its carry is installed and it is resumed, but not final.
@@ -57,7 +57,7 @@ describe('Escalation Game: chained fork continuations', () => {
 		const receipt = await client.waitForTransactionReceipt({ hash })
 		for (const log of receipt.logs) {
 			try {
-				const decoded = decodeEventLog({ abi: statoblast_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics })
+				const decoded = decodeEventLog({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics })
 				if (decoded.eventName === 'ClaimDeposit') return { gasUsed: receipt.gasUsed, ...decoded.args }
 			} catch (error) {
 				if (!isIgnorableLogDecodeError(error)) throw error
@@ -75,7 +75,7 @@ describe('Escalation Game: chained fork continuations', () => {
 		const g2 = await continueFrom(g1.escalationGameAddress)
 		await depositOnOutcomeViaProofTestQuestionLedger(g2.testQuestionLedgerAddress, client.account.address, QuestionOutcome.Yes, reportBond)
 		const g3 = await finalContinuationOf(g2.escalationGameAddress)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: g3.escalationGameAddress, functionName: 'sourceGame' }), g2.escalationGameAddress)
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: g3.escalationGameAddress, functionName: 'sourceGame' }), g2.escalationGameAddress)
 		assert.strictEqual(await readCarryTotal(client, g3.escalationGameAddress, QuestionOutcome.Yes), 5n * reportBond, 'the carried total is every Yes deposit of the lineage')
 
 		await assert.rejects(claim(g3, g0.escalationGameAddress, 0n, QuestionOutcome.Invalid), /Not winning outcome/)

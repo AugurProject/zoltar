@@ -3,13 +3,13 @@ pragma solidity 0.8.39;
 
 import { Create2Address } from '../../Create2Address.sol';
 
-import { EscalationGameRepCustody } from '../EscalationGameRepCustody.sol';
-import { SecurityPoolReporterLedger } from '../SecurityPoolReporterLedger.sol';
+import { EscalationGameRepCustody } from '../escalation/EscalationGameRepCustody.sol';
+import { SecurityPoolReporterLedger } from '../securityPool/reporting/SecurityPoolReporterLedger.sol';
 import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
 import { IQuestionLedger } from '../interfaces/IQuestionLedger.sol';
-import { EscalationGame } from '../EscalationGame.sol';
-import { BinaryOutcomes } from '../BinaryOutcomes.sol';
-import { SecurityPoolBoundClones } from '../SecurityPoolBoundClones.sol';
+import { EscalationGame } from '../escalation/EscalationGame.sol';
+import { BinaryOutcomes } from '../libraries/BinaryOutcomes.sol';
+import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 /// @notice Deploys every Escalation Game as a clone of one implementation, started in the same call.
 contract EscalationGameFactory {

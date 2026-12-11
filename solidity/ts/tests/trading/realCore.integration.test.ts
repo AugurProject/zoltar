@@ -12,11 +12,11 @@ import { statoblast_tokens_ShareToken_ShareToken } from '../../types/contractArt
 import { beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { encodeDeployData, type Abi, type Address, maxUint256 } from '@zoltar/core-shared/evm/ethereum'
 import { useSecurityPoolFixture } from '../statoblast/securityPoolFixture'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame as gameArtifact } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { deployContract } from '../../testSupport/deployContract'
 import { ensureDefined } from '../../testSupport/simulator/utils/testUtils'
-import { statoblast_QuestionLedger_QuestionLedger } from '../../types/contractArtifact'
+import { statoblast_questions_QuestionLedger_QuestionLedger } from '../../types/contractArtifact'
 import { compileArtifactsForTests } from './compileArtifactsForTests'
 import { pairAddress } from './pairAddress'
 
@@ -118,8 +118,8 @@ describe('trading against authoritative Zoltar contracts', () => {
 		await writeContractAndWait(fixture.client, () => fixture.client.writeContract({ abi: routerArtifact.abi, address: router, functionName: 'provideLiquidity', args: [native().questionLedger, unit, 5_000n, maxUint256, maxUint256, 0n, 0n, 1n, account, deadline, unit], value: unit }))
 		await fixture.mockWindow.setTime(fixture.questionData.endTime + 1n)
 		await approveToken(fixture.client, addressString(GENESIS_REPUTATION_TOKEN), native().questionLedger)
-		await writeContractAndWait(fixture.client, () => fixture.client.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: native().questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * 10n ** 18n] }))
-		const game = await fixture.client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: native().questionLedger, functionName: 'escalationGame' })
+		await writeContractAndWait(fixture.client, () => fixture.client.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: native().questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [1, 100n * 10n ** 18n] }))
+		const game = await fixture.client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: native().questionLedger, functionName: 'escalationGame' })
 		const end = await fixture.client.readContract({ abi: gameArtifact.abi, address: game, functionName: 'getEscalationGameEndDate' })
 		await fixture.mockWindow.setTime(end + 60n)
 		expect(await fixture.client.readContract({ abi: pairArtifact.abi, address: pair, functionName: 'tradingStatus' })).toBe(1n)

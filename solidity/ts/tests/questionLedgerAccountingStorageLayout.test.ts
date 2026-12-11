@@ -6,7 +6,7 @@ import { getContractOutput, loadContractsJson, normalizeStorageLayout } from './
 
 test('QuestionLedger clone storage holds only per-ledger state, packing the state flags into one slot', () => {
 	const artifacts = loadContractsJson(import.meta.dir)
-	const layout = normalizeStorageLayout(getContractOutput(artifacts, 'contracts/statoblast/QuestionLedger.sol', 'QuestionLedger')).map(entry => ({ label: entry.label, slot: entry.slot, offset: entry.offset, type: entry.type['label'] }))
+	const layout = normalizeStorageLayout(getContractOutput(artifacts, 'contracts/statoblast/questions/QuestionLedger.sol', 'QuestionLedger')).map(entry => ({ label: entry.label, slot: entry.slot, offset: entry.offset, type: entry.type['label'] }))
 	assert.deepStrictEqual(layout, [
 		{ label: 'escalationGame', slot: '0', offset: 0, type: 'contract EscalationGame' },
 		{ label: 'settlementCollateralAttoEth', slot: '1', offset: 0, type: 'uint256' },
@@ -21,7 +21,7 @@ test('QuestionLedger clone storage holds only per-ledger state, packing the stat
 })
 
 test('QuestionLedger keeps low-level assembly outside the stateful ledger contract', () => {
-	const questionLedgerSource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/QuestionLedger.sol'), 'utf8')
+	const questionLedgerSource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/questions/QuestionLedger.sol'), 'utf8')
 	assert.strictEqual(questionLedgerSource.match(/\bassembly\b/), null)
 })
 
@@ -42,6 +42,6 @@ test('the factory binds exactly the clone words QuestionLedger reads, in its ord
 	assert.strictEqual(bindings, encodeAbiParameters(parseAbiParameters('address, address, address, address, address, uint248, uint256, uint256'), Object.values(ledger)))
 	const factorySource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/factories/SecurityPoolFactory.sol'), 'utf8')
 	assert.ok(factorySource.includes('abi.encode(securityPool, deployment.parent, deployment.shareToken, deployment.priceFeed, zoltar.getRepToken(deployment.universeId), deployment.universeId, deployment.questionId, deployment.statoblastSecurityMultiplierBps)'), 'factory bindings diverged from QuestionLedger order')
-	const ledgerSource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/QuestionLedger.sol'), 'utf8')
+	const ledgerSource = readFileSync(join(import.meta.dir, '../../contracts/statoblast/questions/QuestionLedger.sol'), 'utf8')
 	assert.ok(ledgerSource.includes('uint256 private constant BINDING_WORDS = 8;'))
 })

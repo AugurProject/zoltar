@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { useSecurityPoolFixture, unit, securityPoolEconomics } from './securityPoolFixture'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolSettlement_SecurityPoolSettlement as engineArtifact, statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact } from '../../types/contractArtifact'
+import {
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as engineArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
+} from '../../types/contractArtifact'
 
 describe('Statoblast: funded security pool time-fee horizon', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 10_000n })
