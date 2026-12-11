@@ -11,7 +11,7 @@ with mint, burn, transfer and allowance storage readback. Successful public
 It also checks actual internal spending and complete public rejection of positive lock debits after
 ordinary approval histories. Actual interleaved ordinary approvals and
 delegated transfers now derive the ordinary call history and physical readback together. The complete public
-initializer and permit history lift remain open, so this checkpoint does not
+initializer and multi-call permit history lift remain open, so this checkpoint does not
 increase catalogue coverage.
 
 ## Checked results
@@ -78,6 +78,24 @@ increase catalogue coverage.
   initial readbacks cover the trace. `physicalLocked` consequently proves the
   physical 1,000-unit minimum and positive, bounded supply. The initial logical
   call history is explicit; this does not assert complete public initialization.
+- `Allowance.PublicHistory.preserves` additionally includes actual direct transfers
+  interleaved with approvals and delegated transfers. It derives both physical
+  ledgers and the ordinary call history; `physicalLocked` derives the physical
+  lock minimum and positive, bounded supply from the same initial readbacks and
+  one finite footprint.
+- `Auth.actualPermit` checks the complete current public `permit` by name at
+  fuel 50,000, including parameter cleanup, deadline guard, direct slot-5 nonce
+  increment, signature/hash prefix and approval. The actual signature library
+  and domain-separator bodies certify that the prefix preserves storage reads and the
+  watched owner, spender and value. No namespaced REP authorization-storage
+  helper or storage-reference local is substituted.
+- `Auth.actualPermitBooks` derives preserved LP books, the allowance update and
+  ordinary authorization from that successful permit, initial physical readbacks
+  and an ordinary initial authorization history. Its initial storage and
+  transient maps are well formed. One finite nonce-key separation premise
+  frames the admitted LP and allowance keys. The existing no-lock-signature
+  domain requires the permit owner to differ from the lock. This is a
+  single-call result, not a multi-call permit-history correspondence.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -117,7 +135,12 @@ Eight spending fixtures additionally cover finite and maximum allowances,
 self-transfers, insufficient allowance, balance and zero-recipient failures
 that roll back a preceding allowance charge, successful zero-value lock
 spending, and positive lock-debit rejection after an actual ordinary approval.
-All earlier 35 fixtures remain unchanged. There are 43 fixtures in total.
+All earlier 35 fixtures remain unchanged. Ten further complete permit fixtures
+use independently signed public secp256k1 test vectors and the actual built-in
+precompile, with chain ID 1, source-context self address 4 and timestamp 100.
+They cover valid, maximum and zero approvals, replay, expiry, wrong signer,
+nonce overflow, invalid signature parts and nonpayable rollback. All earlier
+43 fixtures remain unchanged. There are 53 fixtures in total.
 
 ## Domain and remaining boundary
 
@@ -133,8 +156,10 @@ The final logical balances must be shared by the ordinary call history and the
 concrete-write history. Their correspondence is not yet derived from complete
 public initializer and permit executions. Interleaved public approvals and
 delegated transfers now derive their physical correspondence and ordinary call
-history from actual calls; direct transfers have a separate current-body
-refinement.
+history from actual calls; direct transfers are now included in the same
+interleaving history. A complete single permit additionally derives its LP and
+allowance readbacks; carrying well-formed storage through multi-call permit
+histories remains open.
 Initial physical zero/readback and foreign-slot separation are explicit. The generated primitive
 refinement does not silently turn the source census into that missing history
 lift. No calldata-decoder, EVM bytecode or gas theorem is claimed.
