@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-/// @dev Standard ERC-20 transfers plus a deliberately unsupported transfer tax.
+/// @dev Collateral fixture with configurable transfer tax, pause and blocklist controls.
 contract CollateralTestToken {
 	string public name = 'Test collateral';
 	string public symbol = 'TEST';

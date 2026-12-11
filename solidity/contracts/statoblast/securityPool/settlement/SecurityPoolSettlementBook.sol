@@ -82,8 +82,8 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// @dev Sealed sources allow frozen claims and fee collection, but no active-unit redemptions.
 	function sealForFork(uint64 bookId, uint48 securityPoolTimestamp) external onlySecurityPool {
 		Book storage book = _activeBook(bookId);
-		// Sealing keeps finality dust with the live units: the fork authority then collects fees
-		// without Services, so this freeze must not create fee escrow. It happens once per fork.
+		// Keep finality dust with live units: fork-time fee collection bypasses the
+		// ordinary settlement path, so sealing must not create fee escrow.
 		_freezeMatured(bookId, book, securityPoolTimestamp, false);
 		book.isSealed = true;
 	}
@@ -91,7 +91,6 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementPricing {
 	/// @notice Create a child with independently supplied collateral and every source outcome liability.
 	/// @dev Source fee escrow and finalized claims remain source obligations and are not duplicated.
 	/// Inherit claim weights and snapshot roots from the sealed source book.
-	/// The supplied cash sets the balance available to the child.
 	/// The child starts with fee accrual disabled.
 	function createChildBook(uint64 sourceBookId, uint256 fundedCashAttoEth) external onlySecurityPool returns (uint64 bookId) {
 		Book storage source = _book(sourceBookId);

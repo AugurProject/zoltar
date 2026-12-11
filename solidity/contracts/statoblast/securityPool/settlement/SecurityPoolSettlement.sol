@@ -114,8 +114,7 @@ contract SecurityPoolSettlement {
 		questions[pool] = QuestionSource({universeId: universeId, questionId: questionId, registered: true});
 	}
 
-	/// @notice Purchase funds `cash` collateral to this custody before the native pool callback;
-	/// the native question ledger enforces the buyer's share slippage bound.
+	/// @notice Purchase funds `cash` collateral here before calling the question ledger, which enforces share slippage.
 
 	function _mint(address pool, uint256 cash, uint48 timestamp) internal nonReentrant returns (uint256 shares, Snapshot memory snapshot) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
@@ -130,7 +129,7 @@ contract SecurityPoolSettlement {
 		Collateral.send(collateralToken(), recipient, cashAttoEth);
 	}
 
-	/// @notice Reserve a mature ledger claim even if its native child pool has not been deployed.
+	/// @notice Reserve a mature question claim even before its child question ledger has been deployed.
 	function finalizeQuestion(uint248 universeId, uint256 questionId) external {
 		SecurityPoolCapitalLedger capital = _unforkedCapital(universeId);
 		uint64 bookId = _bookId(universeId);
@@ -141,7 +140,6 @@ contract SecurityPoolSettlement {
 
 	function _checkpointQuestion(address pool, uint48 timestamp) internal nonReentrant returns (Snapshot memory snapshot) {
 		(QuestionSource memory source, uint64 bookId) = _question(pool);
-		// A sealed book ignores the finalization.
 		ledger.finalizeQuestion(bookId, source.questionId, timestamp);
 		return _collectQuestionSnapshot(source, bookId);
 	}
@@ -165,7 +163,6 @@ contract SecurityPoolSettlement {
 
 	function _checkpointUniverse(uint248 universeId, uint48 timestamp) internal nonReentrant returns (uint256 earnedFeesAttoEth, uint256 demandAttoEth) {
 		uint64 bookId = _bookId(universeId);
-		// A sealed book ignores the checkpoint.
 		ledger.checkpointFees(bookId, timestamp);
 		Snapshot memory collected = _collectFees(universeId, bookId);
 		return (collected.earnedFeesAttoEth, collected.demandAttoEth);

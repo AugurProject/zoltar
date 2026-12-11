@@ -134,7 +134,6 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint256 forkTime = zoltar().getForkTime(universeId);
 		UniverseClock memory clock = clocks[universeId];
 		if (forkTime == 0 || !clock.ready) return 0;
-		// The origin's activation time is zero; a child's is when its branch activated.
 		return Math.max(forkTime, clock.activatedAt) + FORK_CHOICE_TIME;
 	}
 	/// @notice Returns the earliest time a branch of this universe's fork can activate, or zero
@@ -268,8 +267,8 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint256 previousCash = branch.parentCash;
 		branch.chosenBacking += rep;
 		branch.chosenCommitment += commitment;
-		// Cash follows accepted liability. Excess personal collateral must not
-		// move more ETH into a branch than its owners committed to underwrite.
+		// Cash follows accepted liability: excess personal collateral cannot move
+		// more collateral into a branch than its owners committed to underwrite.
 		require(fork.commitment != 0, 'Fork commitment missing');
 		branch.parentCash = Math.mulDiv(fork.cash, branch.chosenCommitment, fork.commitment);
 		fork.assignedCash += branch.parentCash - previousCash;

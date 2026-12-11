@@ -289,9 +289,7 @@ contract SharedPoolPriceFeed {
 		quote.maxSettlementBaseFeeAttoEthPerGas = _maxSettlementBaseFee();
 	}
 
-	/// @dev The sponsor funds its own report and is its OpenOracle reporter, so every
-	/// concurrent candidate's credits land in its own sponsor's internal balance. The
-	/// feed only passes the funding through to OpenOracle within this call.
+	/// @dev OpenOracle credits `sponsor` (its currentReporter), not this pass-through feed.
 	function _submitReport(address sponsor, uint256 wethAmount, uint256 repAmount, uint256 haltAmount, uint256 bounty, uint32 callbackGasLimit) private returns (uint256 id) {
 		ReputationToken rep = reputationToken();
 		IERC20 collateral = collateralToken();

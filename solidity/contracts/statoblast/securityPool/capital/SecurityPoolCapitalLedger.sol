@@ -33,7 +33,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	SecurityPoolCapitalLens public immutable lens = new SecurityPoolCapitalLens();
 	bool private constant USE_FUNDED_REPORT = true;
 	bool private constant USE_ACCEPTED_PRICE = false;
-	// The fee streams module's schedules.
 	uint8 private constant PURCHASE_FEES = 0;
 	uint8 private constant RESOLUTION_FEES = 1;
 
@@ -235,7 +234,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	function _serveOwnerRetirement(uint96 id) private {
 		_requireOpen();
 		_checkpointAccounting();
-		// The owner paths below serve only an owner's own position, never the cohort's.
+		// The auction cohort must be claimed bid by bid, never served as an owner's position.
 		require(id == 0 || id != repairAuctionCohort.positionId, 'Claim an individual repair auction bid');
 		_serveRetirement(id);
 	}
@@ -306,8 +305,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		checkpointing = false;
 	}
 
-	/// @dev Income belonging to unhealthy or stale intervals can never become a
-	/// new provider's jackpot, and no shared pot exists to receive it. Burn it.
+	/// @dev Queue unassignable income (unhealthy backing or no accepted price) for burning, never for future providers.
 	function _creditEarnings(uint256 ethAmount) private {
 		if (ethAmount == 0) return;
 		pendingBurnCash += commitmentIndex.creditProportionalFees(conservativePrice, ethAmount);
