@@ -39,6 +39,7 @@ const arbitragerReason = 'The arbitrager container image and tests resolve it wi
 const arbitragerCheck = 'cd bots/open-oracle-arbitrager && bun run check:generated'
 
 export const generatedArtifacts: readonly GeneratedArtifact[] = [
+	{ pattern: 'shared/statoblast/ts/deployment/runtimeCodeHashes.generated.ts', tracked: true, regenerate: 'bun run generate:runtime-hashes', reason: 'Deployment clients verify reviewed runtime code without launching local chains or compiling contracts.', check: 'bun run check:runtime-hashes', linguist: 'generated' },
 	{ pattern: 'shared/*/js/**', tracked: false, regenerate: 'bun run shared:build', linguist: 'generated' },
 	{ pattern: 'shared/.freshness-hash', tracked: false, regenerate: 'bun run shared:build' },
 	{ pattern: 'solidity/artifacts/**', tracked: false, regenerate: `${contractArtifactCommand} (one app: bun tooling/contracts/build-app-contracts.mts <app>)`, linguist: 'generated' },

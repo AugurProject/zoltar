@@ -1058,6 +1058,26 @@ describe('factory, pair, and router integration', () => {
 		expect(await tokenBalance(pair, 0n)).toBe(0n)
 	})
 
+	test('redemption rejects native callbacks from settlement and still unwraps WETH after a rejected attempt', async () => {
+		await initialize()
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'createCompleteSet', args: [], value: 10n }))
+		const ids = [universe << 8n, (universe << 8n) | 1n, (universe << 8n) | 2n]
+		const data = encodeReceiveBasedRedeemRequest({ shareToken: token, pool, pair, universeId: universe, questionId: question }, rate, 1n, account, 10n ** 12n)
+		const redeem = () => client.writeContract({ abi: mocks.TradingMockShareToken.abi, address: token, functionName: 'safeBatchTransferFrom', args: [account, router, ids, [rate, rate, rate], data] })
+		const before = await shareBalances(account)
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureNativeRedemptionCallback', args: [true] }))
+		await expect(redeem()).rejects.toThrow('Redemption ETH callback')
+		expect(await shareBalances(account)).toEqual(before)
+		expect(await shareBalances(router)).toEqual([0n, 0n, 0n])
+		await writeContractAndWait(client, () => client.writeContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'configureNativeRedemptionCallback', args: [false] }))
+		await writeContractAndWait(client, redeem)
+		expect(await shareBalances(router)).toEqual([0n, 0n, 0n])
+		expect(await client.getBalance({ address: router })).toBe(0n)
+		const settlement = await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'settlementSender' })
+		await expect(client.writeContract({ abi: parseAbi(['function pay(address recipient) payable']), address: settlement, functionName: 'pay', args: [router], value: 1n })).rejects.toThrow('Settlement ETH transfer')
+		await expect(client.sendTransaction({ to: router, value: 1n })).rejects.toThrow('Unexpected ETH')
+	})
+
 	test('collateral-token funding pulls exactly the spent collateral and rejects a zero or mismatched budget', async () => {
 		const collateral = await client.readContract({ abi: mocks.TradingMockQuestionLedger.abi, address: pool, functionName: 'collateralToken' })
 		const collateralAbi = trading_test_TradingProtocolMocks_TradingMockWeth.abi
