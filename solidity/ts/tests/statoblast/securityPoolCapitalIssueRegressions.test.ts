@@ -1,3 +1,4 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { describe, expect, test } from 'bun:test'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { capitalUnit as E, useCapitalTestFixture } from './securityPoolCapitalTestFixture'
@@ -47,7 +48,7 @@ describe('capital issue regressions', () => {
 			const id = (await f.owner(offset)).positionId
 			await f.price(2n * E)
 			await f.getAnvilWindowEthereum().advanceTime(3601n)
-			await writeContractAndWait(f.client(2), () => f.client(2).writeContract({ ...f.capital, functionName: 'takeOver', args: [id, amount * E, 0n, 0n] }))
+			await writeContractAndWait(f.client(2), async () => f.client(2).sendTransaction(await takeoverRequest(f.client(2), f.capital.address, id, amount * E, 0n, 0n)))
 			expect((await f.position(id)).commitment).toBe(50n * E)
 			expect((await f.position(id)).rep).toBe(105n * E)
 			expect((await f.owner(2)).positionId).toBe(0n)
@@ -57,7 +58,7 @@ describe('capital issue regressions', () => {
 		await f.price(2n * E)
 		await f.getAnvilWindowEthereum().advanceTime(3601n)
 		const before = await f.position(id)
-		await expect(writeContractAndWait(f.client(2), () => f.client(2).writeContract({ ...f.capital, functionName: 'takeOver', args: [id, 100n * E, 1n, 0n] }))).rejects.toThrow('Takeover reward below minimum')
+		await expect(writeContractAndWait(f.client(2), async () => f.client(2).sendTransaction(await takeoverRequest(f.client(2), f.capital.address, id, 100n * E, 1n, 0n)))).rejects.toThrow('Takeover reward below minimum')
 		expect(await f.position(id)).toEqual(before)
 		expect((await f.owner(2)).positionId).toBe(0n)
 	})
@@ -78,7 +79,7 @@ describe('capital issue regressions', () => {
 		expect((await f.client().getBlock()).timestamp - started).toBeLessThan(60n)
 		await f.deposit(2, 210n * E)
 		expect(await f.client().readContract({ ...f.capital, functionName: 'liquidationElapsed', args: [id] })).toBeGreaterThanOrEqual(7200n)
-		await writeContractAndWait(f.client(2), () => f.client(2).writeContract({ ...f.capital, functionName: 'takeOver', args: [id, 100n * E, 105n * E, 210n * E] }))
+		await writeContractAndWait(f.client(2), async () => f.client(2).sendTransaction(await takeoverRequest(f.client(2), f.capital.address, id, 100n * E, 105n * E, 210n * E)))
 		expect((await f.position(id)).rep).toBe(0n)
 		expect((await f.position((await f.owner(2)).positionId)).rep).toBe(315n * E)
 	})
