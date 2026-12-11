@@ -13,7 +13,6 @@ import {
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact,
 } from '../types/contractArtifact'
 import { deployContract } from '../testSupport/deployContract'
@@ -147,7 +146,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		const owner = fixture.owner()
 		const infra = infrastructure()
 		const created = await fixture.deploySecurityPool()
-		const read = <const functionName extends 'settlement' | 'reporters' | 'forkController' | 'services' | 'collateralToken' | 'repairAuctionImplementation' | 'statoblastSecurityMultiplierBps' | 'minimumCommitmentAttoEth' | 'minimumOutcomeRate' | 'purchaseFeePeriod' | 'resolutionFeePeriod'>(
+		const read = <const functionName extends 'settlement' | 'reporters' | 'forkController' | 'settlement' | 'collateralToken' | 'repairAuctionImplementation' | 'statoblastSecurityMultiplierBps' | 'minimumCommitmentAttoEth' | 'minimumOutcomeRate' | 'purchaseFeePeriod' | 'resolutionFeePeriod'>(
 			functionName: functionName,
 		) => owner.readContract({ abi: securityPoolArtifact.abi, address: created, functionName })
 		expect(getAddress(await read('repairAuctionImplementation'))).toBe(getAddress(infra.securityPoolRepairAuctionImplementation))
@@ -161,7 +160,6 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 			['settlement book', await owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'ledger' }), infra.securityPoolSettlementBookImplementation, encodeAbiParameters(parseAbiParameters('address, uint256'), [settlement, await read('minimumOutcomeRate')]), bookArtifact],
 			['reporter ledger', await read('reporters'), infra.securityPoolReporterLedgerImplementation, encodeAbiParameters(parseAbiParameters('address, address'), [created, zoltar]), reporterArtifact],
 			['fork coordinator', await read('forkController'), infra.securityPoolForkCoordinatorImplementation, encodeAbiParameters(parseAbiParameters('address, address, uint248'), [created, zoltar, universeId]), forkArtifact],
-			['services', await read('services'), infra.securityPoolServicesImplementation, addressCloneBindings(created), servicesArtifact],
 			[
 				'capital ledger',
 				capital,
@@ -175,7 +173,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 					minimumCommitmentAttoEth: await read('minimumCommitmentAttoEth'),
 					lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
 					repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
-					services: await read('services'),
+					settlementAuthority: await read('settlement'),
 					forkAuthority: await read('forkController'),
 				}),
 				capitalArtifact,

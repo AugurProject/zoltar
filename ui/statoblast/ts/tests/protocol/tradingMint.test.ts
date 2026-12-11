@@ -27,7 +27,7 @@ function mintClient(send: Parameters<typeof createMockWriteClient>[0], currentTi
 		...asWriteClient(
 			createMockWriteClient(send, async request => {
 				if (request.functionName === 'collateralToken') return getActiveNetworkProfile().wethAddress
-				if (request.functionName === 'services' || request.functionName === 'settlement') return securityPool
+				if (request.functionName === 'settlement') return securityPool
 				if (request.functionName === 'balanceOf' || request.functionName === 'allowance') return 10n ** 21n
 				if (request.functionName === 'escalationGame') return zeroAddress
 				if (request.functionName === 'shareToken') return pool
@@ -92,9 +92,9 @@ test.each(['winning shares', 'complete sets'] as const)('%s redemption allows th
 	const client = {
 		...asWriteClient(
 			createMockWriteClient(send, async request => {
-				if (['collateralToken', 'services', 'securityPoolFactory', 'securityPoolOf', 'isSecurityPool'].includes(request.functionName)) identityReads += 1
+				if (['collateralToken', 'settlement', 'securityPoolFactory', 'securityPoolOf', 'isSecurityPool'].includes(request.functionName)) identityReads += 1
 				if (request.functionName === 'collateralToken') return getActiveNetworkProfile().wethAddress
-				if (request.functionName === 'services' || request.functionName === 'settlement') return securityPool
+				if (request.functionName === 'settlement') return securityPool
 				if (request.functionName === 'balanceOf' || request.functionName === 'allowance') return 10n ** 21n
 				if (request.functionName === 'universeId') return 1n
 				if (request.functionName === 'securityPoolFactory') return pool
@@ -224,7 +224,7 @@ for (const mode of ['purchase', 'insufficient backing', 'child pool'] as const) 
 			...asWriteClient(
 				createMockWriteClient(send, async request => {
 					if (request.functionName === 'collateralToken') return getActiveNetworkProfile().wethAddress
-					if (request.functionName === 'services' || request.functionName === 'settlement') return securityPool
+					if (request.functionName === 'settlement') return securityPool
 					if (request.functionName === 'balanceOf') return walletBalance
 					if (request.functionName === 'allowance') return 10n ** 21n
 					reads.push(request.functionName)
@@ -399,7 +399,7 @@ test('USDC share migration reviews the amount at six decimal precision', async (
 	const client = {
 		...asWriteClient(
 			createMockWriteClient(send, async request => {
-				const responses: Record<string, unknown> = { universeId: 1n, shareToken: pool, securityPoolFactory: pool, securityPoolOf: securityPool, isSecurityPool: true, collateralToken: getActiveNetworkProfile().usdcAddress, services: securityPool }
+				const responses: Record<string, unknown> = { universeId: 1n, shareToken: pool, securityPoolFactory: pool, securityPoolOf: securityPool, isSecurityPool: true, collateralToken: getActiveNetworkProfile().usdcAddress, settlement: securityPool }
 				if (!(request.functionName in responses)) throw new Error(`Unexpected read ${request.functionName}`)
 				return responses[request.functionName]
 			}),

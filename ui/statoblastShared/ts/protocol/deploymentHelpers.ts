@@ -17,7 +17,6 @@ import {
 	statoblast_SecurityPoolSettlement_SecurityPoolSettlement,
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator,
-	statoblast_SecurityPoolServices_SecurityPoolServices,
 	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction,
 	statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed,
 	statoblast_factories_EscalationGameFactory_EscalationGameFactory,
@@ -43,7 +42,6 @@ const SECURITY_POOL_MODULES: Readonly<Record<SecurityPoolModuleId, { artifact: M
 	securityPoolSettlementImplementation: { artifact: statoblast_SecurityPoolSettlement_SecurityPoolSettlement, label: deploymentCopy.poolSettlementImplementation },
 	securityPoolReporterLedgerImplementation: { artifact: statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger, label: deploymentCopy.poolReporterLedgerImplementation },
 	securityPoolForkCoordinatorImplementation: { artifact: statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator, label: deploymentCopy.poolForkCoordinatorImplementation },
-	securityPoolServicesImplementation: { artifact: statoblast_SecurityPoolServices_SecurityPoolServices, label: deploymentCopy.poolServicesImplementation },
 	securityPoolRepairAuctionImplementation: { artifact: statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction, label: deploymentCopy.repairAuctionImplementation },
 }
 

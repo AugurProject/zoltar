@@ -13,7 +13,7 @@ interface ICapitalPriceExposure {
 	function reportAuthorization(uint256 reportId, uint256 newExposure) external view returns (uint256 conservativeReportPrice, uint256 epoch);
 }
 
-interface ICapitalServiceAccounting {
+interface ICapitalSettlementAccounting {
 	/// @dev Deliver collateral-funded fees earned before this deadline, before any
 	/// change to eligibility. The accounting contract must not advance past it.
 	function checkpointCapitalFees(uint248 universeId, uint48 through) external;

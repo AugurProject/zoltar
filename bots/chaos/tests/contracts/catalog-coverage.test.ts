@@ -105,7 +105,6 @@ const expectedCanonicalManifest = [
 	'SecurityPool:contracts/statoblast/SecurityPool.sol:dynamic-endpoint',
 	'SecurityPoolRepairAuction:contracts/statoblast/SecurityPoolRepairAuction.sol:dynamic-endpoint',
 	'SecurityPoolForkCoordinator:contracts/statoblast/SecurityPoolForkCoordinator.sol:dynamic-endpoint',
-	'SecurityPoolServices:contracts/statoblast/SecurityPoolServices.sol:dynamic-endpoint',
 	'SecurityPoolSettlement:contracts/statoblast/SecurityPoolSettlement.sol:dynamic-endpoint',
 	'SecurityPoolReporterLedger:contracts/statoblast/SecurityPoolReporterLedger.sol:dynamic-endpoint',
 	'SecurityPoolSettlementBook:contracts/statoblast/SecurityPoolSettlementBook.sol:dynamic-endpoint',

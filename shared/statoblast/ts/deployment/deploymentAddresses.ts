@@ -12,7 +12,6 @@ export const SECURITY_POOL_MODULE_IDS = [
 	'securityPoolSettlementImplementation',
 	'securityPoolReporterLedgerImplementation',
 	'securityPoolForkCoordinatorImplementation',
-	'securityPoolServicesImplementation',
 	'securityPoolRepairAuctionImplementation',
 ] as const
 export type SecurityPoolModuleId = (typeof SECURITY_POOL_MODULE_IDS)[number]
@@ -30,7 +29,6 @@ export function securityPoolModuleList<T>(record: Readonly<Record<SecurityPoolMo
 		record.securityPoolSettlementImplementation,
 		record.securityPoolReporterLedgerImplementation,
 		record.securityPoolForkCoordinatorImplementation,
-		record.securityPoolServicesImplementation,
 		record.securityPoolRepairAuctionImplementation,
 	] as const
 }
@@ -47,7 +45,6 @@ export function mapSecurityPoolModules<T>(value: (id: SecurityPoolModuleId) => T
 		securityPoolSettlementImplementation: value('securityPoolSettlementImplementation'),
 		securityPoolReporterLedgerImplementation: value('securityPoolReporterLedgerImplementation'),
 		securityPoolForkCoordinatorImplementation: value('securityPoolForkCoordinatorImplementation'),
-		securityPoolServicesImplementation: value('securityPoolServicesImplementation'),
 		securityPoolRepairAuctionImplementation: value('securityPoolRepairAuctionImplementation'),
 	}
 }

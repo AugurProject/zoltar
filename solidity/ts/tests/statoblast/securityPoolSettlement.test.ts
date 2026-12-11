@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from 'bun:test'
 import { encodeDeployData, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import {
 	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as artifact,
+	test_statoblast_SecurityPoolSettlementHarness_SecurityPoolSettlementHarness as artifact,
 	test_statoblast_CollateralTestToken_CollateralTestToken as collateralArtifact,
 	test_statoblast_SettlementSecurityPoolStub_SettlementSecurityPoolStub as poolStubArtifact,
 } from '../../types/contractArtifact'
@@ -29,16 +29,16 @@ describe('Statoblast: central settlement ERC20 custody', () => {
 	const originCapital = 0xca0n
 	const childCapital = 0xca1n
 	const register = (pool: Address, universe: bigint, question: bigint) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'registerQuestion', args: [pool, universe, question] }))
-	// Services funds custody before minting; this client is the security pool authority.
+	// Purchases fund custody before minting; this client is the security pool authority.
 	const fund = (cash: bigint) => writeContractAndWait(client, () => client.writeContract({ abi: collateralArtifact.abi, address: collateral, functionName: 'transfer', args: [address, cash] }))
 	const mint = async (pool: Address, cash: bigint, timestamp = 0) => {
 		await fund(cash)
 		return await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mint', args: [pool, cash, timestamp] }))
 	}
 	const redeem = (pool: Address, shares: bigint, timestamp = 0) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'redeem', args: [pool, addressString(TEST_ADDRESSES[1]), shares, timestamp] }))
-	// The bound services account, which alone can collect earned fees.
+	// An unrelated account cannot invoke authenticated accounting.
 	const asService = () => createWriteClient(getAnvilWindowEthereum(), TEST_ADDRESSES[1])
-	const serviceCheckpoint = (universe: bigint, timestamp: number) => writeContractAndWait(asService(), () => asService().writeContract({ ...target(), functionName: 'checkpointUniverse', args: [universe, timestamp] }))
+	const serviceCheckpoint = (universe: bigint, timestamp: number) => writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'checkpointUniverse', args: [universe, timestamp] }))
 	const asCapital = (capital = originCapital) => createWriteClient(getAnvilWindowEthereum(), capital)
 	const withdrawCapitalFees = (universe = 0n, capital = originCapital) => writeContractAndWait(asCapital(capital), () => asCapital(capital).writeContract({ ...target(), functionName: 'withdrawCapitalFees', args: [universe] }))
 	const owedCapitalFees = async (universe = 0n) => (await client.readContract({ ...target(), functionName: 'universes', args: [universe] }))[2]
@@ -72,7 +72,7 @@ describe('Statoblast: central settlement ERC20 custody', () => {
 		address = await deploySettlement(client, client.account.address, collateral)
 		await writeContractAndWait(client, () => client.writeContract({ abi: collateralArtifact.abi, address: collateral, functionName: 'approve', args: [address, 2n ** 256n - 1n] }))
 		book = await deploySettlementBook(client, address, 1n, 1)
-		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'initialize', args: [book, addressString(TEST_ADDRESSES[1]), 0n, 0] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'initialize', args: [book, 0n, 0] }))
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'setFeesEnabled', args: [0n, true, 0] }))
 		await register(nativePool, 0n, 1n)
 		await setBaselineSnapshot()
@@ -96,24 +96,24 @@ describe('Statoblast: central settlement ERC20 custody', () => {
 		expect(await collateralBalance(addressString(originCapital))).toBe(15n)
 	})
 
-	test('a non-service caller cannot collect earned fees it has no way to credit', async () => {
+	test('an unrelated caller cannot collect earned fees', async () => {
 		await mint(nativePool, 100n)
 		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [nativePool, 2n * 1_000_000_000n, 10, 0] }))
-		await expect(checkpoint(0n, 5)).rejects.toThrow('Uncollected settlement fees')
-		await expect(writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'sealUniverse', args: [0n, 5] }))).rejects.toThrow('Uncollected settlement fees')
+		await expect(client.writeContract({ ...target(), functionName: 'sealUniverse', args: [0n, 5] })).rejects.toThrow('Uncollected settlement fees')
+		await expect(asService().writeContract({ ...target(), functionName: 'checkpointUniverse', args: [0n, 5] })).rejects.toThrow('Only security pool')
 		expect(await collateralBalance(address)).toBe(100n)
 	})
 
-	test('only the bound service collects fees and only the universe capital ledger withdraws them, once', async () => {
+	test('only authenticated accounting collects fees and only the universe capital ledger withdraws them, once', async () => {
 		const service = createWriteClient(getAnvilWindowEthereum(), TEST_ADDRESSES[1])
-		await expect(writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'initialize', args: [book, client.account.address, 0n, 0] }))).rejects.toThrow('Settlement ledger initialized')
-		await expect(writeContractAndWait(service, () => service.writeContract({ ...target(), functionName: 'initialize', args: [book, client.account.address, 0n, 0] }))).rejects.toThrow('Only security pool')
+		await expect(writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'initialize', args: [book, 0n, 0] }))).rejects.toThrow('Settlement ledger initialized')
+		await expect(writeContractAndWait(service, () => service.writeContract({ ...target(), functionName: 'initialize', args: [book, 0n, 0] }))).rejects.toThrow('Only security pool')
 		await writeContractAndWait(service, () => service.writeContract({ abi: collateralArtifact.abi, address: collateral, functionName: 'transfer', args: [address, 100n] }))
-		await writeContractAndWait(service, () => service.writeContract({ ...target(), functionName: 'mint', args: [nativePool, 100n, 0] }))
-		await writeContractAndWait(service, () => service.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [nativePool, 2n * 1_000_000_000n, 10, 0] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'mint', args: [nativePool, 100n, 0] }))
+		await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'replaceFeeStream', args: [nativePool, 2n * 1_000_000_000n, 10, 0] }))
 		const rootBefore = await collateralBalance(client.account.address)
 		const serviceBefore = await collateralBalance(service.account.address)
-		const hash = await writeContractAndWait(service, () => service.writeContract({ ...target(), functionName: 'checkpointUniverse', args: [0n, 5] }))
+		const hash = await writeContractAndWait(client, () => client.writeContract({ ...target(), functionName: 'checkpointUniverse', args: [0n, 5] }))
 		const receipt = await client.waitForTransactionReceipt({ hash })
 		expect(receipt.status).toBe('success')
 		expect(await collateralBalance(service.account.address)).toBe(serviceBefore)
@@ -128,7 +128,7 @@ describe('Statoblast: central settlement ERC20 custody', () => {
 		expect(await collateralBalance(addressString(originCapital))).toBe(10n)
 		expect(await collateralBalance(service.account.address)).toBe(serviceBefore)
 		expect(await collateralBalance(client.account.address)).toBe(rootBefore)
-		await expect(checkpoint(0n, 10)).rejects.toThrow('Uncollected settlement fees')
+		await expect(service.writeContract({ ...target(), functionName: 'checkpointUniverse', args: [0n, 10] })).rejects.toThrow('Only security pool')
 		expect(await collateralBalance(address)).toBe(90n)
 	})
 

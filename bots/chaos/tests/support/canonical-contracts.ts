@@ -40,7 +40,6 @@ export const CANONICAL_MUTATING_CONTRACT_MANIFEST: readonly CanonicalMutatingCon
 	{ artifactSource: 'contracts/statoblast/SecurityPool.sol', contract: 'SecurityPool', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolRepairAuction.sol', contract: 'SecurityPoolRepairAuction', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolForkCoordinator.sol', contract: 'SecurityPoolForkCoordinator', exposure: 'dynamic-endpoint' },
-	{ artifactSource: 'contracts/statoblast/SecurityPoolServices.sol', contract: 'SecurityPoolServices', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolSettlement.sol', contract: 'SecurityPoolSettlement', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolReporterLedger.sol', contract: 'SecurityPoolReporterLedger', exposure: 'dynamic-endpoint' },
 	{ artifactSource: 'contracts/statoblast/SecurityPoolSettlementBook.sol', contract: 'SecurityPoolSettlementBook', exposure: 'dynamic-endpoint' },

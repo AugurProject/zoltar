@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { encodeAbiParameters, encodeDeployData, encodeFunctionData, getAddress, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact, statoblast_SecurityPoolSettlement_SecurityPoolSettlement as custodyArtifact, test_statoblast_CollateralTestToken_CollateralTestToken as tokenArtifact } from '../types/contractArtifact'
+import { statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact, test_statoblast_SecurityPoolSettlementHarness_SecurityPoolSettlementHarness as custodyArtifact, test_statoblast_CollateralTestToken_CollateralTestToken as tokenArtifact } from '../types/contractArtifact'
 import { boundCloneInitCode } from '../testSupport/boundClones'
 import type { AnvilWindowEthereum } from '../testSupport/simulator/AnvilWindowEthereum'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
@@ -98,7 +98,7 @@ describe('audit fuzz: settlement custody holds exactly what the book owes', () =
 		const ledgerTarget = { abi: bookArtifact.abi, address: ledger }
 		const call = (data: Hex) => transact(custody, data)
 		// The owner acts as both security pool and Services: earned fees stay in custody, owed to each universe's capital ledger.
-		await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'initialize', args: [ledger, owner, 0n, START] }))
+		await call(encodeFunctionData({ abi: custodyArtifact.abi, functionName: 'initialize', args: [ledger, 0n, START] }))
 		await transact(collateral, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'mint', args: [owner, 1n << 200n] }))
 		await transact(collateral, encodeFunctionData({ abi: tokenArtifact.abi, functionName: 'approve', args: [custody, (1n << 256n) - 1n] }))
 		const universes: Universe[] = [{ id: 0n, bookId: 1n, isSealed: false, depth: 0, children: 0 }]

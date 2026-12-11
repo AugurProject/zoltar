@@ -78,7 +78,7 @@ describe('audit: a holding fee does not restart in a fork child for a question u
 
 		// Reporting began in the parent, so the child charges no holding fee.
 		expect(await sourceGameOf(owner, securityPool.address, child, base.questionId)).toBe(childGame)
-		const services = await owner.readContract({ ...securityPool, functionName: 'services' })
+		const services = await owner.readContract({ ...securityPool, functionName: 'settlement' })
 		expect(await owner.readContract({ abi: feeStreamAbi, address: services, functionName: 'feeStream', args: [childPool] })).toEqual([0n, 0n])
 	})
 })
