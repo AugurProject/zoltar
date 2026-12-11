@@ -25,8 +25,6 @@ import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.so
 /// Index paths, not the number of owners or questions, bound work.
 contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	using SafeERC20Ops for IERC20;
-	bool private constant ENFORCE_TAKEOVER_BOUNDS = true;
-	bool private constant OMIT_TAKEOVER_BOUNDS = false;
 	bool private constant USE_FUNDED_REPORT = true;
 	bool private constant USE_ACCEPTED_PRICE = false;
 	// The fee streams module's schedules.
@@ -366,27 +364,17 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 			abi.decode(DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.cure, (id, target, ownerExit))), (uint256));
 	}
 
-	/// @notice Auction repair; the takeover reward from the source stays pledged in the receiver vault.
-	function takeOver(uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep) external nonReentrant returns (uint96 receiverId) {
-		TakeoverBounds memory bounds;
-		_requireOpen();
-		_checkpointAccounting();
-		return
-			_takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds, OMIT_TAKEOVER_BOUNDS);
-	}
 	/// @notice Keeper-owned acquisition with signed owner exposure and quote bounds.
 	function takeOverWithBounds(uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds) external nonReentrant returns (uint96 receiverId) {
 		_requireOpen();
 		_checkpointAccounting();
-		return
-			_takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds, ENFORCE_TAKEOVER_BOUNDS);
+		return _takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds);
 	}
 	function takeOverRepairAuctionBid(uint256 bidId, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds) external nonReentrant returns (uint96 receiverId) {
 		_requireOpen();
 		_checkpointAccounting();
 		uint96 id = _claimRepairAuctionBid(bidId);
-		return
-			_takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds, ENFORCE_TAKEOVER_BOUNDS);
+		return _takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds);
 	}
 	/// @notice Execute one listed operation as its funding sponsor, authenticated by the feed.
 	/// @dev The feed isolates each attempt. Shared operations receive the owner explicitly.
@@ -417,12 +405,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 			_serveOwnerRetirement(abi.decode(arguments, (uint96)));
 		} else if (selector == this.claimRepairAuctionBids.selector) {
 			_claimRepairAuctionBids(abi.decode(arguments, (uint256[])));
-		} else if (selector == this.takeOver.selector) {
-			(uint96 id, uint256 commitment, uint256 reward, uint256 ownRep) = abi.decode(arguments, (uint96, uint256, uint256, uint256));
-			_requireOpen();
-			_checkpointAccounting();
-			TakeoverBounds memory bounds;
-			_takeOver(sponsor, true, id, commitment, reward, ownRep, bounds, OMIT_TAKEOVER_BOUNDS);
 		} else if (selector == this.takeOverWithBounds.selector || selector == this.takeOverRepairAuctionBid.selector) {
 			_requireOpen();
 			_checkpointAccounting();
@@ -438,7 +420,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 			} else {
 				(id, commitment, reward, ownRep, bounds) = abi.decode(arguments, (uint96, uint256, uint256, uint256, TakeoverBounds));
 			}
-			_takeOver(sponsor, true, id, commitment, reward, ownRep, bounds, ENFORCE_TAKEOVER_BOUNDS);
+			_takeOver(sponsor, true, id, commitment, reward, ownRep, bounds);
 		} else {
 			revert('Not a report operation');
 		}
@@ -447,9 +429,9 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	/// @dev The caller has required an open universe and checkpointed fees. The
 	/// index requires an existing adverse observation. Its auction remains
 	/// executable at the last accepted valuation after that report expires.
-	function _takeOver(address owner, bool allowUnspecifiedEpoch, uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds memory bounds, bool enforceBounds) private returns (uint96) {
+	function _takeOver(address owner, bool allowUnspecifiedEpoch, uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds memory bounds) private returns (uint96) {
 		return
-			abi.decode(DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.takeOver, (owner, allowUnspecifiedEpoch, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds, enforceBounds))), (uint96));
+			abi.decode(DelegateCall.invoke(address(lifecycleDelegate()), abi.encodeCall(SecurityPoolCapitalLifecycleDelegate.takeOver, (owner, allowUnspecifiedEpoch, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds))), (uint96));
 	}
 
 	/// @notice Freeze weights at the fork once. Returns the pledged backing and commitment that
