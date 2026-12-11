@@ -1,18 +1,18 @@
 import { describe, expect, test } from 'bun:test'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 } from '../../types/contractArtifact'
 import { securityPoolEconomics, unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { approveToken } from '../../testSupport/simulator/utils/utilities'
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { loadSecurityPoolCapitalSnapshot } from '@zoltar/statoblast-shared/statoblast/securityPool'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 const DAY = 86_400n
 const HOUR = 3_600n
@@ -42,7 +42,7 @@ describe('Statoblast: fees release no faster than the holding rate (#1824)', () 
 		await fixture.deposit(1_000n * unit, newcomer)
 		await fixture.authorize(200n * unit, newcomer)
 		const cash = 300n * unit
-		const fee = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		// The purchase fee is the purchase-fee period of holding fee on the minted principal.
 		expect(fee).toBe((cash * securityPoolEconomics.annualFeeBps * purchaseFeePeriod + yearBps - 1n) / yearBps)
 		await fixture.mint(cash, fixture.base.questionId, { sender: fixture.owner() })
@@ -73,7 +73,7 @@ describe('Statoblast: a rounded-up purchase fee leads the holding accrual by les
 	test('purchase-fee vesting stays within one raw unit of the exact holding accrual at every observed second', async () => {
 		await fixture.prepare()
 		const cash = 93_840n
-		const fee = await fixture.owner().readContract({ ...(await servicesOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
+		const fee = await fixture.owner().readContract({ ...(await settlementOf(fixture.owner(), fixture.securityPool)), functionName: 'purchaseQuote', args: [fixture.base.genesisUniverse, fixture.base.questionId, cash] })
 		expect(fee).toBe(258n)
 		await fixture.mint(cash, fixture.base.questionId, { sender: fixture.owner() })
 		expect((await useQuestionState(fixture)()).feePrincipalAttoEth).toBe(cash)

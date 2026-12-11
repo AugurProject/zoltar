@@ -1,14 +1,15 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { describe, expect, test } from 'bun:test'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_EscalationGame_EscalationGame as gameArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as coordinatorArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame as gameArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
 } from '../../types/contractArtifact'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
@@ -83,7 +84,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const token = getRepTokenAddress(fixture.base.genesisUniverse)
 		const keeperWallet = await getERC20Balance(owner, token, owner.account.address)
 		expect(before[1]).toBe(200n * unit)
-		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'takeOver', args: [target.positionId, 100n * unit, 0n, 0n] }))
+		await writeContractAndWait(owner, async () => owner.sendTransaction(await takeoverRequest(owner, capital.address, target.positionId, 100n * unit, 0n, 0n)))
 		const after = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
 		// A fully elapsed auction transfers half the pledged principal for this half-commitment fill.
 		expect(after[0]).toBe(before[0] / 2n)
@@ -133,7 +134,7 @@ describe('Statoblast: native fork reporter registration', () => {
 		const keeperPrincipal = (await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]
 		const keeperWallet = await getERC20Balance(owner, token, owner.account.address)
 		expect(before[1]).toBe(200n * unit)
-		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'takeOver', args: [target.positionId, 100n * unit, 0n, 0n] }))
+		await writeContractAndWait(owner, async () => owner.sendTransaction(await takeoverRequest(owner, capital.address, target.positionId, 100n * unit, 0n, 0n)))
 		const after = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
 		expect(after[0]).toBe(before[0] / 2n)
 		expect(after[1]).toBe(100n * unit)

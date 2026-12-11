@@ -46,7 +46,7 @@ export async function readContractCollateral(address: Address, kind: string, rea
 		return getAddress(value)
 	}
 	const poolKinds = ['questionLedger', 'ammPair']
-	const securityPoolKinds = ['securityPoolReporterLedger', 'securityPoolSettlementBook', 'securityPoolServices', 'securityPoolCapitalLedger', 'securityPoolForkCoordinator']
+	const securityPoolKinds = ['securityPoolReporterLedger', 'securityPoolSettlementBook', 'securityPoolSettlement', 'securityPoolCapitalLedger', 'securityPoolForkCoordinator']
 	const tokenKinds = ['securityPool', 'sharedPoolPriceFeed', 'securityPoolSettlement', 'securityPoolRepairAuction']
 	if (![...poolKinds, ...securityPoolKinds, ...tokenKinds].includes(kind)) return undefined
 	try {

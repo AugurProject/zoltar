@@ -8,12 +8,12 @@ import { getZoltarContractAddresses } from '@zoltar/ui-zoltar-shared/protocol/zo
 import type { ReadClient, ReportingOutcomeKey } from '@zoltar/ui-core-shared/types/contracts.js'
 import type { NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import {
-	statoblast_EscalationGame_EscalationGame,
-	statoblast_QuestionLedger_QuestionLedger,
-	statoblast_SecurityPool_SecurityPool,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator,
+	statoblast_escalation_EscalationGame_EscalationGame,
+	statoblast_questions_QuestionLedger_QuestionLedger,
+	statoblast_securityPool_SecurityPool_SecurityPool,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator,
 	statoblast_tokens_ShareToken_ShareToken,
 } from '../contractArtifact.js'
 import { isReadCheckpointRecent } from './readCheckpoint.js'
@@ -43,7 +43,7 @@ export type WatchlistRow = {
 	annualFee?: bigint
 	purchaseFeePeriod?: bigint
 	minimumFee?: bigint
-	admission?: 'open' | 'fixed' | 'custom'
+	admission?: 'horizon' | 'fixed' | 'custom'
 	observedAt?: bigint
 	nonDecision?: boolean
 	priceValid?: boolean
@@ -94,7 +94,7 @@ function decodeWatchlistRow(value: unknown): WatchlistRow | undefined {
 		optional('forkChoiceRecorded', read.boolean)
 		optional('forkBranchStarted', read.boolean)
 		optional('forkBranchReady', read.boolean)
-		optional('admission', key => read.oneOf(key, ['open', 'fixed', 'custom'] as const))
+		optional('admission', key => read.oneOf(key, ['horizon', 'fixed', 'custom'] as const))
 		optional('shares', key => {
 			const shares = read.record(key)
 			return { yesAttoShares: shares.bigint('yesAttoShares'), noAttoShares: shares.bigint('noAttoShares'), invalidAttoShares: shares.bigint('invalidAttoShares') }
@@ -122,9 +122,9 @@ export function decodeWatchlistRows(value: unknown): WatchlistRow[] | undefined 
 	})
 }
 
-const poolAbi = statoblast_SecurityPool_SecurityPool.abi
-const capitalAbi = statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger.abi
-const forkAbi = statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator.abi
+const poolAbi = statoblast_securityPool_SecurityPool_SecurityPool.abi
+const capitalAbi = statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger.abi
+const forkAbi = statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator.abi
 const reportingSides: readonly ReportingOutcomeKey[] = ['invalid', 'yes', 'no']
 
 type ReadWatchlistBatch = <const Calls extends readonly unknown[]>(calls: Calls) => ReturnType<typeof readOptionalMulticall<Calls>>
@@ -266,7 +266,7 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 			row.commitment = commitment
 			if (account.result.positionId === 0n) row.pledged = commitment === 0n ? 0n : principal - account.result.freeAttoRep
 			else if (index.status === 'success' && index.result !== zeroAddress) {
-				const [deposited] = await read([{ abi: statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex.abi, address: index.result, functionName: 'accountOf', args: [account.result.positionId] }])
+				const [deposited] = await read([{ abi: statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex.abi, address: index.result, functionName: 'accountOf', args: [account.result.positionId] }])
 				if (deposited.status === 'success') row.pledged = principal - account.result.freeAttoRep - deposited.result.releasedRep
 			}
 			if (row.pledged !== undefined && price.status === 'success' && price.result && conservativePrice.status === 'success' && multiplier.status === 'success') {
@@ -283,8 +283,8 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 async function readQuestionRow(read: ReadWatchlistBatch, fork: ReturnType<typeof watchlistForkReads>, entity: Extract<WatchlistEntity, { kind: 'question' }>, ledger: Address, owner: Address | undefined, universeId: bigint, profile: NetworkProfile, includeDeposits: boolean): Promise<WatchlistRow> {
 	const infrastructure = getInfraContractAddresses(profile)
 	const questionData = getZoltarContractAddresses(profile).zoltarQuestionData
-	const ledgerAbi = statoblast_QuestionLedger_QuestionLedger.abi
-	const gameAbi = statoblast_EscalationGame_EscalationGame.abi
+	const ledgerAbi = statoblast_questions_QuestionLedger_QuestionLedger.abi
+	const gameAbi = statoblast_escalation_EscalationGame_EscalationGame.abi
 	const [reads, universe] = await Promise.all([
 		read([
 			{ abi: ledgerAbi, address: ledger, functionName: 'shareToken' },

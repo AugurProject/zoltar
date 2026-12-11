@@ -17,10 +17,10 @@ import { ensureDefined, strictEqualTypeSafe } from '../../testSupport/simulator/
 import { approveToken, getChildUniverseId, getERC20Balance } from '../../testSupport/simulator/utils/utilities'
 import {
 	statoblast_tokens_ShareToken_ShareToken,
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
 } from '../../types/contractArtifact'
 import { collateralBalance } from './burnEvidence'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'

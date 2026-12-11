@@ -4,7 +4,7 @@ pragma solidity 0.8.39;
 import { ITwoWayConstantProductPair } from '../interfaces/ITwoWayConstantProductPair.sol';
 
 import { ERC20 } from '../../ERC20.sol';
-import { BinaryOutcomes } from '../../statoblast/BinaryOutcomes.sol';
+import { BinaryOutcomes } from '../../statoblast/libraries/BinaryOutcomes.sol';
 import { IERC1155Receiver } from '../../statoblast/interfaces/IERC1155Receiver.sol';
 import { IQuestionLedger, SystemState } from '../../statoblast/interfaces/IQuestionLedger.sol';
 
@@ -181,7 +181,7 @@ contract TradingMockQuestionLedger {
 	TradingMockForker public immutable questionForker;
 	SystemState public systemState = SystemState.Operational;
 	TradingMockWeth public collateralToken = new TradingMockWeth();
-	function services() external view returns (address) {
+	function settlement() external view returns (address) {
 		return address(this);
 	}
 	function weth() external view returns (TradingMockWeth) {
@@ -193,7 +193,7 @@ contract TradingMockQuestionLedger {
 	uint256 public sharesPerEth;
 	uint256 public shareTokenSupplyAttoShares;
 	uint256 public settlementCollateralAttoEth;
-	TradingMockSettlementSender public immutable settlement = new TradingMockSettlementSender();
+	TradingMockSettlementSender public immutable settlementSender = new TradingMockSettlementSender();
 	bool public paysNoCollateral;
 
 	function configureRedemption(bool noCollateral) external {

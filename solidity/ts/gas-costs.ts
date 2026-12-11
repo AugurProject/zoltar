@@ -2,12 +2,12 @@ import { wrapWeth } from './testSupport/simulator/utils/contracts/statoblast'
 import { bigintToSafeNumber, encodeDeployData, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import { buildSecurityPoolDeploymentRequest, securityPoolAddressFromDeploymentLogs } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as policyArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as policyArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
 } from './types/contractArtifact'
 import { createAnvilNodeForConnectionMode, getGasCostsAnvilConnectionMode } from './testSupport/simulator/anvilNode'
 import { createWriteClient, type WriteClient } from './testSupport/simulator/utils/clients'
@@ -18,7 +18,7 @@ import { ensureInfraDeployed, getInfraContractAddresses } from './testSupport/si
 import { manipulatePriceOracle } from './testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { createQuestion, makeQuestion } from './testSupport/simulator/utils/contracts/zoltarQuestionData'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
-import { servicesOf } from './testSupport/securityPoolModules'
+import { settlementOf } from './testSupport/securityPoolModules'
 
 const unit = 10n ** 18n
 const numberFormatter = new Intl.NumberFormat('en-US')
@@ -56,14 +56,14 @@ try {
 	await ensureZoltarDeployed(owner)
 	await ensureInfraDeployed(owner)
 	const infra = getInfraContractAddresses()
-	const policyReceipt = await measure('1. Security pool deployment', 'Open question admission policy', owner, () => owner.sendTransaction({ data: encodeDeployData({ abi: policyArtifact.abi, bytecode: `0x${policyArtifact.evm.bytecode.object}` }) }))
+	const policyReceipt = await measure('1. Security pool deployment', 'Horizon question admission policy', owner, () => owner.sendTransaction({ data: encodeDeployData({ abi: policyArtifact.abi, bytecode: `0x${policyArtifact.evm.bytecode.object}`, args: [infra.zoltarQuestionData, 20n * 365n * DAY] }) }))
 	const policy = policyReceipt.contractAddress
 	if (policy === undefined) throw new Error('Missing admission policy')
 	const deployment = buildSecurityPoolDeploymentRequest({
 		owner: owner.account.address,
 		factory: infra.securityPoolFactory,
 		origin: { collateralToken: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', minimumReportCollateral: 10n ** 16n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10n * 10n ** 9n },
-		maximumQuestionHorizonSeconds: 20n * 365n * DAY,
+
 		questionAdmissionPolicy: policy,
 		economics: { annualFeeBps: 0n, minimumPurchaseFeeAttoEth: unit / 1_000n, minimumCommitmentAttoEth: unit, minimumOutcomeRate: 10n ** 15n, purchaseFeePeriod: 7n * DAY, resolutionFeePeriod: 7n * DAY },
 	})
@@ -83,9 +83,9 @@ try {
 	const coordinator = await owner.readContract({ ...pool, functionName: 'priceFeed' })
 	await manipulatePriceOracle(owner, anvil, coordinator, unit, 100n * unit)
 	await measure('2. Shared underwriting and trading', 'Set owner commitment', owner, () => owner.writeContract({ ...capital, functionName: 'setCommitment', args: [200n * unit] }))
-	const quote = await trader.readContract({ ...(await servicesOf(trader, securityPool.address)), functionName: 'purchaseQuote', args: [0n, questionId, 100n * unit] })
+	const quote = await trader.readContract({ ...(await settlementOf(trader, securityPool.address)), functionName: 'purchaseQuote', args: [0n, questionId, 100n * unit] })
 	const collateral = await trader.readContract({ ...securityPool, functionName: 'collateralToken' })
-	const services = await trader.readContract({ ...securityPool, functionName: 'services' })
+	const services = await trader.readContract({ ...securityPool, functionName: 'settlement' })
 	await wrapWeth(trader, 101n * unit + quote)
 	await approveToken(trader, collateral, services)
 	await measure('2. Shared underwriting and trading', 'Purchase complete sets', trader, () => trader.writeContract({ ...securityPool, functionName: 'createCompleteSet', args: [0n, questionId, 100n * unit, trader.account.address, 0n, 100n * unit + (quote * 10_100n + 9_999n) / 10_000n - 100n * unit], value: 0n }))

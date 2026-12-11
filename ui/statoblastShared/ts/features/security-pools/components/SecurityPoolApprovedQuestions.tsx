@@ -16,7 +16,6 @@ import * as copy from '../../../copy/securityPoolPage.js'
 import * as poolCopy from '../../../copy/securityPool.js'
 import { statoblastPageHref } from '../../../lib/routing.js'
 import { withStatoblastRequestTimeout } from '../../../protocol/requestTimeout.js'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../../contractArtifact.js'
 import { checkStatoblastEntries } from '../../../protocol/statoblastEntries.js'
 import type { SecurityPoolAccountSnapshot } from '../../../protocol/securityPool.js'
 import { useStatoblastPageRefresh, type RegisterStatoblastPageRefresh } from '../../useStatoblastPageRefresh.js'
@@ -52,10 +51,9 @@ async function readApprovedQuestions(pool: Address, universeId: bigint, ids: rea
 	if (!entries.some(entry => entry.status === 'question' || entry.status === 'unregistered-question' || entry.status === 'unprepared-question')) throw new Error(copy.couldNotVerifyQuestion)
 	const { zoltarQuestionData: address } = getZoltarContractAddresses()
 	const abi = ZoltarQuestionData_ZoltarQuestionData.abi
-	const [poolHorizon, ...details] = await readOptionalMulticall(
+	const details = await readOptionalMulticall(
 		client,
 		[
-			{ address: pool, abi: securityPoolArtifact.abi, functionName: 'maximumQuestionHorizonSeconds' },
 			...ids.flatMap(id => [
 				{ address, abi, functionName: 'questions', args: [id] },
 				{ address, abi, functionName: 'getOutcomeLabels', args: [id, 0n, 3n] },
@@ -63,8 +61,6 @@ async function readApprovedQuestions(pool: Address, universeId: bigint, ids: rea
 		],
 		block.number,
 	)
-	if (poolHorizon?.status !== 'success' || typeof poolHorizon.result !== 'bigint') throw new Error(copy.couldNotVerifyQuestion)
-	const horizon = poolHorizon.result
 	return ids.map((id, index) => {
 		const status = entries[index]?.status
 		const question = details[2 * index]
@@ -78,7 +74,6 @@ async function readApprovedQuestions(pool: Address, universeId: bigint, ids: rea
 		if (reason === undefined && !registered) {
 			if (typeof endTime !== 'bigint' || endTime === 0n) reason = copy.notAQuestion
 			else if (endTime <= block.timestamp) reason = copy.questionEnded
-			else if (endTime - block.timestamp > horizon) reason = poolCopy.formatQuestionHorizonReason(horizon)
 			else if (labels.result.length !== 2 || labels.result[0] !== 'Yes' || labels.result[1] !== 'No') reason = poolCopy.questionOutcomeRegistrationRequired
 		}
 		return { id, title, registered, prepared: status === 'question', reason }

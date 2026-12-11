@@ -1,6 +1,6 @@
 import { readOperationClient, runReadOperation } from '@zoltar/ui-core-shared/lib/readOperation.js'
 import { getAddress, zeroAddress, type Address, type Hash, type PublicClient } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_QuestionLedger_QuestionLedger, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_factories_SecurityPoolFactory_SecurityPoolFactory, statoblast_questions_QuestionLedger_QuestionLedger, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { getActiveBackend } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import type { DeploymentConfiguration } from './config.js'
 import { shareTokenAbi } from './authorization.js'
@@ -24,7 +24,7 @@ import {
 } from './live.js'
 import { latestBlockIdentity } from './tradeQuote.js'
 
-const poolAbi = statoblast_QuestionLedger_QuestionLedger.abi
+const poolAbi = statoblast_questions_QuestionLedger_QuestionLedger.abi
 const poolFactoryAbi = statoblast_factories_SecurityPoolFactory_SecurityPoolFactory.abi
 const tradingFactoryAbi = tradingContracts['contracts/trading/TwoWayConstantProductFactory.sol'].TwoWayConstantProductFactory.abi
 type PairDeployment = Readonly<{ questionLedger: Address; shareToken: Address; universeId: bigint }>
@@ -61,7 +61,7 @@ async function loadCanonicalPoolDeployment(client: PublicClient, configuration: 
 		client.readContract({ abi: poolAbi, address: pool, functionName: 'statoblastSecurityMultiplierBps' }),
 		client.readContract({ abi: poolAbi, address: pool, functionName: 'priceFeed' }),
 	])
-	const initialReportPriorityFeeAttoEthPerGas = await client.readContract({ abi: statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: getAddress(manager), functionName: 'initialReportPriorityFeeAttoEthPerGas' })
+	const initialReportPriorityFeeAttoEthPerGas = await client.readContract({ abi: statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed.abi, address: getAddress(manager), functionName: 'initialReportPriorityFeeAttoEthPerGas' })
 	return { questionLedger: pool, shareToken: getAddress(shareToken), universeId, questionId, statoblastSecurityMultiplierBps, initialReportPriorityFeeAttoEthPerGas }
 }
 

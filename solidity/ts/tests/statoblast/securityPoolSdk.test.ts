@@ -1,5 +1,5 @@
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import { createQuestion, makeQuestion } from '../../testSupport/simulator/utils/contracts/zoltarQuestionData'
@@ -27,7 +27,7 @@ describe('Statoblast: central capital SDK against production contracts', () => {
 		expect(quote.pool).toBe(zeroAddress)
 		expect(quote.shares).toBe(10n * unit)
 		const collateral = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })
-		const services = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const services = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		await approveToken(client, collateral, services)
 		await writeContractAndWait(client, () =>
 			client.sendTransaction(
@@ -82,7 +82,7 @@ describe('Statoblast: central capital SDK against production contracts', () => {
 		const quote = await loadSecurityPoolMintQuote({ multicallAddress: getInfraContractAddresses().multicall3, client, securityPool: fixture.securityPool, universeId: fixture.base.genesisUniverse, questionId: fixture.base.questionId, mintAttoEth: 10n * unit })
 		expect(quote.availableCommitmentAttoEth).toBe(100n * unit)
 		const collateral = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })
-		const services = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const services = await client.readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		await approveToken(client, collateral, services)
 		await writeContractAndWait(client, () =>
 			client.sendTransaction(

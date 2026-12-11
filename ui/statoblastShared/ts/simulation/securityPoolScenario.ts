@@ -7,7 +7,7 @@ import { buildSecurityPoolCapitalDepositRequest, buildSecurityPoolCapitalSetHeal
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { advanceSimulationTime, getSimulationChainTimestamp } from '@zoltar/ui-core-shared/simulation/clock.js'
 import { createRangeProgressReporter, requireQaAccount } from '@zoltar/ui-core-shared/simulation/bootstrap.js'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../contractArtifact.js'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../contractArtifact.js'
 import { createMarket } from '@zoltar/ui-zoltar-shared/protocol/zoltar.js'
 import { securityPoolAddressFromCreationReceipt, securityPoolContractRequest, securityPoolCreationRequest, securityPoolReadClient, sendSecurityPoolTransaction } from '../protocol/securityPool.js'
 import { settleSeededOracleReport, settleOracleReportIfNeeded, type ScenarioSeedParameters } from './statoblastScenarioSeeding.js'
@@ -35,12 +35,12 @@ export async function seedSecurityPoolScenario({ accounts, createReadClient, cre
 		pools.push({ questionId: market.questionId })
 	}
 	if (pools.length === 0) throw new Error(poolSetup.questionMissing)
-	const admission = await sendSecurityPoolTransaction(client, securityPoolAdmissionCreationRequest(owner, 'open', 0n, []), poolSetup.prepareRules)
+	const admission = await sendSecurityPoolTransaction(client, securityPoolAdmissionCreationRequest(owner, 'horizon', 0n, [], 366n * 86400n), poolSetup.prepareRules)
 	const policy = admission.receipt.contractAddress
 	if (policy === null || policy === undefined) throw new Error(poolSetup.rulesMissing)
 	const deployment = await sendSecurityPoolTransaction(
 		client,
-		securityPoolCreationRequest(owner, { collateralToken: collateral.address, minimumReportCollateral: collateralUnit / 100n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10_000_000_000n }, 366n * 86400n, policy, {
+		securityPoolCreationRequest(owner, { collateralToken: collateral.address, minimumReportCollateral: collateralUnit / 100n, universeId: 0n, securityMultiplierBps: 20_000n, reportPriorityFeeAttoEthPerGas: 10_000_000_000n }, policy, {
 			annualFeeBps: 1000n,
 			minimumPurchaseFeeAttoEth: collateralUnit / 1000n,
 			minimumCommitmentAttoEth: collateralUnit,
@@ -51,7 +51,7 @@ export async function seedSecurityPoolScenario({ accounts, createReadClient, cre
 		poolSetup.deploy,
 	)
 	const securityPool = securityPoolAddressFromCreationReceipt(deployment.receipt)
-	const services = await readClient.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'services' })
+	const services = await readClient.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'settlement' })
 	await sendSecurityPoolTransaction(client, { account: owner, to: collateral.address, value: 0n, data: encodeFunctionData({ abi: ABIS.mainnet.erc20, functionName: 'approve', args: [services, (1n << 256n) - 1n] }) }, poolSetup.approveCollateral)
 
 	await reportStep(poolSetup.deployed)

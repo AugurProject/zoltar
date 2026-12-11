@@ -40,11 +40,6 @@ export async function discoverSecurityPoolEventDependencies(emitter: ContractMet
 		if (streams === zeroAddress || address(await call(streams, 'securityPoolCapitalFeeStreams', 'capitalLedger')) !== capital) throw new Error('Security pool capital fee streams binding mismatch')
 		return [component('capitalLedger', capital), component('commitmentIndex', index), component('feeStreams', streams)]
 	}
-	const discoverServices = async (securityPool: Address) => {
-		const services = address(await call(securityPool, 'securityPool', 'services'))
-		if (services === zeroAddress || address(await call(services, 'securityPoolServices', 'securityPool')) !== securityPool) throw new Error('Security pool services binding mismatch')
-		return component('services', services)
-	}
 	const discoverSettlement = async (securityPool: Address) => {
 		const settlement = address(await call(securityPool, 'securityPool', 'settlement'))
 		if (settlement === zeroAddress || address(await call(settlement, 'securityPoolSettlement', 'securityPool')) !== securityPool) throw new Error('Security pool settlement binding mismatch')
@@ -70,7 +65,7 @@ export async function discoverSecurityPoolEventDependencies(emitter: ContractMet
 		// The factory creates and initializes the pool in one transaction, so every module and the origin capital
 		// ledger exist at the deployment block. The same reads recover the binding when scanning starts later.
 		const capitalUniverse = universeArgument(deployment ? await call(securityPool, 'securityPool', 'originUniverseId') : decoded.arguments?.['universeId'])
-		return [component('securityPool', securityPool), await discoverController(securityPool), await discoverServices(securityPool), ...(await discoverSettlement(securityPool)), await discoverReporters(securityPool), ...(await discoverCapital(securityPool, capitalUniverse))]
+		return [component('securityPool', securityPool), await discoverController(securityPool), ...(await discoverSettlement(securityPool)), await discoverReporters(securityPool), ...(await discoverCapital(securityPool, capitalUniverse))]
 	}
 	if (emitter.kind === 'securityPool' && decoded.name === 'UniversePrepared') return await discoverCapital(emitterAddress, universeArgument(decoded.arguments?.['universeId']))
 	if (emitter.kind === 'securityPoolForkCoordinator' && decoded.name === 'BranchStarted') {

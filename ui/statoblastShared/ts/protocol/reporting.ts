@@ -9,7 +9,7 @@ import { projectEscalationEndTime, type EscalationBalanceTuple } from '@zoltar/s
 import * as commonCopy from '@zoltar/ui-core-shared/copy/common.js'
 import { ABIS } from '@zoltar/ui-core-shared/abis.js'
 import { Zoltar_Zoltar, ZoltarQuestionData_ZoltarQuestionData } from '@zoltar/ui-core-shared/contractArtifact.js'
-import { statoblast_EscalationGame_EscalationGame, statoblast_QuestionLedger_QuestionLedger, statoblast_QuestionForker_QuestionForker, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory } from '../contractArtifact.js'
+import { statoblast_escalation_EscalationGame_EscalationGame, statoblast_questions_QuestionLedger_QuestionLedger, statoblast_questions_QuestionForker_QuestionForker, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory } from '../contractArtifact.js'
 import type { ReadClient, ReportingOutcomeKey, WriteClient } from '@zoltar/ui-core-shared/types/contracts.js'
 import type { EscalationSide, ReportingActionResult, ReportingDetails, ReportingSettlementState } from '../types/contracts.js'
 import { readRequiredMulticall, writeContractAndWait, writeContractAndWaitForReceipt } from '@zoltar/ui-zoltar-shared/protocol/core.js'
@@ -36,13 +36,13 @@ const NO_DEADLINE = 2n ** 256n - 1n
  * offset never mixes two states. Undefined while the game has no deadline (unstarted, or a continuation not yet resumed).
  */
 async function readEscalationNativeStart(client: ReadClient, address: Address, blockNumber: bigint) {
-	const game = { address, abi: statoblast_EscalationGame_EscalationGame.abi, blockNumber }
+	const game = { address, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, blockNumber }
 	const [startTime, finalAfter, endDate] = await Promise.all([client.readContract({ ...game, functionName: 'startTime' }), client.readContract({ ...game, functionName: 'finalAfter' }), client.readContract({ ...game, functionName: 'getEscalationGameEndDate' })])
 	return finalAfter === NO_DEADLINE ? undefined : startTime + endDate - finalAfter
 }
 
 async function projectCheckedResponseDeadline(client: ReadClient, address: Address, blockNumber: bigint, threshold: bigint, balancesAttoRep: EscalationBalanceTuple) {
-	const game = { address, abi: statoblast_EscalationGame_EscalationGame.abi, blockNumber }
+	const game = { address, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, blockNumber }
 	const [startBondAttoRep, forkContinuation, fixed, activationTime] = await Promise.all([
 		client.readContract({ ...game, functionName: 'startBondAttoRep' }),
 		client.readContract({ ...game, functionName: 'forkContinuation' }),
@@ -83,7 +83,7 @@ function requireReportingBootstrapReadResult(value: unknown): ReportingBootstrap
 async function loadViewerReportingWalletState(client: ReadClient, fundingAddress: Address, accountAddress: Address | undefined, blockNumber: bigint) {
 	if (accountAddress === undefined) return { viewerWalletRepAllowanceAttoRep: undefined, viewerWalletRepBalanceAttoRep: undefined, viewerWalletRepTokenAddress: undefined }
 	// Pools and games expose the same REP getter; the funding address is also the spender.
-	const viewerWalletRepTokenAddress = await client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', address: fundingAddress, args: [], blockNumber })
+	const viewerWalletRepTokenAddress = await client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', address: fundingAddress, args: [], blockNumber })
 	const [viewerWalletRepBalanceAttoRep, viewerWalletRepAllowanceAttoRep] = await Promise.all([
 		client.readContract({ abi: ABIS.mainnet.erc20, functionName: 'balanceOf', address: viewerWalletRepTokenAddress, args: [accountAddress], blockNumber }),
 		client.readContract({ abi: ABIS.mainnet.erc20, functionName: 'allowance', address: viewerWalletRepTokenAddress, args: [accountAddress, fundingAddress], blockNumber }),
@@ -98,43 +98,43 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 	const at = { blockNumber }
 	const reportingPoolReads: readonly ContractFunctionParameters[] = [
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'questionId',
 			address: questionLedgerAddress,
 			args: [],
 		},
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'escalationGame',
 			address: questionLedgerAddress,
 			args: [],
 		},
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'settlementCollateralAttoEth',
 			address: questionLedgerAddress,
 			args: [],
 		},
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'universeId',
 			address: questionLedgerAddress,
 			args: [],
 		},
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'zoltar',
 			address: questionLedgerAddress,
 			args: [],
 		},
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'initialEscalationGameDepositAttoRep',
 			address: questionLedgerAddress,
 			args: [],
 		},
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'systemState',
 			address: questionLedgerAddress,
 			args: [],
@@ -146,7 +146,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 			args: [questionLedgerAddress],
 		},
 		{
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'parent',
 			address: questionLedgerAddress,
 			args: [],
@@ -169,7 +169,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 	if (escalationGameAddress === zeroAddress || escalationGameCode === undefined || escalationGameCode === '0x') {
 		const nonDecisionThresholdAttoRep = forkThresholdAttoRep / 2n + (forkThresholdAttoRep % 2n)
 		const startBondAttoRep = nonDecisionThresholdAttoRep > 1n && initialEscalationGameDepositAttoRep >= nonDecisionThresholdAttoRep ? nonDecisionThresholdAttoRep - 1n : initialEscalationGameDepositAttoRep
-		const inheritedOutcome = parentQuestionLedgerAddress !== zeroAddress && (await client.readContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'isEscalationResolved', ...at }))
+		const inheritedOutcome = parentQuestionLedgerAddress !== zeroAddress && (await client.readContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddress, functionName: 'isEscalationResolved', ...at }))
 		const walletReportingState = await loadViewerReportingWalletState(client, questionLedgerAddress, accountAddress, blockNumber)
 		return {
 			...(inheritedOutcome ? { reportingBlockedReason: reportingCopy.inheritedOutcomeReportingClosed } : {}),
@@ -195,21 +195,21 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 	const forkContinuationSnapshot = await readForkContinuation(client, escalationGameAddress, blockNumber)
 	const continuationTiming = forkContinuationSnapshot
 		? await Promise.all([
-				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed', args: [], ...at }),
-				client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'fixedQuestionOutcome', args: [], ...at }),
+				client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'forkResumed', args: [], ...at }),
+				client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'fixedQuestionOutcome', args: [], ...at }),
 			])
 		: undefined
 	const walletReportingStatePromise = loadViewerReportingWalletState(client, questionLedgerAddress, accountAddress, blockNumber)
 	const [startBondAttoRep, nonDecisionThresholdAttoRep, nativeStart, totalCostAttoRep, bindingCapital, invalidOutcomeState, yesOutcomeState, noOutcomeState, escalationEndTime, universeForkTime, hasReachedNonDecision, walletReportingState] = await Promise.all([
 		client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'startBondAttoRep',
 			address: escalationGameAddress,
 			args: [],
 			...at,
 		}),
 		client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'nonDecisionThresholdAttoRep',
 			address: escalationGameAddress,
 			args: [],
@@ -217,14 +217,14 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		}),
 		readEscalationNativeStart(client, escalationGameAddress, blockNumber),
 		client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'totalCostAttoRep',
 			address: escalationGameAddress,
 			args: [],
 			...at,
 		}),
 		client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'getBindingCapitalAttoRep',
 			address: escalationGameAddress,
 			args: [],
@@ -234,7 +234,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 		readEscalationOutcomeState(client, escalationGameAddress, 'yes', blockNumber),
 		readEscalationOutcomeState(client, escalationGameAddress, 'no', blockNumber),
 		client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'getEscalationGameEndDate',
 			address: escalationGameAddress,
 			args: [],
@@ -248,7 +248,7 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 			...at,
 		}),
 		client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			functionName: 'hasReachedNonDecision',
 			address: escalationGameAddress,
 			args: [],
@@ -291,13 +291,13 @@ export async function loadReportingDetails(client: ReadClient, questionLedgerAdd
 	} else if (universeForkTime > 0n && universeForkTime <= escalationEndTime && hasReachedNonDecision === false) {
 		settlementState = 'migration-required'
 	}
-	const canTriggerOwnFork = hasReachedNonDecision && (await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'canTriggerOwnFork', ...at }))
+	const canTriggerOwnFork = hasReachedNonDecision && (await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'canTriggerOwnFork', ...at }))
 	let reportingBlockedReason: string | undefined
 	if (continuationTiming?.[1] !== undefined && getReportingOutcomeKey(continuationTiming[1]) !== 'none') reportingBlockedReason = reportingCopy.inheritedOutcomeReportingClosed
 	else if (forkContinuationSnapshot && continuationTiming?.[0] === false) reportingBlockedReason = reportingCopy.continuationNotResumed
 	let latestEscalationEndTime: bigint | undefined
 	if (includeSchedule && settlementState === 'locked' && !hasReachedNonDecision && reportingBlockedReason === undefined) {
-		const duration = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'computeTimeSinceStartFromAttritionCostAttoRep', args: [nonDecisionThresholdAttoRep], blockNumber })
+		const duration = await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'computeTimeSinceStartFromAttritionCostAttoRep', args: [nonDecisionThresholdAttoRep], blockNumber })
 		if (nativeStart !== undefined) latestEscalationEndTime = nativeStart + duration
 	}
 
@@ -352,20 +352,20 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 		readQuestionLedgerUniverseId(client, questionLedgerAddress),
 		client.readContract({
 			address: questionLedgerAddress,
-			abi: statoblast_QuestionLedger_QuestionLedger.abi,
+			abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 			functionName: 'escalationGame',
 			args: [],
 		}),
 	])
 	if (escalationGameAddress !== zeroAddress) {
-		const [escalationEndTime, block] = await Promise.all([client.readContract({ address: escalationGameAddress, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getEscalationGameEndDate', args: [] }), client.getBlock()])
+		const [escalationEndTime, block] = await Promise.all([client.readContract({ address: escalationGameAddress, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'getEscalationGameEndDate', args: [] }), client.getBlock()])
 		const timingGuard = getReportingSubmissionTimingGuard({ currentTime: block.timestamp, escalationEndTime })
 		if (timingGuard !== undefined) throw new Error(timingGuard)
 	} else await requireFirstReportOpen(client, questionLedgerAddress)
 
 	const callParams = {
 		address: questionLedgerAddress,
-		abi: statoblast_QuestionLedger_QuestionLedger.abi,
+		abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 		functionName: 'depositWalletRepToEscalationGame',
 		...getReportReviewText(outcome, reviewAmountAttoRep, triggersFork),
 		args: [getReportingOutcomeValue(outcome), amountAttoRep],
@@ -378,7 +378,7 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 			contractAddress: questionLedgerAddress,
 			readReviewRows: () => reviewRows,
 			refreshFundingRequirements: async () => {
-				const tokenAddress = await client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'repToken' })
+				const tokenAddress = await client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'repToken' })
 				return [{ tokenAddress, amount: reviewAmountAttoRep }]
 			},
 			validateBeforeSubmit: async () => {
@@ -386,25 +386,25 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 				if (block.number === undefined) throw new Error(transactionCopy.currentStateCheckFailed)
 				const blockNumber = block.number
 				const [currentGame, systemState] = await Promise.all([
-					client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'escalationGame', blockNumber }),
-					client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'systemState', blockNumber }),
+					client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'escalationGame', blockNumber }),
+					client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'systemState', blockNumber }),
 				])
 				if (currentGame !== escalationGameAddress || getQuestionLedgerSystemState(systemState) !== 'operational') throw new Error(reportErrors.reportingChanged)
 				let leaderBefore: string = reportingCopy.reportComparisonNoReports
 				let leaderAfter: string = getEscalationSideLabel(outcome)
 				let deadlineChange: string | undefined
 				const wallet = client.account.address
-				const repToken = await client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', blockNumber })
+				const repToken = await client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', blockNumber })
 				const [walletRep, stakedRep] = await Promise.all([
 					client.readContract({ address: repToken, abi: ABIS.mainnet.erc20, functionName: 'balanceOf', args: [wallet], blockNumber }),
-					currentGame === zeroAddress ? 0n : client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getLocalUnresolvedPrincipalByVaultAndOutcome', args: [wallet, outcomeIndex], blockNumber }),
+					currentGame === zeroAddress ? 0n : client.readContract({ address: currentGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'getLocalUnresolvedPrincipalByVaultAndOutcome', args: [wallet, outcomeIndex], blockNumber }),
 				])
 				if (currentGame !== zeroAddress) {
 					const [endTime, acceptedDeposit, balances, threshold] = await Promise.all([
-						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getEscalationGameEndDate', blockNumber }),
-						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'previewDepositOnOutcome', args: [outcomeIndex, amountAttoRep], blockNumber }),
-						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'getOutcomeBalancesAttoRep', blockNumber }),
-						client.readContract({ address: currentGame, abi: statoblast_EscalationGame_EscalationGame.abi, functionName: 'nonDecisionThresholdAttoRep', blockNumber }),
+						client.readContract({ address: currentGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'getEscalationGameEndDate', blockNumber }),
+						client.readContract({ address: currentGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'previewDepositOnOutcome', args: [outcomeIndex, amountAttoRep], blockNumber }),
+						client.readContract({ address: currentGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'getOutcomeBalancesAttoRep', blockNumber }),
+						client.readContract({ address: currentGame, abi: statoblast_escalation_EscalationGame_EscalationGame.abi, functionName: 'nonDecisionThresholdAttoRep', blockNumber }),
 					])
 					if (acceptedDeposit[0] !== reviewAmountAttoRep || acceptedDeposit[0] <= 0n) throw new Error(reportErrors.reportAmountChanged)
 					const timingGuard = getReportingSubmissionTimingGuard({ currentTime: block.timestamp, escalationEndTime: endTime })
@@ -451,9 +451,9 @@ export async function reportOutcomeInQuestionLedger(client: WriteClient, questio
 /** The first report deploys and starts the question's Escalation Game, which the ledger allows only once the question ends. */
 async function requireFirstReportOpen(client: WriteClient, questionLedgerAddress: Address) {
 	const [systemState, questionData, questionId] = await Promise.all([
-		client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'systemState' }),
-		client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'questionData' }),
-		client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'questionId' }),
+		client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'systemState' }),
+		client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'questionData' }),
+		client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'questionId' }),
 	])
 	if (getQuestionLedgerSystemState(systemState) !== 'operational') throw new Error(reportErrors.reportingChanged)
 	const [endTime, block] = await Promise.all([client.readContract({ abi: ZoltarQuestionData_ZoltarQuestionData.abi, address: questionData, functionName: 'getQuestionEndDate', args: [questionId] }), client.getBlock()])
@@ -472,8 +472,8 @@ export type OwnForkAdmission = {
 }
 
 async function readOwnForkAdmissionSpend(client: ReadClient, questionLedgerAddress: Address) {
-	const [reporterLedger, shortfallAttoRep] = await client.readContract({ address: getInfraContractAddresses().questionForker, abi: statoblast_QuestionForker_QuestionForker.abi, functionName: 'getOwnForkAdmissionShortfall', args: [questionLedgerAddress] })
-	const repTokenAddress = await client.readContract({ address: questionLedgerAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', args: [] })
+	const [reporterLedger, shortfallAttoRep] = await client.readContract({ address: getInfraContractAddresses().questionForker, abi: statoblast_questions_QuestionForker_QuestionForker.abi, functionName: 'getOwnForkAdmissionShortfall', args: [questionLedgerAddress] })
+	const repTokenAddress = await client.readContract({ address: questionLedgerAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', args: [] })
 	return { reporterLedger, repTokenAddress, shortfallAttoRep }
 }
 
@@ -506,7 +506,7 @@ export async function forkWithOwnEscalationGame(client: WriteClient, questionLed
 	if (admission.shortfallAttoRep > 0n && (admission.allowanceAttoRep ?? 0n) < admission.shortfallAttoRep) throw new Error(securityPoolCopy.forkAdmissionApprovalRequired)
 	return await writeContractAndWait(client, () => ({
 		address: getInfraContractAddresses().questionForker,
-		abi: statoblast_QuestionForker_QuestionForker.abi,
+		abi: statoblast_questions_QuestionForker_QuestionForker.abi,
 		functionName: 'forkZoltarWithOwnEscalationGame',
 		args: [questionLedgerAddress],
 		reviewTitle: securityPoolCopy.triggerUniverseFork,
@@ -517,7 +517,7 @@ export async function forkWithOwnEscalationGame(client: WriteClient, questionLed
 export async function approveReportingRep(client: WriteClient, questionLedgerAddress: Address, outcome: ReportingOutcomeKey, amountAttoRep: bigint) {
 	const universeId = await readQuestionLedgerUniverseId(client, questionLedgerAddress)
 	const fundingAddress = questionLedgerAddress
-	const repTokenAddress = await client.readContract({ address: fundingAddress, abi: statoblast_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', args: [] })
+	const repTokenAddress = await client.readContract({ address: fundingAddress, abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, functionName: 'repToken', args: [] })
 	const hash = await writeContractAndWait(client, () => ({
 		address: repTokenAddress,
 		abi: ABIS.mainnet.erc20,
@@ -532,7 +532,7 @@ export async function withdrawEscalationFromQuestionLedger(client: WriteClient, 
 	const reviewTitle = claimAmountAttoRep === undefined || claimAmountAttoRep === 0n ? transactionCopy.settleEscalationDeposits : reportingCopy.claimDeposits(getEscalationSideLabel(outcome), formatCurrencyBalance(claimAmountAttoRep))
 	const callParams = {
 		address: questionLedgerAddress,
-		abi: statoblast_QuestionLedger_QuestionLedger.abi,
+		abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 		functionName: 'withdrawFromEscalationGame',
 		reviewTitle,
 		args: [getReportingOutcomeValue(outcome), depositIndexes],

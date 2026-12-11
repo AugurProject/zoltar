@@ -38,7 +38,7 @@ test('security pool simulation mints use each funded purchase quote, including f
 				case 'getQuestionLedger':
 					return owner
 				case 'capitalLedger':
-				case 'services':
+				case 'settlement':
 					return owner
 				case 'isPriceValid':
 					return true

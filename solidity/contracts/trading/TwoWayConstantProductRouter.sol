@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 
-import { BinaryOutcomes } from '../statoblast/BinaryOutcomes.sol';
+import { BinaryOutcomes } from '../statoblast/libraries/BinaryOutcomes.sol';
 import { IQuestionLedger } from '../statoblast/interfaces/IQuestionLedger.sol';
 import { IERC165 } from '../statoblast/interfaces/IERC165.sol';
 import { IERC1155Receiver } from '../statoblast/interfaces/IERC1155Receiver.sol';
@@ -97,10 +97,12 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 
 	ITwoWayConstantProductFactory public immutable factory;
 	bool private entered;
-	// Enabled by _beginShareOperation until _endShareOperation for ordinary share callbacks.
-	bool private callbackActive;
-	// Enabled only around the exit swap to accept its internal YES/NO share callbacks.
-	bool private receiveInternalShareCallback;
+	enum ShareCallbackMode {
+		Disabled,
+		Mint,
+		ExitSwap
+	}
+	ShareCallbackMode private shareCallbackMode;
 	// Enabled only around redemption or WETH withdrawal; receive() also checks the sender.
 	bool private ethCallbackActive;
 	// Ordinary operations bind this context in _beginShareOperation and clear it in
@@ -200,7 +202,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		if (context.request.operation == ReceiveOperation.ExitPosition)
 			_exitReceivedPosition(context, from, ids, values);
 		else _redeemReceivedCompleteSet(context, ids, values);
-		// callbackActive is already false on this path, so _endShareOperation only checks residue and clears the context.
+		// Share callbacks are disabled here; cleanup checks residue and clears the context.
 		_endShareOperation(beforeBalances);
 		entered = false;
 		return IERC1155Receiver.onERC1155BatchReceived.selector;
@@ -224,9 +226,9 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		uint256 totalLong = context.request.completeSetShares + swapInput;
 		require(totalLong <= context.request.maxLongSharesIn, 'Maximum long shares');
 		_approvePair(context.request.pair);
-		receiveInternalShareCallback = true;
+		shareCallbackMode = ShareCallbackMode.ExitSwap;
 		context.request.pair.swapExactOutput(longYes, context.request.completeSetShares, swapInput, address(this), context.request.deadline);
-		receiveInternalShareCallback = false;
+		shareCallbackMode = ShareCallbackMode.Disabled;
 		_redeemReceivedShares(context);
 		uint256 refund = context.request.maxLongSharesIn - totalLong;
 		if (refund > 0)
@@ -286,7 +288,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function _validateCallbackShare(address operator, uint256 id) private view {
-		if (receiveInternalShareCallback) _validateReceiveInternalShare(operator, id);
+		if (shareCallbackMode == ShareCallbackMode.ExitSwap) _validateReceiveInternalShare(operator, id);
 		else _validateShareCallback(id);
 	}
 
@@ -348,7 +350,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		ISecurityPool securityPool = ISecurityPool(root);
 		uint248 universe = pool.universeId();
 		uint256 questionId = pool.questionId();
-		uint256 fee = securityPool.services().purchaseQuote(universe, questionId, cash);
+		uint256 fee = securityPool.settlement().purchaseQuote(universe, questionId, cash);
 		spent = cash + fee;
 		IERC20 collateral = securityPool.collateralToken();
 		require(spent <= funding.budget, 'Purchase fee exceeds budget');
@@ -358,7 +360,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 			require(address(collateral) == address(pool.priceFeed().weth()), 'Send no ETH for non-WETH collateral');
 			IWeth9(address(collateral)).deposit{value: spent}();
 		}
-		collateral.safeApprove(address(securityPool.services()), spent);
+		collateral.safeApprove(address(securityPool.settlement()), spent);
 		securityPool.createCompleteSet(universe, questionId, cash, address(this), 0, spent - cash);
 		ShareBalances memory afterBalances = _balances();
 		minted = afterBalances.invalidShares - beforeBalances.invalidShares;
@@ -384,7 +386,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function _beginShareOperation(IQuestionLedger pool) private returns (ShareBalances memory) {
-		callbackActive = true;
+		shareCallbackMode = ShareCallbackMode.Mint;
 		callbackPool = pool;
 		callbackShareToken = ITradingShareToken(address(pool.shareToken()));
 		return _balances();
@@ -393,7 +395,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	function _endShareOperation(ShareBalances memory beforeBalances) private {
 		ShareBalances memory afterBalances = _balances();
 		require(afterBalances.invalidShares == beforeBalances.invalidShares && afterBalances.yesShares == beforeBalances.yesShares && afterBalances.noShares == beforeBalances.noShares, 'Router share residue');
-		callbackActive = false;
+		shareCallbackMode = ShareCallbackMode.Disabled;
 		callbackPool = IQuestionLedger(payable(address(0)));
 		callbackShareToken = ITradingShareToken(address(0));
 	}
@@ -440,7 +442,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 	}
 
 	function _validateShareCallback(uint256 id) private view {
-		require(callbackActive && msg.sender == address(callbackShareToken), 'Unexpected share callback');
+		require(shareCallbackMode == ShareCallbackMode.Mint && msg.sender == address(callbackShareToken), 'Unexpected share callback');
 		(uint256 invalidId, uint256 yesId, uint256 noId) = _tokenIds(callbackPool.universeId());
 		require(id == invalidId || id == yesId || id == noId, 'Unexpected share ID');
 	}

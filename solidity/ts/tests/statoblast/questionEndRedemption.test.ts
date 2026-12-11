@@ -5,8 +5,13 @@ import { approveToken, getERC20Balance } from '../../testSupport/simulator/utils
 import { getRepTokenAddress } from '../../testSupport/simulator/utils/contracts/zoltar'
 import { balanceOfShares } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { redeemShares } from '../../testSupport/simulator/utils/contracts/questionLedger'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
-import { statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact } from '../../types/contractArtifact'
+import {
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame as gameArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+} from '../../types/contractArtifact'
+import { statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 
 describe('Statoblast: question end and security pool principal redemption', () => {
@@ -31,7 +36,7 @@ describe('Statoblast: question end and security pool principal redemption', () =
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime - 600n)
 		await fixture.refreshPrice()
 		const collateral = await fixture.other().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'collateralToken' })
-		const services = await fixture.other().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' })
+		const services = await fixture.other().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' })
 		await approveToken(fixture.other(), collateral, services)
 		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime - 2n)
 		await fixture.mint(unit)

@@ -145,13 +145,12 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 		}
 	}
 	try {
-		const [annualFeeBps, purchaseFeePeriod, resolutionFeePeriod, rawStreams, rawSettlement, rawServices] = await Promise.all([
+		const [annualFeeBps, purchaseFeePeriod, resolutionFeePeriod, rawStreams, rawSettlement] = await Promise.all([
 			call(state.securityPool, 'securityPool', 'annualFeeBps'),
 			call(state.securityPool, 'securityPool', 'purchaseFeePeriod'),
 			call(state.securityPool, 'securityPool', 'resolutionFeePeriod'),
 			call(ledger, 'securityPoolCapitalLedger', 'feeStreams'),
 			call(state.securityPool, 'securityPool', 'settlement'),
-			call(state.securityPool, 'securityPool', 'services'),
 		])
 		const streams = address(rawStreams, 'feeStreams')
 		const settlement = address(rawSettlement, 'settlement')
@@ -166,7 +165,7 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 				purchaseFeePeriod: quantity(purchaseFeePeriod, 'purchaseFeePeriod').toString(),
 				resolutionFeePeriod: quantity(resolutionFeePeriod, 'resolutionFeePeriod').toString(),
 				feeStreams: streams.toLowerCase(),
-				services: address(rawServices, 'services').toLowerCase(),
+				settlement: settlement.toLowerCase(),
 				vestingOutstandingAttoEth: purchaseVesting.outstandingAttoEth,
 				vestingReleasedThrough: purchaseVesting.releasedThrough,
 				vestingDurationSeconds: purchaseVesting.durationSeconds,

@@ -3,7 +3,7 @@ import assert from '../../testSupport/simulator/utils/assert'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 import { QuestionOutcome } from '../../testSupport/simulator/types/types'
 import { getEscalationGameOutcomeState, readCarryTotal } from '../../testSupport/simulator/utils/contracts/escalationGame'
-import { statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofTestQuestionLedgerArtifact } from '../../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as proofTestQuestionLedgerArtifact } from '../../types/contractArtifact'
 import type { ReplayLog } from '../eventReplay/eventReplayModel'
 import { isIgnorableLogDecodeError } from '../logDecodeErrors'
 
@@ -68,7 +68,7 @@ export function createEscalationGameCarryHelpers(getClient: () => WriteClient) {
 				if (log.logIndex === null || log.logIndex === undefined) throw new Error('escalation event log is missing its log index')
 				let decoded: ReturnType<typeof decodeEventLog>
 				try {
-					decoded = decodeEventLog({ abi: statoblast_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics })
+					decoded = decodeEventLog({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, data: log.data, topics: log.topics })
 				} catch (error) {
 					if (!isIgnorableLogDecodeError(error)) throw error
 					continue

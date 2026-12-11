@@ -18,7 +18,7 @@ import { securityPoolUnsignedId } from '../lib/draft.js'
 import type { useSecurityPool } from './useSecurityPool.js'
 import * as copy from '../../../copy/securityPool.js'
 import { initialDeploymentDraft, parseDeploymentDraft, securityPoolDeploymentReviewDescription, type CuratedAdmissionMode, type DeploymentDraft, type SecurityPoolCreationDraft } from '../lib/creation.js'
-import { securityPoolAdmissionCreationRequest, requireSecurityPoolQuestionAdmission, requireSecurityPoolQuestionHorizon, requireSecurityPoolQuestionEligibility } from '../../../protocol/securityPoolAdmission.js'
+import { securityPoolAdmissionCreationRequest, requireSecurityPoolQuestionAdmission, requireSecurityPoolQuestionOpen, requireSecurityPoolQuestionEligibility } from '../../../protocol/securityPoolAdmission.js'
 import { deploymentProgressJournal, samePendingDeployment, type DeploymentProgress, type PendingDeployment } from '../lib/deploymentProgress.js'
 import { matchesQuestionRules, readDeploymentNonce, readSecurityPoolCreationCount } from '../../../protocol/deploymentRecovery.js'
 import { isDefiniteDeploymentRejection, readPendingDeploymentRecovery, supportsDeploymentNonce } from '../lib/deploymentWallet.js'
@@ -287,7 +287,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 		originForkState.value = { backend, key: originForkKey, forked: true }
 		throw new Error(copy.originForked)
 	}
-	const admissionKey = `${draft.originInput.trim().toLowerCase()}:${draft.admissionMode}:${approvedQuestions.join(',')}`
+	const admissionKey = `${draft.originInput.trim().toLowerCase()}:${draft.admissionMode}:${draft.horizonDays}:${approvedQuestions.join(',')}`
 	const previousAdmission = deployedAdmission.value
 	const liveAdmission = previousAdmission?.key === admissionKey && previousAdmission.backend === backend ? previousAdmission : undefined
 	const admission = progress?.rules !== undefined && origin !== undefined ? { address: progress.rules, universeId: origin.universeId } : liveAdmission
@@ -306,7 +306,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 		if (snapshot !== undefined && questionId !== undefined && admissionAllowed) {
 			const client = createConnectedReadClient()
 			void requireSecurityPoolQuestionAdmission(client, snapshot.questionAdmissionPolicy, snapshot.securityPool, snapshot.originUniverseId, questionId, snapshot.blockNumber)
-				.then(async () => await requireSecurityPoolQuestionHorizon(client, snapshot.securityPool, questionId, snapshot.blockNumber, snapshot.timestamp))
+				.then(async () => await requireSecurityPoolQuestionOpen(client, questionId, snapshot.blockNumber, snapshot.timestamp))
 				.then(async () => await requireSecurityPoolQuestionEligibility(client, snapshot.originUniverseId, questionId, snapshot.blockNumber))
 				.then(() => {
 					if (current) registration.value = { key: registrationKey }
@@ -418,7 +418,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 					if (origin === undefined) throw new Error(copy.enterOrigin)
 					const originUniverse = origin.universeId
 					captured = { key, universeId: originUniverse }
-					return securityPoolAdmissionCreationRequest(parameters.accountAddress, mode, originUniverse, ids)
+					return securityPoolAdmissionCreationRequest(parameters.accountAddress, mode, originUniverse, ids, horizon ?? 0n)
 				},
 				requireUnforkedOrigin,
 				async result => {
@@ -445,10 +445,10 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 					const originConfig = { ...origin }
 					const validateAdmission = async () => {
 						const client = createReviewReadClient()
-						if (!(await matchesQuestionRules(client, chosen.address, mode, chosen.universeId, approvedQuestions))) throw new Error(copy.unsupportedAdmission)
+						if (!(await matchesQuestionRules(client, chosen.address, mode, chosen.universeId, approvedQuestions, horizon))) throw new Error(copy.unsupportedAdmission)
 					}
 					return {
-						...securityPoolCreationRequest(parameters.accountAddress, originConfig, horizon, chosen.address, config),
+						...securityPoolCreationRequest(parameters.accountAddress, originConfig, chosen.address, config),
 						validateBeforeSubmit: validateAdmission,
 						reviewDescription: securityPoolDeploymentReviewDescription(mode, config, collateral, { origin: originConfig, horizon, policy: chosen.address }),
 					}
@@ -482,7 +482,7 @@ export function useSecurityPoolActions(model: ReturnType<typeof useSecurityPool>
 						await requireSecurityPoolQuestionAdmission(client, selected.questionAdmissionPolicy, selected.securityPool, selected.originUniverseId, id)
 						// The transaction is included in a later block, at least one second after the latest one.
 						const latest = await client.getBlock()
-						await requireSecurityPoolQuestionHorizon(client, selected.securityPool, id, latest.number, latest.timestamp + 1n)
+						await requireSecurityPoolQuestionOpen(client, id, latest.number, latest.timestamp + 1n)
 						await requireSecurityPoolQuestionEligibility(client, selected.originUniverseId, id, latest.number)
 					},
 				}

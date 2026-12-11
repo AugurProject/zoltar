@@ -1,7 +1,7 @@
 import { writeContractAndWait } from '../testSupport/simulator/utils/clients'
 import { approveToken, getERC20Balance, overrideGenesisTheoreticalSupply } from '../testSupport/simulator/utils/utilities'
-import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../types/contractArtifact'
-import { statoblast_EscalationGame_EscalationGame } from '../types/contractArtifact'
+import { statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../types/contractArtifact'
+import { statoblast_escalation_EscalationGame_EscalationGame } from '../types/contractArtifact'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
 import { getRepTokenAddress, getZoltarAddress, getZoltarNonDecisionThreshold } from '../testSupport/simulator/utils/contracts/zoltar'
 import { getQuestionLedgersEscalationGame, withdrawFromEscalationGame } from '../testSupport/simulator/utils/contracts/questionLedger'
@@ -11,7 +11,7 @@ import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { DEFAULT_PROTOCOL_CONFIG } from '@zoltar/core-shared/deployment/protocolConfig'
 import { balanceOfShares } from '../testSupport/simulator/utils/contracts/statoblast'
 import { getShareTokenSupplyAttoShares, redeemShares } from '../testSupport/simulator/utils/contracts/questionLedger'
-import { statoblast_QuestionLedger_QuestionLedger, Zoltar_Zoltar } from '../types/contractArtifact'
+import { statoblast_questions_QuestionLedger_QuestionLedger, Zoltar_Zoltar } from '../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 describe('Audit regression: escalation start configuration liveness', () => {
@@ -29,7 +29,7 @@ describe('Audit regression: escalation start configuration liveness', () => {
 		assert.strictEqual(statoblastSecurityMultiplierBps, 20_000n, 'the fixture must use the normal origin-pool security multiplier')
 		assert.strictEqual(
 			await client.readContract({
-				abi: statoblast_QuestionLedger_QuestionLedger.abi,
+				abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 				address: questionLedgerAddresses.questionLedger,
 				functionName: 'initialEscalationGameDepositAttoRep',
 				args: [],
@@ -78,12 +78,12 @@ describe('Audit regression: escalation start configuration liveness', () => {
 		assert.strictEqual(await getQuestionLedgersEscalationGame(client, questionLedgerAddresses.questionLedger), zeroAddress, 'the first-deposit path must begin without a game')
 
 		await approveToken(client, getRepTokenAddress(genesisUniverse), questionLedgerAddresses.questionLedger)
-		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddresses.questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [1, reportBond] }))
+		await writeContractAndWait(client, () => client.writeContract({ abi: statoblast_questions_QuestionLedger_QuestionLedger.abi, address: questionLedgerAddresses.questionLedger, functionName: 'depositWalletRepToEscalationGame', args: [1, reportBond] }))
 		const escalationGame = await getQuestionLedgersEscalationGame(client, questionLedgerAddresses.questionLedger)
 		assert.notStrictEqual(escalationGame, zeroAddress, 'the pool must deploy a live escalation game')
 		assert.strictEqual(
 			await client.readContract({
-				abi: statoblast_QuestionLedger_QuestionLedger.abi,
+				abi: statoblast_questions_QuestionLedger_QuestionLedger.abi,
 				address: questionLedgerAddresses.questionLedger,
 				functionName: 'initialEscalationGameDepositAttoRep',
 				args: [],
@@ -93,7 +93,7 @@ describe('Audit regression: escalation start configuration liveness', () => {
 		)
 		assert.strictEqual(
 			await client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
 				functionName: 'startBondAttoRep',
 				args: [],
@@ -103,7 +103,7 @@ describe('Audit regression: escalation start configuration liveness', () => {
 		)
 		assert.strictEqual(
 			await client.readContract({
-				abi: statoblast_EscalationGame_EscalationGame.abi,
+				abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 				address: escalationGame,
 				functionName: 'nonDecisionThresholdAttoRep',
 				args: [],
@@ -112,7 +112,7 @@ describe('Audit regression: escalation start configuration liveness', () => {
 			'the game must preserve the live non-decision threshold',
 		)
 		const escalationEndTime = await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			address: escalationGame,
 			functionName: 'getEscalationGameEndDate',
 			args: [],

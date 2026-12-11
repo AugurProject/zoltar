@@ -2,33 +2,32 @@ import { describe, expect, test } from 'bun:test'
 import { encodeAbiParameters, encodeDeployData, getAddress, getCreateAddress, parseAbiParameters, zeroAddress, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { addressCloneBindings, boundCloneInitCode, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
-	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as capitalRepairAuctionArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as capitalRepairAuctionArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as repairAuctionArtifact,
 } from '../types/contractArtifact'
 import { deployContract } from '../testSupport/deployContract'
 import { createWriteClient } from '../testSupport/simulator/utils/clients'
 import { getInfraContractAddresses } from '../testSupport/simulator/utils/contracts/deployStatoblast'
 import { getTestSecurityPoolModules } from '../testSupport/simulator/utils/contracts/deployTestSecurityPool'
 import { getRepTokenAddress, getZoltarAddress } from '../testSupport/simulator/utils/contracts/zoltar'
-import { maximumQuestionHorizonSeconds, securityPoolEconomics, unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
+import { securityPoolEconomics, unit, useSecurityPoolFixture } from './statoblast/securityPoolFixture'
 
 // Audit regression: registering with the factory used to prove nothing. Any contract could open a pool namespace and
 // obtain canonical pools, and a security pool creator chose the modules that hold provider REP and trader collateral.
 // The factory now deploys every security pool itself as a clone of the implementation its constructor created with
 // pinned module implementations, and initializes it in the same transaction.
 const securityPoolConfigurationInputs = parseAbiParameters(
-	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,uint256 horizon,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
+	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,address admission,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
 )
 const weth: Address = '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'
 
@@ -48,7 +47,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 	const infrastructure = () => getInfraContractAddresses()
 	const factory = () => ({ abi: factoryArtifact.abi, address: infrastructure().securityPoolFactory })
 	const origin = () => ({ collateralToken: weth, minimumReportCollateral: 10n ** 16n, universeId: fixture.base.genesisUniverse, securityMultiplierBps: fixture.base.statoblastSecurityMultiplierBps, reportPriorityFeeAttoEthPerGas: 10_000_000_000n })
-	const configuration = () => encodeAbiParameters(securityPoolConfigurationInputs, [origin(), maximumQuestionHorizonSeconds, fixture.questionAdmissionPolicy, securityPoolEconomics])
+	const configuration = () => encodeAbiParameters(securityPoolConfigurationInputs, [origin(), fixture.questionAdmissionPolicy, securityPoolEconomics])
 	/** The pre-fix route: the creator deploys the security pool implementation and a clone of it, and so chooses its module implementations. */
 	const deployOutsideFactory = async (modules = getTestSecurityPoolModules()) => {
 		const implementation = await deployContract(fixture.owner(), encodeDeployData({ abi: securityPoolArtifact.abi, bytecode: `0x${securityPoolArtifact.evm.bytecode.object}`, args: [getZoltarAddress(), modules] }))
@@ -103,7 +102,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		for (const address of [outsider, withChosenModule, stranger.account.address]) expect(await fixture.owner().readContract({ ...factory(), functionName: 'sharedPriceFeeds', args: [address, base.genesisUniverse] })).toBe(zeroAddress)
 	})
 
-	test('the factory clones only its own implementation with a configuration of exactly the 13 bound words', async () => {
+	test('the factory clones only its own implementation with a configuration of exactly the 12 bound words', async () => {
 		const owner = fixture.owner()
 		const deploy = (encodedConfiguration: Hex) => owner.writeContract({ ...factory(), functionName: 'deploySecurityPool', args: [encodedConfiguration], gas: 16_777_216n })
 		// The factory's constructor creates the question ledger implementation and then the security pool implementation.
@@ -147,7 +146,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 		const owner = fixture.owner()
 		const infra = infrastructure()
 		const created = await fixture.deploySecurityPool()
-		const read = <const functionName extends 'settlement' | 'reporters' | 'forkController' | 'services' | 'collateralToken' | 'repairAuctionImplementation' | 'statoblastSecurityMultiplierBps' | 'minimumCommitmentAttoEth' | 'minimumOutcomeRate' | 'purchaseFeePeriod' | 'resolutionFeePeriod'>(
+		const read = <const functionName extends 'settlement' | 'reporters' | 'forkController' | 'settlement' | 'collateralToken' | 'repairAuctionImplementation' | 'statoblastSecurityMultiplierBps' | 'minimumCommitmentAttoEth' | 'minimumOutcomeRate' | 'purchaseFeePeriod' | 'resolutionFeePeriod'>(
 			functionName: functionName,
 		) => owner.readContract({ abi: securityPoolArtifact.abi, address: created, functionName })
 		expect(getAddress(await read('repairAuctionImplementation'))).toBe(getAddress(infra.securityPoolRepairAuctionImplementation))
@@ -161,7 +160,6 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 			['settlement book', await owner.readContract({ abi: settlementArtifact.abi, address: settlement, functionName: 'ledger' }), infra.securityPoolSettlementBookImplementation, encodeAbiParameters(parseAbiParameters('address, uint256'), [settlement, await read('minimumOutcomeRate')]), bookArtifact],
 			['reporter ledger', await read('reporters'), infra.securityPoolReporterLedgerImplementation, encodeAbiParameters(parseAbiParameters('address, address'), [created, zoltar]), reporterArtifact],
 			['fork coordinator', await read('forkController'), infra.securityPoolForkCoordinatorImplementation, encodeAbiParameters(parseAbiParameters('address, address, uint248'), [created, zoltar, universeId]), forkArtifact],
-			['services', await read('services'), infra.securityPoolServicesImplementation, addressCloneBindings(created), servicesArtifact],
 			[
 				'capital ledger',
 				capital,
@@ -175,7 +173,7 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 					minimumCommitmentAttoEth: await read('minimumCommitmentAttoEth'),
 					lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
 					repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
-					services: await read('services'),
+					settlementAuthority: await read('settlement'),
 					forkAuthority: await read('forkController'),
 				}),
 				capitalArtifact,

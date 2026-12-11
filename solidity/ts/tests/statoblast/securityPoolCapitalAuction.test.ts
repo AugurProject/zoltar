@@ -1,10 +1,11 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { collateralBalance } from './burnEvidence'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, keccak256, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import {
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as delegateArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as delegateArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	test_statoblast_CapitalRepairAuctionHarness_CapitalRepairAuctionHarness as harnessArtifact,
 	test_statoblast_CapitalRepairAuctionHarness_CapitalRepairAuctionAdapterMock as adapterArtifact,
 	ReputationToken_ReputationToken as tokenArtifact,
@@ -138,7 +139,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		const id = (await owner(first.account.address)).positionId
 		expect(await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'liquidationStarted', args: [id] })).toBe(started)
 		expect(await bidPosition(2n)).toMatchObject({ principal: REP, commitment: LOT, liquidationStarted: started, claimed: false })
-		await expect(writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [1n, LOT, 0n, 0n] }))).rejects.toThrow('Claim an individual repair auction bid')
+		await expect(writeContractAndWait(caller, async () => caller.sendTransaction(await takeoverRequest(caller, capital, 1n, LOT, 0n, 0n)))).rejects.toThrow('Claim an individual repair auction bid')
 		await expect(writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'exportChoice', args: [adapter] }))).rejects.toThrow()
 	})
 
@@ -414,7 +415,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		expect(await liquidationStarted(existing)).toBe(mergedAt)
 		expect(await liquidationElapsed(existing)).toBe(0n)
 		await fundKeeper(10n * REP)
-		const hash = await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [existing, 3n * LOT, 0n, 10n * REP] }))
+		const hash = await writeContractAndWait(caller, async () => caller.sendTransaction(await takeoverRequest(caller, capital, existing, 3n * LOT, 0n, 10n * REP)))
 		// The reward vests from the merge, not from the lots' older distress.
 		const elapsed = (await blockTime(hash)) - mergedAt
 		expect(elapsed).toBeLessThan(60n)
@@ -468,7 +469,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		expect(await liquidationStarted(await cohortId())).not.toBe(0n)
 		await materialize(1n)
 		expect(await liquidationStarted(existing)).toBe(0n)
-		await expect(caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [existing, LOT, 0n, 0n] })).rejects.toThrow()
+		await expect(caller.sendTransaction(await takeoverRequest(caller, capital, existing, LOT, 0n, 0n))).rejects.toThrow()
 	})
 
 	test('a merge into a position under liquidation keeps its clock and the penalty already paid', async () => {
@@ -487,7 +488,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		await writeContractAndWait(caller, () => caller.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'mint', args: [caller.account.address, 10n * REP] }))
 		await writeContractAndWait(caller, () => caller.writeContract({ abi: tokenArtifact.abi, address: token, functionName: 'approve', args: [capital, 10n * REP] }))
 		await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'deposit', args: [10n * REP] }))
-		await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [existing, LOT, 0n, 10n * REP] }))
+		await writeContractAndWait(caller, async () => caller.sendTransaction(await takeoverRequest(caller, capital, existing, LOT, 0n, 10n * REP)))
 		const paid = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'liquidationPenaltyPaid', args: [existing] })
 		expect(paid).toBeGreaterThan(0n)
 		expect((await position(existing)).commitment).toBe(LOT)
@@ -509,7 +510,7 @@ describe('Statoblast: individually owned lazy auction capital', () => {
 		await setPrice(7n * ATTO_ETH_PER_ETH)
 		await getAnvilWindowEthereum().advanceTime(1800n)
 		await fundKeeper(10n * REP)
-		const takeover = await writeContractAndWait(caller, () => caller.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'takeOver', args: [existing, LOT, 0n, 10n * REP] }))
+		const takeover = await writeContractAndWait(caller, async () => caller.sendTransaction(await takeoverRequest(caller, capital, existing, LOT, 0n, 10n * REP)))
 		// The paid penalty stays recorded against this report's observation.
 		expect(await takeoverReward(takeover)).toBeGreaterThan(0n)
 		// Rescue to 4 REP for 1 ETH: healthy up to 8, while the merge below is healthy only up to 4.

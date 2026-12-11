@@ -3,7 +3,7 @@ import { encodeDeployData } from '@zoltar/core-shared/evm/ethereum'
 import { deployContract } from '../../testSupport/deployContract'
 import * as artifacts from '../../types/contractArtifact'
 import { existsSync } from 'node:fs'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact } from '../../types/contractArtifact'
 import { deployEscalationGameMath } from '../../testSupport/simulator/utils/contracts/escalationGame'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { useSecurityPoolFixture } from './securityPoolFixture'
@@ -14,7 +14,7 @@ describe('protocol boundary hardening', () => {
 		await fixture.register(fixture.base.questionId)
 		const owner = fixture.owner()
 		const target = { abi: securityPoolArtifact.abi, address: fixture.securityPool }
-		const addresses = [fixture.securityPool, fixture.poolFor(fixture.base.questionId).questionLedger, await owner.readContract({ ...target, functionName: 'forkController' }), await owner.readContract({ ...target, functionName: 'services' })]
+		const addresses = [fixture.securityPool, fixture.poolFor(fixture.base.questionId).questionLedger, await owner.readContract({ ...target, functionName: 'forkController' }), await owner.readContract({ ...target, functionName: 'settlement' })]
 		for (const to of addresses) {
 			const before = await owner.getBalance({ address: to })
 			await expect(writeContractAndWait(owner, () => owner.sendTransaction({ to, value: 1n }))).rejects.toThrow()

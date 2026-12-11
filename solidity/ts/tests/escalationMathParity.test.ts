@@ -7,7 +7,7 @@ import type { WriteClient } from '../testSupport/simulator/utils/clients'
 import { DAY } from '../testSupport/simulator/utils/constants'
 import { getActivationTime, getBalances, getEscalationGameDeposits, readCarryTotal } from '../testSupport/simulator/utils/contracts/escalationGame'
 import { QuestionOutcome } from '../testSupport/simulator/types/types'
-import { test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as mathHarnessArtifact, statoblast_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../types/contractArtifact'
+import { test_statoblast_EscalationGameMathHarness_EscalationGameMathHarness as mathHarnessArtifact, statoblast_escalation_EscalationGame_EscalationGame, test_statoblast_EscalationGameProofTestQuestionLedger_EscalationGameProofTestQuestionLedger as escalationGameProofTestPoolArtifact } from '../types/contractArtifact'
 import { computeEscalationCurveAttoRep, computeEscalationFinalityElapsed, ESCALATION_TIME_LENGTH, getWinningEscalationDepositClaimAmount, getWinningImportedEscalationDepositClaimAmount, projectEscalationDeposit, projectEscalationEndTime } from '@zoltar/statoblast-shared/escalationGame/escalationMath'
 import { requireContractAddress } from './escalationGame/carryHelpers'
 import { useEscalationGameFixture } from './escalationGame/fixture'
@@ -20,7 +20,7 @@ describe('Escalation math parity', () => {
 
 	const readBindingCapital = async (escalationGame: `0x${string}`) =>
 		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			address: escalationGame,
 			functionName: 'getBindingCapitalAttoRep',
 			args: [],
@@ -28,7 +28,7 @@ describe('Escalation math parity', () => {
 
 	const readEscalationEndDate = async (escalationGame: `0x${string}`) =>
 		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			address: escalationGame,
 			functionName: 'getEscalationGameEndDate',
 			args: [],
@@ -36,7 +36,7 @@ describe('Escalation math parity', () => {
 
 	const readPreviewDepositOnOutcome = async (escalationGame: `0x${string}`, outcome: QuestionOutcome, amountAttoRep: bigint) =>
 		await client.readContract({
-			abi: statoblast_EscalationGame_EscalationGame.abi,
+			abi: statoblast_escalation_EscalationGame_EscalationGame.abi,
 			address: escalationGame,
 			functionName: 'previewDepositOnOutcome',
 			args: [outcome, amountAttoRep],
@@ -53,8 +53,8 @@ describe('Escalation math parity', () => {
 		const { escalationGameAddress, testQuestionLedgerAddress } = await deployEscalationGameWithProofPool()
 		await startEscalationFromFork(escalationGameAddress, -3n * DAY)
 		const sourceStart = await client.readContract({ abi: escalationGameProofTestPoolArtifact.abi, address: testQuestionLedgerAddress, functionName: 'startTime' })
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'startTime' }), sourceStart)
-		assert.strictEqual(await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' }), 0n)
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'startTime' }), sourceStart)
+		assert.strictEqual(await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: escalationGameAddress, functionName: 'totalCostAttoRep' }), 0n)
 	})
 
 	test('scanner allocated payouts match the Solidity escalation math', async () => {
@@ -98,7 +98,7 @@ describe('Escalation math parity', () => {
 			assert.strictEqual(await readBindingCapital(game), binding)
 			const elapsed = computeEscalationFinalityElapsed(reportBond, nonDecisionThresholdAttoRep, binding)
 			assert.strictEqual(await readEscalationEndDate(game), (await getActivationTime(client, game)) + elapsed)
-			const curve = (time: bigint) => client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: game, functionName: 'computeIterativeAttritionCostAttoRep', args: [time] })
+			const curve = (time: bigint) => client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: game, functionName: 'computeIterativeAttritionCostAttoRep', args: [time] })
 			assert.ok((await curve(elapsed)) <= binding, 'the scheduled second must remain unresolved')
 			assert.ok((await curve(elapsed + 1n)) > binding, 'the next second must strictly cross binding capital')
 		}
@@ -225,7 +225,7 @@ describe('Escalation math parity', () => {
 		assert.strictEqual(childBindingCapital, losingDepositAmount, 'child fork should inherit the parent binding-capital depth')
 		await advanceForkContinuationPastStart(child.escalationGameAddress, recursiveResolutionTargetCost)
 
-		const secondDeposit = await client.readContract({ abi: statoblast_EscalationGame_EscalationGame.abi, address: parent.escalationGameAddress, functionName: 'getDeposit', args: [QuestionOutcome.Yes, 1n] })
+		const secondDeposit = await client.readContract({ abi: statoblast_escalation_EscalationGame_EscalationGame.abi, address: parent.escalationGameAddress, functionName: 'getDeposit', args: [QuestionOutcome.Yes, 1n] })
 		const childBalances = await getBalances(client, child.escalationGameAddress)
 		const sharedWithdrawal = getWinningImportedEscalationDepositClaimAmount({
 			bindingCapitalAttoRep: childBindingCapital,

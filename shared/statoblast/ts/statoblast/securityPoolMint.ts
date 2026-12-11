@@ -9,7 +9,7 @@ const abi = parseAbi([
 	'function originUniverseId() view returns (uint248)',
 	'function getQuestionLedger(uint256 questionId,uint248 universeId) view returns (address)',
 	'function attoEthToAttoShares(uint256 amountAttoEth) view returns (uint256)',
-	'function services() view returns (address)',
+	'function settlement() view returns (address)',
 	'function refreshSecurityPoolFees()',
 	'function purchaseQuote(uint248 universeId,uint256 questionId,uint256 mintAttoEth) view returns (uint256 fee)',
 	'function capitalLedger(uint248 universeId) view returns (address)',
@@ -62,7 +62,7 @@ export async function loadSecurityPoolMintQuote(parameters: { client: SecurityPo
 	const blockNumber = parameters.blockNumber ?? (await parameters.client.getBlock()).number
 	if (blockNumber === undefined) throw new Error('A confirmed block is required for a purchase quote.')
 	const read = (target: Address, functionName: string, args: readonly (Address | bigint)[] = []) => parameters.client.readContract({ address: target, abi, functionName, args, blockNumber })
-	const [factoryValue, originValue, servicesValue] = await Promise.all([read(securityPool, 'factory'), read(securityPool, 'originUniverseId'), read(securityPool, 'services')])
+	const [factoryValue, originValue, servicesValue] = await Promise.all([read(securityPool, 'factory'), read(securityPool, 'originUniverseId'), read(securityPool, 'settlement')])
 	const services = decodeAddress(servicesValue, 'Pool operations contract')
 	const originUniverseId = decodeUint(originValue, 'Origin universe', 248)
 	// A question is registered once the factory's registry holds its origin-universe ledger.

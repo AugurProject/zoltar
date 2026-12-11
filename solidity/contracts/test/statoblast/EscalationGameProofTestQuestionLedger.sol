@@ -3,10 +3,10 @@ pragma solidity 0.8.39;
 
 import { Zoltar } from '../../Zoltar.sol';
 import { ReputationToken } from '../../ReputationToken.sol';
-import { BinaryOutcomes } from '../../statoblast/BinaryOutcomes.sol';
-import { EscalationGame } from '../../statoblast/EscalationGame.sol';
-import { Deposit } from '../../statoblast/EscalationGameTypes.sol';
-import { SecurityPoolReporterLedger } from '../../statoblast/SecurityPoolReporterLedger.sol';
+import { BinaryOutcomes } from '../../statoblast/libraries/BinaryOutcomes.sol';
+import { EscalationGame } from '../../statoblast/escalation/EscalationGame.sol';
+import { Deposit } from '../../statoblast/escalation/EscalationGameTypes.sol';
+import { SecurityPoolReporterLedger } from '../../statoblast/securityPool/reporting/SecurityPoolReporterLedger.sol';
 
 /// @dev One test contract that is the game's question ledger, its bound security pool, and the
 /// pool's reporter custody. Escalation games always run under security pool custody; this keeps
@@ -17,6 +17,7 @@ contract EscalationGameProofTestQuestionLedger {
 	EscalationGame public escalationGame;
 	// Reporter custody for the one bound game; REP is held by this contract.
 	uint256 private reporterBalanceAttoRep;
+	uint256 public reporterGameRegistrations;
 	// When this ledger's game is a fork continuation, the clock models a child branch: it stays at the
 	// continuation's resume value (start time plus `continuationElapsed`) until resume, then runs.
 	uint48 public resumedAt;
@@ -128,6 +129,7 @@ contract EscalationGameProofTestQuestionLedger {
 
 	function registerReporterGame(address game) external virtual {
 		require(game == address(escalationGame), 'Wrong test game');
+		reporterGameRegistrations++;
 	}
 
 	function onQuestionFinalityChanged(uint48) external view virtual {

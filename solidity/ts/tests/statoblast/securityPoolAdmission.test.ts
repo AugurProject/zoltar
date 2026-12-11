@@ -2,12 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { buildSecurityPoolAddQuestionRequest } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_QuestionForker_QuestionForker as nativeForkArtifact,
-	statoblast_QuestionLedger_QuestionLedger as ledgerArtifact,
-	statoblast_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as nativeForkArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as ledgerArtifact,
+	statoblast_securityPool_admission_SecurityPoolFixedAdmissionPolicy_SecurityPoolFixedAdmissionPolicy as fixedArtifact,
+	statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact,
 	test_statoblast_QuestionAdmissionPolicyHarness_QuestionAdmissionPolicyHarness as policyArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
@@ -25,6 +26,49 @@ import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 describe('Statoblast: pluggable question admission', () => {
 	const fixture = useSecurityPoolFixture()
 	const deployFixed = (questions: bigint[], universe = fixture.base.genesisUniverse) => deployContract(fixture.owner(), encodeDeployData({ abi: fixedArtifact.abi, bytecode: `0x${fixedArtifact.evm.bytecode.object}`, args: [universe, questions] }))
+
+	const deployHorizon = (horizon: bigint, registry = getInfraContractAddresses().zoltarQuestionData) => deployContract(fixture.owner(), encodeDeployData({ abi: horizonArtifact.abi, bytecode: `0x${horizonArtifact.evm.bytecode.object}`, args: [registry, horizon] }))
+
+	test('horizon configuration rejects missing registries and zero or oversized windows', async () => {
+		await expect(deployHorizon(0n)).rejects.toThrow('Invalid question horizon')
+		await expect(deployHorizon(1n << 48n)).rejects.toThrow('Invalid question horizon')
+		await expect(deployHorizon(DAY, zeroAddress)).rejects.toThrow('Question registry has no code')
+		await expect(deployHorizon((1n << 48n) - 1n)).resolves.toBeDefined()
+	})
+
+	test('horizon applies only at first registration, includes its boundary, and keeps closed registered questions admitted', async () => {
+		const owner = fixture.owner()
+		const policy = await deployHorizon(DAY)
+		const securityPool = await fixture.deploySecurityPool(policy)
+		const question = fixture.base.questionId
+		const origin = fixture.base.genesisUniverse
+		const allowed = (id = question, universe = origin) => owner.readContract({ abi: horizonArtifact.abi, address: policy, functionName: 'isQuestionAllowed', args: [securityPool, universe, id] })
+		const end = fixture.base.questionData.endTime
+		await fixture.base.mockWindow.setTime(end - DAY - 100n)
+		await expect(fixture.register(question, securityPool)).rejects.toThrow('Question rejected by admission policy')
+		await fixture.base.mockWindow.setTime(end - DAY - 1n)
+		expect(await allowed()).toBe(false)
+		await fixture.base.mockWindow.setTime(end - DAY)
+		expect(await allowed()).toBe(true)
+		expect(await allowed(question, origin + 1n)).toBe(false)
+		expect(await allowed(0n)).toBe(false)
+		await fixture.register(question, securityPool)
+		await fixture.base.mockWindow.setTime(end + 1n)
+		expect(await allowed()).toBe(true)
+		await fixture.register(question, securityPool)
+		const otherPool = await fixture.deploySecurityPool(policy)
+		expect(await owner.readContract({ abi: horizonArtifact.abi, address: policy, functionName: 'isQuestionAllowed', args: [otherPool, origin, question] })).toBe(false)
+		await approveToken(owner, getRepTokenAddress(origin), getZoltarAddress())
+		await forkUniverse(owner, origin, question)
+		expect(await allowed()).toBe(true)
+	})
+
+	test('fixed admission has no implicit core time window', async () => {
+		const policy = await deployFixed([fixture.secondQuestionId])
+		const securityPool = await fixture.deploySecurityPool(policy)
+		await fixture.register(fixture.secondQuestionId, securityPool)
+		expect(await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: securityPool, functionName: 'questionCount' })).toBe(1n)
+	})
 
 	test('the interface’s maximum list of 700 full-width question IDs fits the transaction gas cap (#1354)', async () => {
 		const owner = fixture.owner()
@@ -72,6 +116,12 @@ describe('Statoblast: pluggable question admission', () => {
 		await expect(deployFixed([])).rejects.toThrow('Question list empty')
 		await expect(deployFixed([fixture.base.questionId, fixture.base.questionId])).rejects.toThrow('Choose increasing unique questions')
 		await expect(fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [3n, 1n] })).rejects.toThrow('Invalid page')
+		for (const { start, count } of [
+			{ start: 0n, count: 0n },
+			{ start: 2n, count: 1n },
+		])
+			expect(await fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [start, count] })).toEqual([])
+		await expect(fixture.owner().readContract({ abi: fixedArtifact.abi, address: policy, functionName: 'getQuestions', args: [0n, 65n] })).rejects.toThrow('Invalid page')
 		await expect(fixture.deploySecurityPool(zeroAddress)).rejects.toThrow()
 	})
 

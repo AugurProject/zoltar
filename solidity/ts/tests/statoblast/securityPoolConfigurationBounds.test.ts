@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { encodeAbiParameters, parseAbiParameters } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_SecurityPool_SecurityPool as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
-import { useSecurityPoolFixture, securityPoolEconomics, maximumQuestionHorizonSeconds } from './securityPoolFixture'
+import { useSecurityPoolFixture, securityPoolEconomics } from './securityPoolFixture'
 
-const inputs = parseAbiParameters('address,uint256,uint248,uint256,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48')
+const inputs = parseAbiParameters('address,uint256,uint248,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48')
 const max128 = (1n << 128n) - 1n
 const maxRep = 11_000_000n * 10n ** 18n
 
@@ -21,7 +21,7 @@ describe('security pool absolute configuration bounds', () => {
 			f.base.genesisUniverse,
 			changes.multiplier ?? 20_000n,
 			10_000_000_000n,
-			maximumQuestionHorizonSeconds,
+
 			policy,
 			e.annualFeeBps,
 			changes.fee ?? e.minimumPurchaseFeeAttoEth,

@@ -1,6 +1,6 @@
 import { questionErrors } from '../copy/protocolErrors.js'
 import { zeroAddress, type Address } from '@zoltar/core-shared/evm/ethereum'
-import { statoblast_EscalationGame_EscalationGame as gameArtifact, statoblast_QuestionLedger_QuestionLedger as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../contractArtifact.js'
+import { statoblast_escalation_EscalationGame_EscalationGame as gameArtifact, statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact } from '../contractArtifact.js'
 import { Zoltar_Zoltar } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { QUESTION_LEDGER_QUESTION_OUTCOME_ABI } from './questionLedgerAbi.js'
 import type { ReadClient } from '@zoltar/ui-core-shared/types/contracts.js'

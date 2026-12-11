@@ -48,7 +48,7 @@ function decodeProgress(raw: string) {
 				multiplierInput: draft.string('multiplierInput'),
 				priorityFeeInput: draft.string('priorityFeeInput'),
 				horizonDays: draft.string('horizonDays'),
-				admissionMode: draft.oneOf('admissionMode', ['open', 'fixed']),
+				admissionMode: draft.oneOf('admissionMode', ['horizon', 'fixed']),
 				fixedQuestions: draft.string('fixedQuestions'),
 				economicsDraft: {
 					annualFeePercent: economics.string('annualFeePercent'),

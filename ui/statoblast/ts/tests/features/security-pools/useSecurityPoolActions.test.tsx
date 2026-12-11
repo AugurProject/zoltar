@@ -64,6 +64,7 @@ const deploymentTopic = (value: Address) => encodeAbiParameters(parseAbiParamete
 const deployedPoolLog = () => ({ address: factory(), data: '0x' as const, topics: [toEventSelector(parseAbiItem('event SecurityPoolDeployed(address indexed securityPool, address indexed creator)')), deploymentTopic(securityPool), deploymentTopic(owner)] })
 
 function saveDeploymentMarker(source: ReturnType<typeof capitalClient>, pending: { step: 'rules' | 'pool'; nonce?: string; hash?: Hash; nonceVerified?: boolean }, rules?: Address) {
+	source.setRead('maximumQuestionHorizonSeconds', 45n * 86400n)
 	const { network, persistence } = localEntityScopeForNetwork(source.backend.profile, 'statoblast', 'pool')
 	const storage = persistence === 'session' ? window.sessionStorage : window.localStorage
 	storage.setItem(`zoltar-ui:statoblast:deployment:v1:${network}:${owner.toLowerCase()}`, JSON.stringify({ draft: { ...initialDeploymentDraft('0'), horizonDays: '45' }, rules, pending: { id: 'saved-deployment', ...pending } }))
@@ -88,7 +89,10 @@ async function renderWithDeploymentWallet(
 	const loaded: string[] = []
 	const receipt = () => (requests.at(-1)?.to !== factory() ? { from: owner, to: undefined, status: 'success' as const, contractAddress: token, logs: [] } : { from: owner, to: factory(), status: 'success' as const, contractAddress: undefined, logs: [deployedPoolLog()] })
 	const writer = asWriteClient({
-		...createMockWriteClient(request => requests.push(request)),
+		...createMockWriteClient(request => {
+			requests.push(request)
+			if (request.to === undefined && request.data !== undefined) source.setRead('maximumQuestionHorizonSeconds', BigInt(`0x${request.data.slice(-64)}`))
+		}),
 		waitForTransactionReceipt: async ({ onReplaced }: Parameters<WriteClient['waitForTransactionReceipt']>[0]) => {
 			if (delays.unrelatedReplacement !== undefined) {
 				onReplaced?.({
@@ -1367,13 +1371,12 @@ test('changing collateral requires deliberate token-denominated economic amounts
 	expect(hook.state().creationError).toBeDefined()
 })
 
-test('question registration is blocked outside the security pool horizon by chain time', async () => {
+test('question registration uses policy approval and checks close time at the reviewed block', async () => {
 	const day = 86_400n
 	const { timestamp: now, blockNumber } = capitalSnapshot()
 	const { zoltarQuestionData } = getZoltarContractAddresses()
 	const source = capitalClient()
 	source.setRead('isQuestionAllowed', true)
-	source.setRead('maximumQuestionHorizonSeconds', 30n * day)
 	const { hook, requests } = await renderWithDeploymentWallet(source)
 	const horizonReads = () => source.reads.filter(read => read.name === 'maximumQuestionHorizonSeconds' || read.name === 'getQuestionEndDate')
 	const expectReason = async (questionId: string, endTime: bigint, reason: string | undefined) => {
@@ -1386,12 +1389,14 @@ test('question registration is blocked outside the security pool horizon by chai
 	await expectReason('7', now + day, undefined)
 	await expectReason('8', now, 'has ended')
 	await expectReason('9', 0n, 'does not exist')
-	await expectReason('10', now + 30n * day + 1n, '30-day question horizon')
+	source.setRead('isQuestionAllowed', false)
+	await expectReason('10', now + 30n * day + 1n, 'not allowed')
+	source.setRead('isQuestionAllowed', true)
 	const end = now + 30n * day
 	await expectReason('11', end, undefined)
 	const displayedReads = horizonReads()
-	expect(displayedReads.filter(read => read.name === 'getQuestionEndDate').map(read => read.address)).toEqual(Array.from({ length: 5 }, () => zoltarQuestionData))
-	expect(displayedReads.filter(read => read.name === 'maximumQuestionHorizonSeconds').map(read => read.address)).toEqual(Array.from({ length: 5 }, () => securityPool))
+	expect(displayedReads.filter(read => read.name === 'getQuestionEndDate').map(read => read.address)).toEqual(Array.from({ length: 4 }, () => zoltarQuestionData))
+	expect(displayedReads.filter(read => read.name === 'maximumQuestionHorizonSeconds')).toEqual([])
 	expect(new Set(displayedReads.map(read => read.blockNumber))).toEqual(new Set([blockNumber]))
 	// Chain time can reach the end between the displayed check and submission; the transaction lands at least one second after the latest block.
 	source.setSnapshot(capitalSnapshot({ timestamp: end - 1n, blockNumber: blockNumber + 1n }))
@@ -1406,7 +1411,6 @@ test('registration explains the question outcomes and fork threshold before sign
 	const now = capitalSnapshot().timestamp
 	const source = capitalClient()
 	source.setRead('isQuestionAllowed', true)
-	source.setRead('maximumQuestionHorizonSeconds', 86_400n)
 	source.setRead('getQuestionEndDate', now + 100n)
 	source.setRead('getOutcomeLabels', ['Yes', 'No', 'Other'])
 	source.setRead('getForkThresholdAttoRep', 4n * 10n ** 18n)

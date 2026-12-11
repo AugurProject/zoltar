@@ -63,10 +63,15 @@ test('threshold decisions preserve full-width balances, equality, and zero thres
 		for (const b of [0n, 1n, maximum / 2n, maximum])
 			for (const c of [0n, 1n, maximum / 2n, maximum]) {
 				const balances = [a, b, c] as const
+				const sorted = [...balances].sort((left, right) => (left < right ? -1 : Number(left > right)))
+				const median = sorted[1]
+				if (median === undefined) throw new Error('Missing median balance')
+				expect(await client.readContract({ abi: artifact.abi, address, functionName: 'medianBalanceAttoRep', args: [balances] })).toBe(median)
 				for (const threshold of new Set([0n, 1n, a, b, c, maximum])) {
 					const nonDecision = balances.filter(balance => balance >= threshold).length >= 2
 					const maximumBalance = balances.reduce((highest, balance) => (balance > highest ? balance : highest), 0n)
 					const leaderCount = balances.filter(balance => balance === maximumBalance).length
+					expect(await client.readContract({ abi: artifact.abi, address, functionName: 'strictLeader', args: [balances] })).toBe(BigInt(leaderCount === 1 ? balances.indexOf(maximumBalance) : 3))
 					let expected = 3
 					if (!nonDecision) {
 						if (maximumBalance === 0n) expected = 0

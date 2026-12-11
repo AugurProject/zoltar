@@ -5,7 +5,7 @@ import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBa
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { getRuntimeNetworkProfile, type NetworkProfile } from '@zoltar/ui-core-shared/wallet/networkProfile.js'
 import { getInfraContractAddresses, getSecurityPoolImplementationAddress } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
+import { statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonArtifact } from '@zoltar/ui-statoblast-shared/contractArtifact.js'
 import { capitalSnapshot, owner, securityPool, capital, token, index } from './capitalFixture.js'
 /** Per-pool module clones. Their shared implementations are the canonical infrastructure addresses. */
 export const modules = {
@@ -14,7 +14,6 @@ export const modules = {
 	book: getAddress('0x0000000000000000000000000000000000000063'),
 	reporters: getAddress('0x0000000000000000000000000000000000000064'),
 	fork: getAddress('0x0000000000000000000000000000000000000066'),
-	services: getAddress('0x0000000000000000000000000000000000000068'),
 }
 const infrastructures = new WeakMap<NetworkProfile, ReturnType<typeof getInfraContractAddresses>>()
 /** The runtime of a repair auction clone that the fixture's fork coordinator created for `terms`. */
@@ -48,7 +47,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 	// Calls to these addresses fail in a multicall that allows failures, as calls to a non-security-pool would.
 	const failingMulticallAddresses = new Set<Address>()
 	// Explicit code overrides; every pool module otherwise gets the canonical clone runtime for the current snapshot.
-	const codes = new Map<Address, Hex>([[token, `0x${openArtifact.evm.deployedBytecode.object}`]])
+	const codes = new Map<Address, Hex>([[token, `0x${horizonArtifact.evm.deployedBytecode.object}`]])
 	const capitalCode = (universeId: bigint, economics: { minimumCommitmentAttoEth?: bigint } = {}) => {
 		const infra = fixtureInfrastructure()
 		return boundCloneRuntimeCode(
@@ -62,7 +61,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				minimumCommitmentAttoEth: economics.minimumCommitmentAttoEth ?? snapshot.economics.minimumCommitmentAttoEth,
 				lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
 				repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
-				services: modules.services,
+				settlementAuthority: modules.engine,
 				forkAuthority: modules.fork,
 			}),
 		)
@@ -88,8 +87,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 				return boundCloneRuntimeCode(infra.securityPoolReporterLedgerImplementation, words('address, address', [securityPool, infra.zoltar]))
 			case modules.fork:
 				return boundCloneRuntimeCode(infra.securityPoolForkCoordinatorImplementation, words('address, address, uint248', [securityPool, infra.zoltar, snapshot.originUniverseId]))
-			case modules.services:
-				return boundCloneRuntimeCode(infra.securityPoolServicesImplementation, addressCloneBindings(securityPool))
 			default:
 				return undefined
 		}
@@ -136,7 +133,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 				lifecycleDelegate: infrastructure?.securityPoolCapitalLifecycleDelegate,
 				repairAuctionDelegate: infrastructure?.securityPoolCapitalRepairAuctionDelegate,
 				repairAuctionImplementation: infrastructure?.securityPoolRepairAuctionImplementation,
-				services: modules.services,
 				forkAuthority: modules.fork,
 				minimumOutcomeExchangeRate: snapshot.economics.minimumOutcomeRate,
 				...snapshot.economics,
@@ -166,6 +162,8 @@ export function capitalClient(initial = capitalSnapshot()) {
 				getForkChoiceDeadline: snapshot.forkChoiceDeadline,
 				getForkRecapitalizationDeadline: snapshot.forkRecapitalizationDeadline,
 				questionAdmissionPolicy: token,
+				questionData: getInfraContractAddresses().zoltarQuestionData,
+				maximumQuestionHorizonSeconds: 30n * 86400n,
 				reporters: modules.reporters,
 				forkController: modules.fork,
 				feeStreams: modules.fees,

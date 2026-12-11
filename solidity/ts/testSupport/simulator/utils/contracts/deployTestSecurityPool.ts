@@ -1,7 +1,7 @@
 import { encodeDeployData, zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { buildSecurityPoolDeploymentRequest, securityPoolAddressFromDeploymentLogs } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as policyArtifact } from '../../../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as policyArtifact } from '../../../../types/contractArtifact'
 import { deployContract } from '../../../deployContract'
 import { type WriteClient, writeContractAndWait } from '../clients'
 import { getInfraContractAddresses, getQuestionLedgerAddresses } from './deployStatoblast'
@@ -19,7 +19,6 @@ export function getTestSecurityPoolModules() {
 		settlement: infrastructure.securityPoolSettlementImplementation,
 		reporters: infrastructure.securityPoolReporterLedgerImplementation,
 		forks: infrastructure.securityPoolForkCoordinatorImplementation,
-		services: infrastructure.securityPoolServicesImplementation,
 		repairAuction: infrastructure.securityPoolRepairAuctionImplementation,
 	}
 }
@@ -27,13 +26,13 @@ export function getTestSecurityPoolModules() {
 /** A fully prepared native security pool with one registered question and no owner capital. */
 export async function deployTestSecurityPool(client: WriteClient, universeId: bigint, questionId: bigint, securityMultiplierBps: bigint) {
 	const infrastructure = getInfraContractAddresses()
-	const questionAdmissionPolicy = await deployContract(client, encodeDeployData({ abi: policyArtifact.abi, bytecode: `0x${policyArtifact.evm.bytecode.object}` }))
+	const questionAdmissionPolicy = await deployContract(client, encodeDeployData({ abi: policyArtifact.abi, bytecode: `0x${policyArtifact.evm.bytecode.object}`, args: [infrastructure.zoltarQuestionData, 20n * 365n * 86_400n] }))
 	const reportPriorityFeeAttoEthPerGas = DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS
 	const request = buildSecurityPoolDeploymentRequest({
 		owner: client.account.address,
 		factory: infrastructure.securityPoolFactory,
 		origin: { collateralToken: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2', minimumReportCollateral: 10n ** 16n, universeId, securityMultiplierBps, reportPriorityFeeAttoEthPerGas },
-		maximumQuestionHorizonSeconds: 20n * 365n * 86_400n,
+
 		questionAdmissionPolicy,
 		economics: { annualFeeBps: 1_000n, minimumPurchaseFeeAttoEth: 10n ** 15n, minimumCommitmentAttoEth: 10n ** 16n, minimumOutcomeRate: 10n ** 15n, purchaseFeePeriod: 86_400n, resolutionFeePeriod: 7n * 86_400n },
 	})

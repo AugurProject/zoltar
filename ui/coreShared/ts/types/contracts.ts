@@ -20,7 +20,6 @@ export type DeploymentStepId =
 	| 'securityPoolSettlementImplementation'
 	| 'securityPoolReporterLedgerImplementation'
 	| 'securityPoolForkCoordinatorImplementation'
-	| 'securityPoolServicesImplementation'
 	| 'securityPoolRepairAuctionImplementation'
 export type MarketType = 'binary' | 'categorical' | 'scalar'
 

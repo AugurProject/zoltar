@@ -114,7 +114,7 @@ function createTradingSectionProps(overrides: Partial<TradingSectionProps> = {})
 				questionId: 0n,
 				address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
 				token: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
-				services: '0x0000000000000000000000000000000000000068',
+				settlement: '0x0000000000000000000000000000000000000068',
 				securityPool: '0x0000000000000000000000000000000000000022',
 				symbol: 'WETH',
 				decimals: 18,

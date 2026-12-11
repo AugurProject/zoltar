@@ -5,10 +5,10 @@ import { buildSecurityPoolDeploymentRequest, securityPoolAddressFromDeploymentLo
 import { DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openAdmissionArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as horizonAdmissionArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 } from '../../types/contractArtifact'
 import { deployContract } from '../../testSupport/deployContract'
 import { createWriteClient, writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
@@ -19,7 +19,7 @@ import { forkUniverse, getRepTokenAddress, getUniverseData, getZoltarAddress } f
 import { manipulatePriceOracle } from '../../testSupport/simulator/utils/contracts/statoblastTestUtils'
 import { approveToken, getChildUniverseId } from '../../testSupport/simulator/utils/utilities'
 import { useSecurityPoolProtocolFixture } from './securityPoolProtocolFixture'
-import { servicesOf } from '../../testSupport/securityPoolModules'
+import { settlementOf } from '../../testSupport/securityPoolModules'
 
 export const unit = 10n ** 18n
 export const maximumQuestionHorizonSeconds = 20n * 365n * DAY
@@ -58,7 +58,7 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 			owner: owner().account.address,
 			factory: infrastructure.securityPoolFactory,
 			origin,
-			maximumQuestionHorizonSeconds,
+
 			questionAdmissionPolicy: policy,
 			economics: configuration,
 		})
@@ -89,9 +89,9 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 	const mint = async (amount = 10n * unit, question = base.questionId, options: { sender?: WriteClient; namespace?: Address; minimumShares?: bigint; budget?: bigint; recipient?: Address } = {}) => {
 		const sender = options.sender ?? other()
 		const namespace = options.namespace ?? securityPool
-		const quote = await sender.readContract({ ...(await servicesOf(sender, namespace)), functionName: 'purchaseQuote', args: [base.genesisUniverse, question, amount] })
+		const quote = await sender.readContract({ ...(await settlementOf(sender, namespace)), functionName: 'purchaseQuote', args: [base.genesisUniverse, question, amount] })
 		const token = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'collateralToken' })
-		const services = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'services' })
+		const services = await sender.readContract({ abi: securityPoolArtifact.abi, address: namespace, functionName: 'settlement' })
 		const allowance = await sender.readContract({ abi: parseAbi(['function allowance(address,address) view returns (uint256)']), address: token, functionName: 'allowance', args: [sender.account.address, services] })
 		if (typeof allowance !== 'bigint') throw new Error('Collateral allowance unavailable')
 		if (allowance < amount + quote) {
@@ -119,7 +119,7 @@ export function useSecurityPoolFixture(economicsOverrides: Partial<SecurityPoolE
 	beforeAll(async () => {
 		await wrapWeth(owner(), 10_000n * unit)
 		await wrapWeth(other(), 10_000n * unit)
-		questionAdmissionPolicy = await deployContract(owner(), encodeDeployData({ abi: openAdmissionArtifact.abi, bytecode: `0x${openAdmissionArtifact.evm.bytecode.object}` }))
+		questionAdmissionPolicy = await deployContract(owner(), encodeDeployData({ abi: horizonAdmissionArtifact.abi, bytecode: `0x${horizonAdmissionArtifact.evm.bytecode.object}`, args: [getInfraContractAddresses().zoltarQuestionData, maximumQuestionHorizonSeconds] }))
 		securityPool = await deploySecurityPool()
 		capitalLedger = await capitalFor()
 		await register(base.questionId)

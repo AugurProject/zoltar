@@ -7,13 +7,13 @@ import { OpenOracle } from '../openOracle/OpenOracle.sol';
 import { Zoltar } from '../../Zoltar.sol';
 import { ShareTokenFactory } from './ShareTokenFactory.sol';
 import { IShareToken } from '../interfaces/IShareToken.sol';
-import { SharedPoolPriceFeed } from '../SharedPoolPriceFeed.sol';
+import { SharedPoolPriceFeed } from '../oracle/SharedPoolPriceFeed.sol';
 import { EscalationGameFactory } from './EscalationGameFactory.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
-import { QuestionLedger } from '../QuestionLedger.sol';
-import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
-import { SecurityPool } from '../SecurityPool.sol';
-import { SecurityPoolBoundClones } from '../SecurityPoolBoundClones.sol';
+import { QuestionLedger } from '../questions/QuestionLedger.sol';
+import { SecurityPoolUtils } from '../securityPool/SecurityPoolUtils.sol';
+import { SecurityPool } from '../securityPool/SecurityPool.sol';
+import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 contract SecurityPoolFactory is ISecurityPoolFactory {
 	ShareTokenFactory immutable shareTokenFactory;
@@ -36,7 +36,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	/// @notice Every security pool is a CREATE2 clone of this implementation, which this constructor deploys
 	/// with the pinned module implementations that each pool clones for its origin and for each fork child.
 	SecurityPool public immutable securityPoolImplementation;
-	uint256 private constant SECURITY_POOL_CONFIGURATION_BYTES = 13 * 32;
+	uint256 private constant SECURITY_POOL_CONFIGURATION_BYTES = 12 * 32;
 	/// @notice Security pools this factory deployed. Only they own a question ledger namespace and shared price feeds.
 	mapping(address => bool) public isSecurityPool;
 	mapping(address => uint256) private securityPoolCreationCount;
@@ -45,7 +45,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	event SharedPriceFeedRegistered(address indexed securityPool, uint248 indexed universeId, address indexed priceFeed);
 	event SecurityPoolDeployed(address indexed securityPool, address indexed creator);
 
-	constructor(IQuestionForker _questionForker, ZoltarQuestionData _questionData, EscalationGameFactory _escalationGameFactory, OpenOracle _openOracle, Zoltar _zoltar, ShareTokenFactory _shareTokenFactory, SharedPoolPriceFeed _sharedPriceFeedImplementation, address[11] memory _securityPoolModules) {
+	constructor(IQuestionForker _questionForker, ZoltarQuestionData _questionData, EscalationGameFactory _escalationGameFactory, OpenOracle _openOracle, Zoltar _zoltar, ShareTokenFactory _shareTokenFactory, SharedPoolPriceFeed _sharedPriceFeedImplementation, address[10] memory _securityPoolModules) {
 		require(address(_sharedPriceFeedImplementation).code.length != 0 && address(_sharedPriceFeedImplementation.openOracle()) == address(_openOracle), 'Shared price feed implementation invalid');
 		questionForker = _questionForker;
 		shareTokenFactory = _shareTokenFactory;
@@ -56,7 +56,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		questionLedgerImplementation = new QuestionLedger(_zoltar, address(_questionForker), _questionData, _escalationGameFactory, _openOracle);
 		// The module implementations are deterministic addresses that may be deployed after this
 		// factory. Every security pool's `initialize` requires each of them to hold code.
-		securityPoolImplementation = new SecurityPool(_zoltar, SecurityPool.Modules({capital: _securityPoolModules[0], capitalLifecycle: _securityPoolModules[1], capitalRepairAuction: _securityPoolModules[2], commitments: _securityPoolModules[3], fees: _securityPoolModules[4], books: _securityPoolModules[5], settlement: _securityPoolModules[6], reporters: _securityPoolModules[7], forks: _securityPoolModules[8], services: _securityPoolModules[9], repairAuction: _securityPoolModules[10]}));
+		securityPoolImplementation = new SecurityPool(_zoltar, SecurityPool.Modules({capital: _securityPoolModules[0], capitalLifecycle: _securityPoolModules[1], capitalRepairAuction: _securityPoolModules[2], commitments: _securityPoolModules[3], fees: _securityPoolModules[4], books: _securityPoolModules[5], settlement: _securityPoolModules[6], reporters: _securityPoolModules[7], forks: _securityPoolModules[8], repairAuction: _securityPoolModules[9]}));
 	}
 
 	function questionLedgerDeploymentCount() external view returns (uint256) {
@@ -116,7 +116,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	}
 
 	/// @notice Deploys and sets up a security pool as a clone of the canonical implementation, which binds
-	/// `configuration`: the ABI encoding of the origin configuration, question horizon, admission policy
+	/// `configuration`: the ABI encoding of the origin configuration, admission policy
 	/// and economics, in that order.
 	/// @dev A security pool's modules hold provider REP and trader collateral, and each fork
 	/// child gets fresh clones of the same implementations. Fixing the implementation and its modules

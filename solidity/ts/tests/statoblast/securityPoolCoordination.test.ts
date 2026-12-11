@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlement_SecurityPoolSettlement as servicesArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 } from '../../types/contractArtifact'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { getERC20Balance } from '../../testSupport/simulator/utils/utilities'
@@ -15,10 +15,10 @@ describe('Security pool purchase and checkpoint ownership', () => {
 	const fixture = useSecurityPoolFixture()
 	const services = async () => ({
 		abi: servicesArtifact.abi,
-		address: await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'services' }),
+		address: await fixture.owner().readContract({ abi: securityPoolArtifact.abi, address: fixture.securityPool, functionName: 'settlement' }),
 	})
 
-	test('Services authenticates the universe capital ledger directly for fee checkpoints', async () => {
+	test('Settlement authenticates the universe capital ledger directly for fee checkpoints', async () => {
 		await fixture.prepare()
 		await fixture.mint(10n * unit)
 		const target = await services()
@@ -52,7 +52,7 @@ describe('Security pool purchase and checkpoint ownership', () => {
 		await fixture.mint(unit)
 	})
 
-	test('capital vests exactly the purchase fee pulled from the buyer, and only services can fund that stream', async () => {
+	test('capital vests exactly the purchase fee pulled from the buyer, and only settlement can fund that stream', async () => {
 		await fixture.prepare()
 		const owner = fixture.owner()
 		const buyer = fixture.other()
@@ -76,9 +76,9 @@ describe('Security pool purchase and checkpoint ownership', () => {
 			await fixture.base.mockWindow.impersonateAccount(caller)
 			await fixture.base.mockWindow.setBalance(caller, unit)
 			const client = createWriteClient(fixture.base.mockWindow, BigInt(caller))
-			await expect(client.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'fundVestedFees', args: [unit] })).rejects.toThrow('Only capital services')
+			await expect(client.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'fundVestedFees', args: [unit] })).rejects.toThrow('Only capital settlement')
 		}
-		await expect(buyer.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'fundVestedFees', args: [unit] })).rejects.toThrow('Only capital services')
+		await expect(buyer.writeContract({ abi: capitalArtifact.abi, address: capital, functionName: 'fundVestedFees', args: [unit] })).rejects.toThrow('Only capital settlement')
 		expect(await owner.readContract({ ...streams, functionName: 'outstandingEth', args: [PURCHASE_FEES] })).toBe(fee)
 	})
 })

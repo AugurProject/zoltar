@@ -15,7 +15,6 @@ const links = [
 	parseAbiItem('function reporters() view returns (address)'),
 	parseAbiItem('function forkController() view returns (address)'),
 	parseAbiItem('function feeStreams() view returns (address)'),
-	parseAbiItem('function services() view returns (address)'),
 	parseAbiItem('function lifecycleDelegate() view returns (address)'),
 	parseAbiItem('function repairAuctionDelegate() view returns (address)'),
 	parseAbiItem('function collateralToken() view returns (address)'),
@@ -59,11 +58,10 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 	}
 	// The pool is a clone of the security pool implementation that binds its configuration; the factory authenticates that configuration.
 	await verifyClone(snapshot.securityPool, 'SecurityPool', securityPoolCloneConfiguration(await client.getCode({ address: snapshot.securityPool, blockNumber })))
-	const [settlement, reporters, fork, services, collateralToken, originUniverseId, securityMultiplierBps, minimumCommitmentAttoEth, minimumOutcomeRate] = await Promise.all([
+	const [settlement, reporters, fork, collateralToken, originUniverseId, securityMultiplierBps, minimumCommitmentAttoEth, minimumOutcomeRate] = await Promise.all([
 		readAddress(snapshot.securityPool, 'settlement'),
 		readAddress(snapshot.securityPool, 'reporters'),
 		readAddress(snapshot.securityPool, 'forkController'),
-		readAddress(snapshot.securityPool, 'services'),
 		readAddress(snapshot.securityPool, 'collateralToken'),
 		readUint('originUniverseId'),
 		readUint('statoblastSecurityMultiplierBps'),
@@ -71,18 +69,18 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		readUint('minimumOutcomeRate'),
 	])
 	const [purchaseFeePeriod, resolutionFeePeriod] = await Promise.all([readPeriod('purchaseFeePeriod'), readPeriod('resolutionFeePeriod')])
-	const [fees, lifecycleDelegate, repairAuctionDelegate, book, capitalServices, forkAuthority] = await Promise.all([
+	const [fees, lifecycleDelegate, repairAuctionDelegate, book, capitalSettlement, forkAuthority] = await Promise.all([
 		readAddress(snapshot.capitalLedger, 'feeStreams'),
 		readAddress(snapshot.capitalLedger, 'lifecycleDelegate'),
 		readAddress(snapshot.capitalLedger, 'repairAuctionDelegate'),
 		readAddress(settlement, 'ledger'),
-		readAddress(snapshot.capitalLedger, 'services'),
+		readAddress(snapshot.capitalLedger, 'settlement'),
 		readAddress(snapshot.capitalLedger, 'forkAuthority'),
 	])
-	if (capitalServices !== services) throw new Error('Capital ledger uses another services authority')
+	if (capitalSettlement !== settlement) throw new Error('Capital ledger uses another settlement authority')
 	if (forkAuthority !== fork) throw new Error('Capital ledger uses another fork authority')
 	const pool = snapshot.securityPool
-	const capitalBindings = capitalCloneBindings({ universeId: snapshot.universeId, repToken: snapshot.repToken, securityPool: pool, zoltar: protocol, securityMultiplierBps, minimumCommitmentAttoEth, lifecycleDelegate, repairAuctionDelegate, services, forkAuthority: fork })
+	const capitalBindings = capitalCloneBindings({ universeId: snapshot.universeId, repToken: snapshot.repToken, securityPool: pool, zoltar: protocol, securityMultiplierBps, minimumCommitmentAttoEth, lifecycleDelegate, repairAuctionDelegate, settlementAuthority: settlement, forkAuthority: fork })
 	const ledgerBindings = addressCloneBindings(snapshot.capitalLedger)
 	await Promise.all([
 		verifyClone(snapshot.capitalLedger, 'SecurityPoolCapitalLedger', capitalBindings),
@@ -92,7 +90,6 @@ export async function verifySecurityPoolCustody(client: ReadClient, snapshot: Se
 		verifyClone(book, 'SecurityPoolSettlementBook', encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [settlement, minimumOutcomeRate])),
 		verifyClone(reporters, 'SecurityPoolReporterLedger', encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [pool, protocol])),
 		verifyClone(fork, 'SecurityPoolForkCoordinator', encodeAbiParameters([{ type: 'address' }, { type: 'address' }, { type: 'uint248' }], [pool, protocol, originUniverseId])),
-		verifyClone(services, 'SecurityPoolServices', addressCloneBindings(pool)),
 		verifyDelegate(lifecycleDelegate, 'SecurityPoolCapitalLifecycleDelegate'),
 		verifyDelegate(repairAuctionDelegate, 'SecurityPoolCapitalRepairAuctionDelegate'),
 	])

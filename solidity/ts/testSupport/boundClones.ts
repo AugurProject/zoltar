@@ -1,16 +1,15 @@
 import { encodeAbiParameters, encodeDeployData, parseAbiParameters, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { boundCloneInitCode } from '@zoltar/statoblast-shared/statoblast/securityPoolBoundClone'
 import {
-	statoblast_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as feeStreamsArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
-	statoblast_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as capitalRepairAuctionArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as commitmentIndexArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	statoblast_SecurityPoolServices_SecurityPoolServices as servicesArtifact,
-	statoblast_SecurityPoolSettlement_SecurityPoolSettlement as settlementArtifact,
-	statoblast_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as feeStreamsArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as capitalRepairAuctionArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as commitmentIndexArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
+	test_statoblast_SecurityPoolSettlementHarness_SecurityPoolSettlementHarness as settlementArtifact,
+	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
 } from '../types/contractArtifact'
 import { deployContract } from './deployContract'
 import type { WriteClient } from './simulator/utils/clients'
@@ -48,12 +47,6 @@ export async function deployReporterLedger(client: WriteClient, securityPool: Ad
 export async function deployForkCoordinator(client: WriteClient, securityPool: Address, zoltar: Address, originUniverseId: bigint) {
 	const implementation = await deployContract(client, `0x${forkArtifact.evm.bytecode.object}`)
 	return deployBoundClone(client, implementation, encodeAbiParameters(parseAbiParameters('address, address, uint256'), [securityPool, zoltar, originUniverseId]))
-}
-
-/** A services clone bound to `securityPool`, which also quotes purchases and mint capacity. */
-export async function deployServices(client: WriteClient, securityPool: Address) {
-	const implementation = await deployContract(client, `0x${servicesArtifact.evm.bytecode.object}`)
-	return deployBoundClone(client, implementation, encodeAbiParameters(parseAbiParameters('address'), [securityPool]))
 }
 
 /** Fresh shared implementations of the capital ledger and the modules each ledger clone binds or creates. */

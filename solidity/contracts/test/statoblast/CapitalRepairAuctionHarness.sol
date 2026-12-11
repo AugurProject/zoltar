@@ -2,11 +2,11 @@
 pragma solidity 0.8.39;
 
 import { CapitalLedgerHarness, CapitalLedgerTestComponents } from './CapitalLedgerHarness.sol';
-import { SecurityPoolCapitalLedger } from '../../statoblast/SecurityPoolCapitalLedger.sol';
+import { SecurityPoolCapitalLedger } from '../../statoblast/securityPool/capital/SecurityPoolCapitalLedger.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../statoblast/interfaces/ISecurityPoolRepairAuctionCapital.sol';
-import { SecurityPoolBoundClones } from '../../statoblast/SecurityPoolBoundClones.sol';
-import { SecurityPoolRepairAuction } from '../../statoblast/SecurityPoolRepairAuction.sol';
-import { SecurityPoolUtils } from '../../statoblast/SecurityPoolUtils.sol';
+import { SecurityPoolBoundClones } from '../../statoblast/libraries/SecurityPoolBoundClones.sol';
+import { SecurityPoolRepairAuction } from '../../statoblast/securityPool/repair/SecurityPoolRepairAuction.sol';
+import { SecurityPoolUtils } from '../../statoblast/securityPool/SecurityPoolUtils.sol';
 
 /// @dev Controlled adapter isolates the capital boundary. The actual auction's
 /// tree and fills have separate engine tests.

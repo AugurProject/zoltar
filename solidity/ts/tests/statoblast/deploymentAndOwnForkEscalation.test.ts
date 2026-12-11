@@ -3,15 +3,15 @@ import { encodeAbiParameters, parseAbiParameters, encodeFunctionData, isHex, typ
 import { MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
 import {
-	statoblast_SecurityPool_SecurityPool as securityPoolArtifact,
-	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
-	statoblast_QuestionForker_QuestionForker as forkerArtifact,
-	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact,
+	statoblast_questions_QuestionLedger_QuestionLedger as poolArtifact,
+	statoblast_questions_QuestionForker_QuestionForker as forkerArtifact,
+	statoblast_securityPool_fork_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator as forkArtifact,
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
 	statoblast_tokens_ShareToken_ShareToken as shareArtifact,
-	statoblast_EscalationGame_EscalationGame as gameArtifact,
-	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_escalation_EscalationGame_EscalationGame as gameArtifact,
+	statoblast_securityPool_reporting_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	Zoltar_Zoltar as zoltarArtifact,
 } from '../../types/contractArtifact'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
@@ -44,13 +44,12 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 	}
 
 	test('#1495: the constructor rejects an unusable priority fee without SDK validation', async () => {
-		const configuration = encodeAbiParameters(parseAbiParameters('address,uint256,uint248,uint256,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48'), [
+		const configuration = encodeAbiParameters(parseAbiParameters('address,uint256,uint248,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48'), [
 			'0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
 			10n ** 16n,
 			fixture.base.genesisUniverse,
 			20_000n,
 			MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS + 1n,
-			365n * DAY,
 			fixture.questionAdmissionPolicy,
 			securityPoolEconomics.annualFeeBps,
 			securityPoolEconomics.minimumPurchaseFeeAttoEth,
@@ -64,13 +63,12 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 
 	test('rejects missing universes and invalid origin parameters', async () => {
 		const simulateOrigin = async ({ securityMultiplierBps = 20_000n, universeId = fixture.base.genesisUniverse, priorityFee = 10n ** 10n } = {}) => {
-			const configuration = encodeAbiParameters(parseAbiParameters('address,uint256,uint248,uint256,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48'), [
+			const configuration = encodeAbiParameters(parseAbiParameters('address,uint256,uint248,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48'), [
 				'0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
 				10n ** 16n,
 				universeId,
 				securityMultiplierBps,
 				priorityFee,
-				365n * DAY,
 				fixture.questionAdmissionPolicy,
 				securityPoolEconomics.annualFeeBps,
 				securityPoolEconomics.minimumPurchaseFeeAttoEth,

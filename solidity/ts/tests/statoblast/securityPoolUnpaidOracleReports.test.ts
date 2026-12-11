@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { statoblast_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../../types/contractArtifact'
+import { statoblast_securityPool_SecurityPool_SecurityPool as securityPoolArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_oracle_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact } from '../../types/contractArtifact'
 import { unit, useSecurityPoolFixture } from './securityPoolFixture'
 import { getPendingReportId, getRequestPriceCostAttoEth, openOracleSettleWithGasPrice, requestPriceWithValue } from '../../testSupport/simulator/utils/contracts/statoblast'
 import { collateralBalance, receiptBurns } from './burnEvidence'
@@ -8,7 +8,7 @@ describe('Statoblast: oracle reports draw on no shared service budget', () => {
 	const fixture = useSecurityPoolFixture({ annualFeeBps: 0n })
 	const securityPool = () => ({ abi: securityPoolArtifact.abi, address: fixture.securityPool })
 	const feed = async () => ({ abi: feedArtifact.abi, address: await fixture.owner().readContract({ ...securityPool(), functionName: 'priceFeed', args: [fixture.base.genesisUniverse] }) })
-	const servicesCash = async () => collateralBalance(fixture.owner(), fixture.securityPool, await fixture.owner().readContract({ ...securityPool(), functionName: 'services' }))
+	const servicesCash = async () => collateralBalance(fixture.owner(), fixture.securityPool, await fixture.owner().readContract({ ...securityPool(), functionName: 'settlement' }))
 
 	test.each([
 		{ label: 'an accepted', delay: 481n, outcome: 1n },

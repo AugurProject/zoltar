@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 5,
 	"scope": "shared-security-pool-price-feed-public-ABI-and-event-index",
-	"source": "solidity/contracts/statoblast/SharedPoolPriceFeed.sol",
+	"source": "solidity/contracts/statoblast/oracle/SharedPoolPriceFeed.sol",
 	"observablePredicates": {
 		"cache": ["fresh-price", "stale-price"],
 		"report": ["independent-candidates"],

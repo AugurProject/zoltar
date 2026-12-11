@@ -3,10 +3,10 @@ import { toHex } from '@zoltar/core-shared/evm/ethereum'
 import { getContractOutput, loadContractsJson, normalizeStorageLayout } from '../contractArtifactHelpers'
 import { describe, expect, test } from 'bun:test'
 import {
-	statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
-	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
-	statoblast_SecurityPool_SecurityPool as poolArtifact,
+	statoblast_securityPool_repair_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact,
+	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
+	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
+	statoblast_securityPool_SecurityPool_SecurityPool as poolArtifact,
 } from '../../types/contractArtifact'
 import { DAY } from '../../testSupport/simulator/utils/constants'
 import { prepareSecurityPoolCollateralRepairAuction } from './securityPoolCollateralRepairAuctionFixture'
@@ -39,7 +39,7 @@ describe('collateral repair auction REP precision', () => {
 		const context = await prepareSecurityPoolCollateralRepairAuction(fixture, 10n * 10n ** 18n + 1n)
 		await context.report()
 		const exposure = await context.owner.readContract({ abi: poolArtifact.abi, address: fixture.securityPool, functionName: 'oracleExposure', args: [context.child] })
-		const layout = normalizeStorageLayout(getContractOutput(loadContractsJson(join(import.meta.dir, '..')), 'contracts/statoblast/SharedPoolPriceFeed.sol', 'SharedPoolPriceFeed'))
+		const layout = normalizeStorageLayout(getContractOutput(loadContractsJson(join(import.meta.dir, '..')), 'contracts/statoblast/oracle/SharedPoolPriceFeed.sol', 'SharedPoolPriceFeed'))
 		const field = layout.find(entry => entry.label === 'acceptedExposureLimitAttoEth')
 		if (field === undefined || field.offset !== 0) throw new Error('Missing whole-word observation coverage slot')
 		// Isolate the boundary after a normally accepted observation: cover the

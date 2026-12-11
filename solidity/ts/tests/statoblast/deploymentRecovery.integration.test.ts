@@ -5,7 +5,7 @@ import { MAINNET_NETWORK_PROFILE, resetRuntimeNetworkProfile, setRuntimeNetworkP
 import { recoverSecurityPoolDeployment, readSecurityPoolCreationCount } from '../../../../ui/statoblastShared/ts/protocol/deploymentRecovery.js'
 import { securityPoolAddressFromCreationReceipt, securityPoolCreationRequest } from '../../../../ui/statoblastShared/ts/protocol/securityPool.js'
 import { deployContract } from '../../testSupport/deployContract'
-import { statoblast_SecurityPoolOpenAdmissionPolicy_SecurityPoolOpenAdmissionPolicy as openRules } from '../../types/contractArtifact'
+import { statoblast_securityPool_admission_SecurityPoolHorizonAdmissionPolicy_SecurityPoolHorizonAdmissionPolicy as openRules } from '../../types/contractArtifact'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { GENESIS_REPUTATION_TOKEN } from '../../testSupport/simulator/utils/constants'
 import { addressString } from '../../testSupport/simulator/utils/bigint'
@@ -21,7 +21,7 @@ describe('deployment recovery against the canonical factory', () => {
 			const client = fixture.client
 			const owner = client.account.address
 			const factory = getInfraContractAddresses().securityPoolFactory
-			const rules = await deployContract(client, encodeDeployData({ abi: openRules.abi, bytecode: `0x${openRules.evm.bytecode.object}` }))
+			const rules = await deployContract(client, encodeDeployData({ abi: openRules.abi, bytecode: `0x${openRules.evm.bytecode.object}`, args: [getInfraContractAddresses().zoltarQuestionData, maximumQuestionHorizonSeconds] }))
 			const request = securityPoolCreationRequest(
 				owner,
 				{
@@ -31,7 +31,7 @@ describe('deployment recovery against the canonical factory', () => {
 					securityMultiplierBps: fixture.statoblastSecurityMultiplierBps,
 					reportPriorityFeeAttoEthPerGas: DEFAULT_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS,
 				},
-				maximumQuestionHorizonSeconds,
+
 				rules,
 				securityPoolEconomics,
 			)

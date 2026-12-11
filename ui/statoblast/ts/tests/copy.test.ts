@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
-import * as securityPoolCopy from '@zoltar/ui-statoblast-shared/copy/securityPool.js'
 import * as transactionCopy from '@zoltar/ui-core-shared/copy/transaction.js'
 import * as openOracleCopy from '@zoltar/ui-statoblast-shared/copy/openOracle.js'
 import { expect, test } from 'bun:test'
@@ -13,11 +12,6 @@ test('creation outcomes use sentence case', () => {
 	expect(transactionCopy.creatingQuestion).toBe('Creating question')
 	expect(transactionCopy.questionCreated).toBe('Question created')
 	expect(openOracleCopy.reportCreated).toBe('Report created')
-})
-
-test('registration describes the actual question horizon in days or seconds', () => {
-	expect(securityPoolCopy.formatQuestionHorizonReason(30n * 86_400n)).toContain('30-day question horizon')
-	expect(securityPoolCopy.formatQuestionHorizonReason(90n)).toContain('90-second question horizon')
 })
 
 const depositSettlementWord = /\b(?:settle(?:s|d|ment|ments|able)?|settling|unsettled)\b/i

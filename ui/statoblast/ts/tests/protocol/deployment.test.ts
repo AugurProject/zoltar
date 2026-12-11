@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { encodeAbiParameters, keccak256, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { DeploymentStatusOracle_DeploymentStatusOracle, ZoltarQuestionData_ZoltarQuestionData } from '@zoltar/ui-core-shared/contractArtifact.js'
 import { asWriteClient, createMockWriteClient } from '@zoltar/ui-core-shared/tests/testUtils/protocolTestSupport.js'
@@ -11,6 +11,8 @@ import { statoblast_factories_EscalationGameFactory_EscalationGameFactory } from
 import { installActiveEnvironmentForTesting } from '@zoltar/ui-core-shared/lib/activeEnvironment.js'
 import { createFakeBackend } from '@zoltar/ui-core-shared/tests/testUtils/fakeBackend.js'
 import { assertDeploymentStepRuntimeCode } from '@zoltar/ui-zoltar-shared/protocol/deployment.js'
+import * as zoltarDeploymentHelpers from '@zoltar/ui-zoltar-shared/protocol/zoltarDeploymentHelpers.js'
+import { getInfraContractAddresses } from '@zoltar/ui-statoblast-shared/protocol/deploymentHelpers.js'
 
 const simulationProfile = createSimulationProfile({ genesisOutcome: 'yes', genesisRepTokenAddress: '0x1000000000000000000000000000000000000001', wethAddress: '0x2000000000000000000000000000000000000002' })
 const ORACLE_CREATION_CODE = `0x${DeploymentStatusOracle_DeploymentStatusOracle.evm.bytecode.object}` as const
@@ -30,6 +32,29 @@ async function captureDeploymentInitCode(deploy: (client: WriteClient) => Promis
 }
 
 describe('statoblast deployment steps', () => {
+	test('reuses address derivation without sharing mutable results or crossing deployment inputs', () => {
+		const profile = createSimulationProfile({ genesisOutcome: 'yes', genesisRepTokenAddress: '0x1000000000000000000000000000000000000011', wethAddress: '0x2000000000000000000000000000000000000012' })
+		const derivations = spyOn(zoltarDeploymentHelpers, 'getZoltarContractAddresses')
+		try {
+			const first = getInfraContractAddresses(profile)
+			const expected = { ...first }
+			first.securityPoolFactory = profile.wethAddress
+			expect(getInfraContractAddresses({ ...profile })).toEqual(expected)
+			expect(derivations).toHaveBeenCalledTimes(1)
+			const otherWeth = getInfraContractAddresses({ ...profile, wethAddress: '0x2000000000000000000000000000000000000013' })
+			expect(otherWeth.zoltar).toBe(expected.zoltar)
+			expect(otherWeth.sharedPoolPriceFeedImplementation).not.toBe(expected.sharedPoolPriceFeedImplementation)
+			expect(otherWeth.securityPoolFactory).not.toBe(expected.securityPoolFactory)
+			const otherGenesis = getInfraContractAddresses({ ...profile, genesisRepTokenAddress: '0x1000000000000000000000000000000000000014' })
+			expect(otherGenesis.zoltar).not.toBe(expected.zoltar)
+			expect(otherGenesis.securityPoolFactory).not.toBe(expected.securityPoolFactory)
+			expect(getInfraContractAddresses(profile)).toEqual(expected)
+			expect(derivations).toHaveBeenCalledTimes(3)
+		} finally {
+			derivations.mockRestore()
+		}
+	})
+
 	test('pins every directly deployed Statoblast artifact to its expected runtime code hash', () => {
 		expect(assertStaticStatoblastDeploymentArtifactRuntimeCodeHashes()).toEqual(['openOracle'])
 	})
