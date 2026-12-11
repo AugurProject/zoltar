@@ -287,6 +287,7 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	const call = caller(read)
 	const state = await ledgerState(ledger, read)
 	const kind = 'securityPoolCapitalLedger'
+	// An async branch lets Promise.all attach handlers while lens discovery is pending.
 	const readCollateral = async () => {
 		const lens = address(await call(ledger, kind, 'lens'), 'lens')
 		return call(lens, 'securityPoolCapitalLens', 'ownerCollateral', [ledger, owner])

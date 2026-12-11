@@ -321,6 +321,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const capitalLedger = decodeAddress(ledgerValue, 'Capital contract')
 	const zoltar = decodeAddress(zoltarValue, 'universe contract for the security pool')
 	const forkController = decodeAddress(forkControllerValue, 'fork contract for the security pool')
+	// An async branch lets Promise.all attach handlers while lens discovery is pending.
 	const readOwnerCollateral = async (holder: Address) => {
 		const lens = decodeAddress(await read(capitalLedger, 'lens'), 'Capital lens')
 		return read(lens, 'ownerCollateral', [capitalLedger, holder])
