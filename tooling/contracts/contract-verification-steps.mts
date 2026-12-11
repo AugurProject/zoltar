@@ -55,11 +55,6 @@ export const STEP_DEFINITIONS: Readonly<Record<string, StepDefinition>> = {
 		compilerProfile: 'main',
 		contractName: 'SecurityPoolCapitalLifecycleDelegate',
 	},
-	securityPoolCapitalRepairAuctionDelegate: {
-		artifactPath: 'contracts/statoblast/securityPool/capital/SecurityPoolCapitalRepairAuctionDelegate.sol',
-		compilerProfile: 'main',
-		contractName: 'SecurityPoolCapitalRepairAuctionDelegate',
-	},
 	securityPoolCommitmentIndexImplementation: {
 		artifactPath: 'contracts/statoblast/securityPool/commitments/SecurityPoolCommitmentIndex.sol',
 		compilerProfile: 'main',

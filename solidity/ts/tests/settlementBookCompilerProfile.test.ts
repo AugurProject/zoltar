@@ -28,15 +28,12 @@ test('settlement source collection follows aliased and cyclic imports, ignoring 
 	expect(() => createSettlementBookCompilerSources(new Map())).toThrow(`Missing ${settlementBookSourcePath}`)
 })
 
-test('isolated book and constructor-created writer reproduce the published artifacts', async () => {
+test('isolated book reproduces the published artifacts', async () => {
 	const sources = createSettlementBookCompilerSources(await loadContractSources())
 	const output: unknown = JSON.parse(solc.compile(JSON.stringify({ language: 'Solidity', settings: mainCompilerSettings, sources: Object.fromEntries([...sources].map(([sourcePath, content]) => [sourcePath, { content }])) })))
 	const artifact: unknown = JSON.parse(await fs.readFile('solidity/artifacts/Contracts.json', 'utf8'))
 	if (!isObjectRecord(output) || !isObjectRecord(output['contracts']) || !isObjectRecord(artifact) || !isObjectRecord(artifact['contracts'])) throw new Error('Missing compiled contracts')
-	for (const { sourcePath, name } of [
-		{ sourcePath: settlementBookSourcePath, name: 'SecurityPoolSettlementBook' },
-		{ sourcePath: settlementStateSourcePath, name: 'SecurityPoolSettlementWriter' },
-	]) {
+	for (const { sourcePath, name } of [{ sourcePath: settlementBookSourcePath, name: 'SecurityPoolSettlementBook' }]) {
 		const compiledFile = output['contracts'][sourcePath]
 		const publishedFile = artifact['contracts'][sourcePath]
 		if (!isObjectRecord(compiledFile) || !isObjectRecord(publishedFile)) throw new Error(`Missing ${sourcePath}`)

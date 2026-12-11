@@ -18,8 +18,8 @@ test('a spoofed module fails closed before approvals can be offered', async () =
 	fixture.codes.set(modules.engine, '0x6000')
 	await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('Could not verify the code or linked addresses for the payout contract.')
 })
-test('a capital ledger that names another lifecycle or auction delegate fails closed before approvals', async () => {
-	for (const getter of ['lifecycleDelegate', 'repairAuctionDelegate']) {
+test('a capital ledger that names another lifecycle delegate fails closed before approvals', async () => {
+	for (const getter of ['lifecycleDelegate']) {
 		const fixture = capitalClient()
 		fixture.setRead(getter, modules.engine)
 		await expect(loadSecurityPoolAccount(fixture.client, securityPool, owner, 0n)).rejects.toThrow('The capital contract is linked to unexpected helper contracts.')

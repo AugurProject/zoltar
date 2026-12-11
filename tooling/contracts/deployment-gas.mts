@@ -19,10 +19,8 @@ export const CONSERVATIVE_DEPLOYMENT_GAS: Readonly<Record<string, bigint>> = {
 	multicall3: 1_250_000n,
 	securityPoolCapitalLedgerImplementation: 6_500_000n,
 	securityPoolCapitalLifecycleDelegate: 6_000_000n,
-	securityPoolCapitalRepairAuctionDelegate: 3_500_000n,
 	securityPoolCommitmentIndexImplementation: 6_750_000n,
 	securityPoolCapitalFeeStreamsImplementation: 1_250_000n,
-	// The settlement book implementation's constructor also creates its settlement writer.
 	securityPoolSettlementBookImplementation: 9_000_000n,
 	securityPoolSettlementImplementation: 7_750_000n,
 	securityPoolReporterLedgerImplementation: 5_250_000n,

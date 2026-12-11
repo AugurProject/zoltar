@@ -54,7 +54,6 @@ const linksAbi = parseAbi([
 	'function ledger() view returns (address)',
 	'function feeStreams() view returns (address)',
 	'function lifecycleDelegate() view returns (address)',
-	'function repairAuctionDelegate() view returns (address)',
 	'function repairAuctionImplementation() view returns (address)',
 	'function settlement() view returns (address)',
 	'function forkAuthority() view returns (address)',
@@ -127,7 +126,6 @@ export async function verifyCapitalLedgerClone(client: ReadClient, securityPool:
 		securityMultiplierBps,
 		minimumCommitmentAttoEth,
 		lifecycleDelegate: infrastructure.securityPoolCapitalLifecycleDelegate,
-		repairAuctionDelegate: infrastructure.securityPoolCapitalRepairAuctionDelegate,
 		settlementAuthority: services,
 		forkAuthority,
 	})
@@ -174,7 +172,7 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 	const snapshot = await loadSecurityPoolCapitalSnapshot({ client: securityPoolReadClient(client), securityPool, owner, universeId, blockNumber })
 	if (snapshot.blockHash !== anchor.hash) throw new Error(poolErrors.poolChanged)
 	await verifySecurityPoolClone(client, securityPool, blockNumber)
-	const [factory, zoltar, originUniverseId, admissionAddress, settlement, reporters, forkController, feeStreamsValue, lifecycleValue, capitalSettlementValue, capitalForkValue, questionCount, auctionDelegateValue, auctionImplementationValue] = await Promise.all([
+	const [factory, zoltar, originUniverseId, admissionAddress, settlement, reporters, forkController, feeStreamsValue, lifecycleValue, capitalSettlementValue, capitalForkValue, questionCount, auctionImplementationValue] = await Promise.all([
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'factory', blockNumber }),
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'zoltar', blockNumber }),
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'originUniverseId', blockNumber }),
@@ -187,15 +185,13 @@ export async function loadSecurityPoolAccount(client: ReadClient, securityPool: 
 		client.readContract({ address: snapshot.capitalLedger, abi: linksAbi, functionName: 'settlement', blockNumber }),
 		client.readContract({ address: snapshot.capitalLedger, abi: linksAbi, functionName: 'forkAuthority', blockNumber }),
 		client.readContract({ address: securityPool, abi: securityPoolArtifact.abi, functionName: 'questionCount', blockNumber }),
-		client.readContract({ address: snapshot.capitalLedger, abi: linksAbi, functionName: 'repairAuctionDelegate', blockNumber }),
 		client.readContract({ address: securityPool, abi: linksAbi, functionName: 'repairAuctionImplementation', blockNumber }),
 	])
 	const feeStreams = requireAddressValue(feeStreamsValue, 'pool fees contract')
 	const infrastructure = getInfraContractAddresses()
 	if (getAddress(factory) !== getAddress(infrastructure.securityPoolFactory) || getAddress(zoltar) !== getAddress(infrastructure.zoltar)) throw new Error(poolErrors.protocolMismatch)
-	// The capital ledger clone binds these delegates; this check reports a mismatch before the clone verification does.
-	if (getAddress(requireAddressValue(lifecycleValue, 'pool setup contract')) !== getAddress(infrastructure.securityPoolCapitalLifecycleDelegate) || getAddress(requireAddressValue(auctionDelegateValue, 'pool auction contract')) !== getAddress(infrastructure.securityPoolCapitalRepairAuctionDelegate))
-		throw new Error(poolErrors.capitalDelegatesMismatch)
+	// The capital ledger clone binds its lifecycle delegate; this check reports a mismatch before the clone verification does.
+	if (getAddress(requireAddressValue(lifecycleValue, 'pool setup contract')) !== getAddress(infrastructure.securityPoolCapitalLifecycleDelegate)) throw new Error(poolErrors.capitalDelegatesMismatch)
 	if (getAddress(requireAddressValue(auctionImplementationValue, 'auction contract')) !== getAddress(infrastructure.securityPoolRepairAuctionImplementation)) throw new Error(poolErrors.auctionContractMismatch)
 	if (requireAddressValue(capitalSettlementValue, 'pool operations address') !== getAddress(settlement)) throw new Error(poolErrors.poolServicesMismatch)
 	if (requireAddressValue(capitalForkValue, 'fork settings for pool capital') !== getAddress(forkController)) throw new Error(poolErrors.poolForkMismatch)

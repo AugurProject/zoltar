@@ -38,13 +38,11 @@ contract CapitalLedgerZoltarMock {
 contract CapitalLedgerTestComponents {
 	address public immutable capitalImplementation;
 	address public immutable lifecycleDelegate;
-	address public immutable repairAuctionDelegate;
 	address public immutable commitmentIndexImplementation;
 	address public immutable feeStreamsImplementation;
-	constructor(address capital, address lifecycle, address repairAuction, address commitments, address fees) {
+	constructor(address capital, address lifecycle, address commitments, address fees) {
 		capitalImplementation = capital;
 		lifecycleDelegate = lifecycle;
-		repairAuctionDelegate = repairAuction;
 		commitmentIndexImplementation = commitments;
 		feeStreamsImplementation = fees;
 	}
@@ -52,7 +50,7 @@ contract CapitalLedgerTestComponents {
 	function createCapital(address pool, Zoltar zoltar, uint248 universeId, uint256 multiplier, uint256 minimumCommitment, address forkAuthority) external returns (SecurityPoolCapitalLedger) {
 		address rep = address(zoltar.getRepToken(universeId));
 		return
-			SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, pool, zoltar, multiplier, minimumCommitment, lifecycleDelegate, repairAuctionDelegate, pool, forkAuthority)));
+			SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(universeId, rep, pool, zoltar, multiplier, minimumCommitment, lifecycleDelegate, pool, forkAuthority)));
 	}
 	function createIndex(address authority) external returns (SecurityPoolCommitmentIndex) {
 		return

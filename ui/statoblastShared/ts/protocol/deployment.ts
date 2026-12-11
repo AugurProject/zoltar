@@ -55,11 +55,10 @@ function moduleRuntimeCode(module: (typeof securityPoolModuleDeployments)[number
 			return runtimeWithImmutables(module.artifact, [getCreateAddress({ from: address, nonce: 1n })])
 		// Capital delegates pin their own address to reject direct (non-delegate) calls.
 		case 'securityPoolCapitalLifecycleDelegate':
-		case 'securityPoolCapitalRepairAuctionDelegate':
 			return runtimeWithImmutables(module.artifact, [address])
-		// The book implementation creates its settlement writer and stores the fee-end granularity it was deployed with.
+		// The book implementation stores the fee-end granularity it was deployed with.
 		case 'securityPoolSettlementBookImplementation':
-			return runtimeWithImmutables(module.artifact, [getCreateAddress({ from: address, nonce: 1n }), SETTLEMENT_FEE_END_GRANULARITY_SECONDS])
+			return runtimeWithImmutables(module.artifact, [SETTLEMENT_FEE_END_GRANULARITY_SECONDS])
 		default:
 			return runtimeWithImmutables(module.artifact, [])
 	}

@@ -61,7 +61,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 				securityMultiplierBps: snapshot.securityMultiplierBps,
 				minimumCommitmentAttoEth: economics.minimumCommitmentAttoEth ?? snapshot.economics.minimumCommitmentAttoEth,
 				lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
-				repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
 				settlementAuthority: modules.engine,
 				forkAuthority: modules.fork,
 			}),
@@ -117,7 +116,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				return typeof scoped === 'function' ? Reflect.apply(scoped, undefined, [request.args]) : scoped
 			}
 			// Deriving deployment addresses hashes large init codes; unrelated reads need no derivation.
-			const infrastructure = ['zoltar', 'factory', 'repairAuctionImplementation', 'lifecycleDelegate', 'repairAuctionDelegate'].includes(request.functionName) ? fixtureInfrastructure() : undefined
+			const infrastructure = ['zoltar', 'factory', 'repairAuctionImplementation', 'lifecycleDelegate'].includes(request.functionName) ? fixtureInfrastructure() : undefined
 			const values: Record<string, unknown> = {
 				collateralToken: snapshot.collateralToken,
 				originUniverseId: snapshot.originUniverseId,
@@ -132,7 +131,6 @@ export function capitalClient(initial = capitalSnapshot()) {
 				getRepToken: token,
 				ledger: modules.book,
 				lifecycleDelegate: infrastructure?.securityPoolCapitalLifecycleDelegate,
-				repairAuctionDelegate: infrastructure?.securityPoolCapitalRepairAuctionDelegate,
 				repairAuctionImplementation: infrastructure?.securityPoolRepairAuctionImplementation,
 				forkAuthority: modules.fork,
 				minimumOutcomeExchangeRate: snapshot.economics.minimumOutcomeRate,

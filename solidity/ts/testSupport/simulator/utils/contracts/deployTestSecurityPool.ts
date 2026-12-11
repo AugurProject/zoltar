@@ -12,7 +12,6 @@ export function getTestSecurityPoolModules() {
 	return {
 		capital: infrastructure.securityPoolCapitalLedgerImplementation,
 		capitalLifecycle: infrastructure.securityPoolCapitalLifecycleDelegate,
-		capitalRepairAuction: infrastructure.securityPoolCapitalRepairAuctionDelegate,
 		commitments: infrastructure.securityPoolCommitmentIndexImplementation,
 		fees: infrastructure.securityPoolCapitalFeeStreamsImplementation,
 		books: infrastructure.securityPoolSettlementBookImplementation,

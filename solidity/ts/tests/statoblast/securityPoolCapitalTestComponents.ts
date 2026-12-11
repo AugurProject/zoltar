@@ -9,8 +9,8 @@ import { deployCapitalImplementations } from '../../testSupport/boundClones'
 import { writeContractAndWait, type WriteClient } from '../../testSupport/simulator/utils/clients'
 
 export async function deployCapitalTestComponents(client: WriteClient) {
-	const { capital, lifecycle, repairAuction, commitments, fees } = await deployCapitalImplementations(client)
-	return client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: components.abi, bytecode: `0x${components.evm.bytecode.object}`, args: [capital, lifecycle, repairAuction, commitments, fees] }) }) })
+	const { capital, lifecycle, commitments, fees } = await deployCapitalImplementations(client)
+	return client.waitForTransactionReceipt({ hash: await client.sendTransaction({ data: encodeDeployData({ abi: components.abi, bytecode: `0x${components.evm.bytecode.object}`, args: [capital, lifecycle, commitments, fees] }) }) })
 }
 
 /** Deploys a capital ledger harness over fresh test components and returns the harness with its ledger, commitment index, and REP token. */

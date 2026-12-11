@@ -1,23 +1,24 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-
+import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
+import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
+import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
+import { ISecurityPoolRepairAuctionCapital } from '../../interfaces/ISecurityPoolRepairAuctionCapital.sol';
+import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from '../commitments/SecurityPoolCommitmentIndex.sol';
 import {
 	ICapitalFeeStreams,
 	ICapitalPriceExposure,
 	ICapitalSettlementAccounting
 } from '../../interfaces/ICapitalAccounting.sol';
 import { ISecurityPool } from '../../interfaces/ISecurityPool.sol';
-import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
-import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
 import { SecurityPoolCapitalLifecycleDelegate } from './SecurityPoolCapitalLifecycleDelegate.sol';
-import { SecurityPoolCapitalRepairAuctionDelegate } from './SecurityPoolCapitalRepairAuctionDelegate.sol';
+
 import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { SecurityPoolCapitalLens } from './SecurityPoolCapitalLens.sol';
 import { DelegateCall } from '../../libraries/DelegateCall.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { SafeERC20Ops } from '../../../SafeERC20Ops.sol';
 import { Constants } from '../../../Constants.sol';
-import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from '../commitments/SecurityPoolCommitmentIndex.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
 /// @notice Exact REP custody and individually authorized underwriting.
@@ -26,7 +27,6 @@ import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.so
 /// Index paths, not the number of owners or questions, bound work.
 contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	uint256 private constant LIFECYCLE_DELEGATE_BINDING_INDEX = 6;
-	uint256 private constant REPAIR_AUCTION_DELEGATE_BINDING_INDEX = 7;
 
 	using SafeERC20Ops for IERC20;
 	/// @notice Shared stateless reader, deployed once with this implementation.
@@ -39,14 +39,12 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	event PrincipalDeposited(address indexed owner, uint256 amountAttoRep);
 	event RetirementServed(uint256 rep, uint256 commitment);
 	event UnassignedFeesBurned(uint256 ethAmount);
+	event RepairAuctionCohortInstalled(address indexed adapter, uint96 indexed positionId, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot);
+	event RepairAuctionBidClaimed(uint256 indexed bidId, address indexed bidder, uint96 indexed positionId, uint256 principal, uint256 commitment);
 
 	function lifecycleDelegate() public view returns (SecurityPoolCapitalLifecycleDelegate) {
 		return
 			SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(LIFECYCLE_DELEGATE_BINDING_INDEX, CAPITAL_BINDING_WORDS));
-	}
-	function repairAuctionDelegate() public view returns (SecurityPoolCapitalRepairAuctionDelegate) {
-		return
-			SecurityPoolCapitalRepairAuctionDelegate(SecurityPoolBoundClones.boundAddress(REPAIR_AUCTION_DELEGATE_BINDING_INDEX, CAPITAL_BINDING_WORDS));
 	}
 
 	function _requireInitialized() private view {
@@ -92,7 +90,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		return owners[owner].account;
 	}
 	function installRepairAuctionCohort(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyForkAuthority nonReentrant {
-		DelegateCall.invoke(address(repairAuctionDelegate()), abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.install, (adapter, lots, repPerLot, commitmentPerLot)));
+		_installRepairAuctionCohort(adapter, lots, repPerLot, commitmentPerLot);
 	}
 	/// @notice Count one more unclaimed bid for `bidder`. Only this universe's auction calls.
 	function registerRepairAuctionBidder(address bidder) external {
@@ -112,10 +110,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		_checkpointAccounting();
 		positionIds = new uint96[](bidIds.length);
 		for (uint256 slot = 0; slot < bidIds.length; slot++) positionIds[slot] = _claimRepairAuctionBid(bidIds[slot]);
-	}
-	function _claimRepairAuctionBid(uint256 bidId) private returns (uint96) {
-		return
-			abi.decode(DelegateCall.invoke(address(repairAuctionDelegate()), abi.encodeCall(SecurityPoolCapitalRepairAuctionDelegate.claimBid, (bidId))), (uint96));
 	}
 	function effectiveTime() public view returns (uint48) {
 		uint256 timestamp = block.timestamp;
@@ -480,5 +474,84 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		uint256 maxPrice = maximumHealthyPriceOf(rep, commitment, securityMultiplierBps());
 		commitmentIndex.replace(id, rep, commitment, maxPrice);
 		if (commitment == 0 || (isPriceValid() && maxPrice >= liquidationPrice)) commitmentIndex.clearLiquidation(id);
+	}
+
+	function _installRepairAuctionCohort(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) private {
+		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');
+		require(adapter.code.length != 0 && lots != 0 && repPerLot != 0 && commitmentPerLot >= minimumCommitmentAttoEth(), 'Invalid auction cohort');
+		// The ordinary index floors REP before dividing by K. This congruence
+		// makes that first division exact per lot, including a one-lot winner.
+		uint256 multiplier = securityMultiplierBps();
+		require(mulmod(repPerLot, SecurityPoolUtils.BPS_DENOMINATOR, multiplier) == 0, 'Auction collateral ratio rounds per vault');
+		uint256 principal = lots * repPerLot;
+		uint256 commitment = lots * commitmentPerLot;
+		(uint256 existing, ) = commitmentIndex.totals();
+		require(repToken().balanceOf(address(this)) >= existing + principal + totalFreeAttoRep + retirementCashAttoRep, 'Auction principal unfunded');
+		uint256 threshold = maximumHealthyPriceOf(repPerLot, commitmentPerLot, multiplier);
+		uint96 id = commitmentIndex.importPosition(adapter, principal, commitment, threshold, 0, 0, 0);
+		repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot, unallocatedFeesAttoEth: 0, feesPerLot: 0, feesPerLotRemainder: 0});
+		emit RepairAuctionCohortInstalled(adapter, id, lots, repPerLot, commitmentPerLot);
+	}
+
+	/// @notice Claim one bid. Its winning lots, if any, join the bidder's account:
+	/// a new position when it has none, otherwise a merge into its live position.
+	/// A bid that won nothing only stops counting as unclaimed. Repeating a claim
+	/// changes nothing.
+	/// @return The bidder's position after claiming.
+	/// @dev Filled lots exist only after the fork coordinator installed this auction's cohort, which is
+	/// always active and never retires.
+	function _claimRepairAuctionBid(uint256 bidId) private returns (uint96) {
+		require(!importing, 'Auction capital unavailable');
+		ISecurityPoolRepairAuctionCapital auction = _repairAuction(forkAuthority(), universeId());
+		// An unfinalized auction claims only bids already excluded by better ones.
+		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.claimBid(bidId);
+		address bidder = bid.bidder;
+		require(bidder != address(0), 'Auction bid missing');
+		OwnerState storage state = owners[bidder];
+		Owner storage account = state.account;
+		if (bid.claimed) return account.positionId;
+		state.unclaimedRepairAuctionBids -= 1;
+		if (bid.filledLots == 0) return account.positionId;
+		RepairAuctionCohort storage cohort = repairAuctionCohort;
+		// Claim released REP and fees first, so the receiving position is live.
+		_settleOwner(bidder);
+		require(!state.exported, 'Auction bidder already exported');
+		(, uint256 addedEth, ) = commitmentIndex.claim(cohort.positionId);
+		// Only a new accrual moves the accumulator, so claims alone never change
+		// what another unclaimed bid is owed.
+		if (addedEth != 0) {
+			uint256 scaled = addedEth * REPAIR_AUCTION_FEES_PER_LOT_SCALE + cohort.feesPerLotRemainder;
+			cohort.feesPerLot += scaled / cohort.remainingLots;
+			cohort.feesPerLotRemainder = scaled % cohort.remainingLots;
+			cohort.unallocatedFeesAttoEth += addedEth;
+		}
+		// remainingLots * feesPerLot + remainder never exceeds scaled unallocated fees, so this floor is funded.
+		// Final dust is unowned: less than one raw collateral unit per claimed winning bid, plus the
+		// carried remainder / scale. That remainder is below the lot count at the last accrual, so its
+		// contribution is below one raw unit when that count is below 1e18.
+		uint256 ethFees = (bid.filledLots * cohort.feesPerLot) / REPAIR_AUCTION_FEES_PER_LOT_SCALE;
+		cohort.unallocatedFeesAttoEth -= ethFees;
+		uint256 principal = bid.filledLots * cohort.repPerLot;
+		uint256 commitment = bid.filledLots * cohort.commitmentPerLot;
+		cohort.remainingLots -= bid.filledLots;
+		uint96 id = account.positionId;
+		uint256 maxPrice;
+		if (id != 0) {
+			SecurityPoolCommitmentIndex.Account memory current = commitmentIndex.accountOf(id);
+			maxPrice = maximumHealthyPriceOf(current.rep + principal, current.commitment + commitment, securityMultiplierBps());
+		}
+		bool merged = id != 0;
+		id = commitmentIndex.moveRepairAuctionShare(cohort.positionId, bidder, id, principal, commitment, maxPrice);
+		// Like any healthy mutation, a merge healthy at a fresh price ends the receiver's liquidation (#1812).
+		if (merged && maxPrice >= liquidationPrice && isPriceValid()) commitmentIndex.clearLiquidation(id);
+		account.positionId = id;
+		account.feesAttoEth += ethFees;
+		emit RepairAuctionBidClaimed(bidId, bidder, id, principal, commitment);
+		return id;
+	}
+
+	function _repairAuction(address authority, uint248 universe) private view returns (ISecurityPoolRepairAuctionCapital auction) {
+		auction = ISecurityPoolForkCoordinator(authority).repairAuctions(universe);
+		require(address(auction) != address(0), 'Auction capital unavailable');
 	}
 }

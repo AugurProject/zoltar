@@ -6,7 +6,6 @@ import {
 	statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalLifecycleDelegate_SecurityPoolCapitalLifecycleDelegate as lifecycleArtifact,
-	statoblast_securityPool_capital_SecurityPoolCapitalRepairAuctionDelegate_SecurityPoolCapitalRepairAuctionDelegate as capitalRepairAuctionArtifact,
 	statoblast_securityPool_commitments_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact,
 	statoblast_securityPool_capital_SecurityPoolCapitalFeeStreams_SecurityPoolCapitalFeeStreams as streamsArtifact,
 	statoblast_securityPool_settlement_SecurityPoolSettlementBook_SecurityPoolSettlementBook as bookArtifact,
@@ -172,7 +171,6 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 					securityMultiplierBps: await read('statoblastSecurityMultiplierBps'),
 					minimumCommitmentAttoEth: await read('minimumCommitmentAttoEth'),
 					lifecycleDelegate: infra.securityPoolCapitalLifecycleDelegate,
-					repairAuctionDelegate: infra.securityPoolCapitalRepairAuctionDelegate,
 					settlementAuthority: await read('settlement'),
 					forkAuthority: await read('forkController'),
 				}),
@@ -187,7 +185,6 @@ describe('audit: only security pools the factory deployed are canonical', () => 
 			['security pool', securityPoolImplementation, securityPoolArtifact],
 			...clones.map(([label, , implementation, , artifact]): [string, Address, RuntimeArtifact] => [label, implementation, artifact]),
 			['capital lifecycle delegate', infra.securityPoolCapitalLifecycleDelegate, lifecycleArtifact],
-			['capital repair-auction delegate', infra.securityPoolCapitalRepairAuctionDelegate, capitalRepairAuctionArtifact],
 			['repair auction', infra.securityPoolRepairAuctionImplementation, repairAuctionArtifact],
 		]
 		for (const [label, clone, implementation, bindings] of clones) {

@@ -140,8 +140,6 @@ export const MUTATING_CONTRACT_SURFACE: readonly ContractMethodClassification[] 
 	entry('TwoWayConstantProductRouter', 'onERC1155BatchReceived', 'role-restricted', undefined, 'Only the canonical ShareToken invokes the router callback after an owner-initiated batch transfer.'),
 	entry('TwoWayConstantProductRouter', 'removeLiquidityWithPermit', 'excluded-dangerous', undefined, 'Chaos removes liquidity directly and does not originate durable LP permit signatures.'),
 	entry('TwoWayConstantProductRouter', 'receive', 'role-restricted', undefined, 'Only the active callback pool may return ETH during a router workflow.', undefined, 'receive'),
-	entry('SecurityPoolCapitalRepairAuctionDelegate', 'install', 'excluded-dangerous', undefined, 'This storage-coupled module must execute through its canonical host rather than against isolated delegate storage.'),
-	entry('SecurityPoolCapitalRepairAuctionDelegate', 'claimBid', 'excluded-dangerous', undefined, 'This storage-coupled module must execute through its canonical host rather than against isolated delegate storage.'),
 	entry('SecurityPoolCapitalFeeStreams', 'addStream', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalFeeStreams', 'checkpoint', 'role-restricted', undefined, 'Only the bound protocol accounting, security pool, fork, or auction authority may invoke this component callback.'),
 	entry('SecurityPoolCapitalFeeStreams', 'initialize', 'role-restricted', undefined, 'Only the bound capital ledger initializes the vesting clock, atomically with clone creation.'),

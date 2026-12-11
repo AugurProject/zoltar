@@ -60,7 +60,6 @@ const SECURITY_POOL_RUNTIME_CONTRACTS = [
 	'securityPool/reporting/SecurityPoolReporterLedger',
 	'securityPool/fork/SecurityPoolForkCoordinator',
 	'securityPool/capital/SecurityPoolCapitalLifecycleDelegate',
-	'securityPool/capital/SecurityPoolCapitalRepairAuctionDelegate',
 	'securityPool/repair/SecurityPoolRepairAuction',
 	'Multicall3',
 ] as const

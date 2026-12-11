@@ -97,7 +97,6 @@ const expectedCanonicalManifest = [
 	'TwoWayConstantProductFactory:contracts/trading/TwoWayConstantProductFactory.sol:static-endpoint',
 	'TwoWayConstantProductPair:contracts/trading/TwoWayConstantProductPair.sol:dynamic-endpoint',
 	'TwoWayConstantProductRouter:contracts/trading/TwoWayConstantProductRouter.sol:static-endpoint',
-	'SecurityPoolCapitalRepairAuctionDelegate:contracts/statoblast/securityPool/capital/SecurityPoolCapitalRepairAuctionDelegate.sol:delegate-module',
 	'SecurityPoolCapitalFeeStreams:contracts/statoblast/securityPool/capital/SecurityPoolCapitalFeeStreams.sol:dynamic-endpoint',
 	'SecurityPoolCapitalLedger:contracts/statoblast/securityPool/capital/SecurityPoolCapitalLedger.sol:dynamic-endpoint',
 	'SecurityPoolCapitalLifecycleDelegate:contracts/statoblast/securityPool/capital/SecurityPoolCapitalLifecycleDelegate.sol:delegate-module',
@@ -290,7 +289,6 @@ describe('contract operation classification', () => {
 		const excluded = new Map([
 			['contracts/chaos/GenesisUniswapV3Seeder.sol:GenesisUniswapV3Seeder', 'Genesis liquidity setup runs outside the regular operation catalog.'],
 			['contracts/statoblast/Multicall3.sol:Multicall3', 'Imported generic call transport does not own protocol state.'],
-			['contracts/statoblast/securityPool/settlement/SecurityPoolSettlementState.sol:SecurityPoolSettlementWriter', 'Storage writer is linked into settlement and has no standalone state.'],
 			['contracts/statoblast/tokens/ERC1155.sol:ERC1155', 'The canonical ShareToken classifies the inherited transfer and approval operations.'],
 		])
 		const unclassified: string[] = []
