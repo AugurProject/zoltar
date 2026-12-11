@@ -63,6 +63,7 @@ test('walletless Capital shows the pool without reading a zero-address position 
 	await waitFor(() => expect(view.container.querySelector('.statoblast-pool-state')?.textContent).toContain('Active'))
 	expect(addressReads).not.toContain(zeroAddress)
 	expect(source.reads.some(read => read.args?.includes(zeroAddress))).toBe(false)
+	expect(source.reads.some(read => read.name === 'ownerState')).toBe(false)
 	expect(view.container.textContent).toContain('Connect a wallet to see your position.')
 	expect(view.container.textContent).not.toContain('Your position')
 
@@ -70,7 +71,7 @@ test('walletless Capital shows the pool without reading a zero-address position 
 		window.history.replaceState({}, '', `${hash}?owner=${owner}`)
 		window.dispatchEvent(new Event('hashchange'))
 	})
-	await waitFor(() => expect(source.reads.some(read => read.name === 'ownerAccount' && read.args?.includes(owner))).toBe(true))
+	await waitFor(() => expect(source.reads.some(read => read.name === 'ownerState' && read.args?.includes(owner))).toBe(true))
 	await waitFor(() => expect(view.container.querySelector('.statoblast-capital-position h3')?.textContent).toBe('Position'))
 	expect(view.container.textContent).not.toContain('Connect a wallet to see your position.')
 })

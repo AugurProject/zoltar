@@ -59,6 +59,8 @@ const collateralOf = async (securityPool: Address, read: StateRead): Promise<Rea
 const capitalHealthFactorBps = (pledgedAttoRep: bigint, requiredAttoRep: bigint | undefined): string | undefined => (requiredAttoRep === undefined || requiredAttoRep === 0n ? undefined : ((pledgedAttoRep * BPS) / requiredAttoRep).toString())
 
 type LedgerState = {
+	readonly lens: Address
+	readonly pool: Readonly<Record<string, unknown>>
 	readonly securityPool: Address
 	readonly universeId: bigint
 	readonly index: Address
@@ -76,38 +78,25 @@ type LedgerState = {
 
 const ledgerState = async (ledger: Address, read: StateRead): Promise<LedgerState> => {
 	const call = caller(read)
-	const kind = 'securityPoolCapitalLedger'
-	const values = await Promise.all([
-		call(ledger, kind, 'securityPool'),
-		call(ledger, kind, 'universeId'),
-		call(ledger, kind, 'commitmentIndex'),
-		call(ledger, kind, 'securityMultiplierBps'),
-		call(ledger, kind, 'acceptedPrice'),
-		call(ledger, kind, 'conservativePrice'),
-		call(ledger, kind, 'liquidationPrice'),
-		call(ledger, kind, 'priceValidUntil'),
-		call(ledger, kind, 'isPriceValid'),
-		call(ledger, kind, 'frozen'),
-		call(ledger, kind, 'importing'),
-		call(ledger, kind, 'zoltar'),
-	])
-	const index = address(values[2], 'commitmentIndex')
+	const lens = address(await call(ledger, 'securityPoolCapitalLedger', 'lens'), 'lens')
+	const pool = struct(await call(lens, 'securityPoolCapitalLens', 'poolState', [ledger]), 'poolState')
+	const index = address(pool['commitmentIndex'], 'commitmentIndex')
 	if (index === zeroAddress) throw new Error('Capital ledger has no commitment index')
-	const universeId = quantity(values[1], 'universeId')
-	const forkTime = quantity(await call(address(values[11], 'zoltar'), 'zoltar', 'getForkTime', [universeId]), 'getForkTime')
 	return {
-		securityPool: address(values[0], 'securityPool'),
-		universeId,
+		lens,
+		pool,
+		securityPool: address(pool['securityPool'], 'securityPool'),
+		universeId: quantity(pool['universeId'], 'universeId'),
 		index,
-		multiplier: quantity(values[3], 'securityMultiplierBps'),
-		acceptedPrice: quantity(values[4], 'acceptedPrice'),
-		conservativePrice: quantity(values[5], 'conservativePrice'),
-		liquidationPrice: quantity(values[6], 'liquidationPrice'),
-		priceValidUntil: quantity(values[7], 'priceValidUntil'),
-		priceValid: flag(values[8], 'isPriceValid'),
-		frozen: flag(values[9], 'frozen'),
-		importing: flag(values[10], 'importing'),
-		universeForked: forkTime !== 0n,
+		multiplier: quantity(pool['securityMultiplierBps'], 'securityMultiplierBps'),
+		acceptedPrice: quantity(pool['acceptedPrice'], 'acceptedPrice'),
+		conservativePrice: quantity(pool['conservativePrice'], 'conservativePrice'),
+		liquidationPrice: quantity(pool['liquidationPrice'], 'liquidationPrice'),
+		priceValidUntil: quantity(pool['priceValidUntil'], 'priceValidUntil'),
+		priceValid: flag(pool['priceValid'], 'priceValid'),
+		frozen: flag(pool['frozen'], 'frozen'),
+		importing: flag(pool['importing'], 'importing'),
+		universeForked: quantity(pool['forkTime'], 'forkTime') !== 0n,
 	}
 }
 
@@ -192,17 +181,13 @@ const universeFees = async (ledger: Address, state: LedgerState, read: StateRead
 export const capitalLedgerSnapshot = async (ledger: Address, read: StateRead): Promise<Readonly<Record<string, unknown>>> => {
 	const call = caller(read)
 	const state = await ledgerState(ledger, read)
-	const kind = 'securityPoolCapitalLedger'
-	const [rawTotals, demand, free, retirement, controller, lastPositionId, feed] = await Promise.all([
-		call(ledger, kind, 'totals'),
-		call(ledger, kind, 'demandAttoEth'),
-		call(ledger, kind, 'totalFreeAttoRep'),
-		call(ledger, kind, 'retirementCashAttoRep'),
-		call(state.securityPool, 'securityPool', 'forkController'),
-		call(state.index, 'securityPoolCommitmentIndex', 'lastPositionId'),
-		call(state.securityPool, 'securityPool', 'priceFeed', [state.universeId]),
-	])
-	const totals = tuple(rawTotals, 3, 'totals')
+	const pool = state.pool
+	const [controller, feed] = await Promise.all([call(state.securityPool, 'securityPool', 'forkController'), call(state.securityPool, 'securityPool', 'priceFeed', [state.universeId])])
+	const totals = [pool['totalPledgedAttoRep'], pool['totalCommitmentAttoEth'], pool['healthyCommitmentAttoEth']]
+	const demand = pool['demandAttoEth']
+	const free = pool['totalFreeAttoRep']
+	const retirement = pool['retirementCashAttoRep']
+	const lastPositionId = pool['lastPositionId']
 	// The fork coordinator keeps the pledged backing and commitment the ledger froze at the universe's fork.
 	const fork = tuple(await call(address(controller, 'forkController'), 'securityPoolForkCoordinator', 'forks', [state.universeId]), 10, 'forks')
 	return {
@@ -287,14 +272,11 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	const call = caller(read)
 	const state = await ledgerState(ledger, read)
 	const kind = 'securityPoolCapitalLedger'
-	// An async branch lets Promise.all attach handlers while lens discovery is pending.
-	const readCollateral = async () => {
-		const lens = address(await call(ledger, kind, 'lens'), 'lens')
-		return call(lens, 'securityPoolCapitalLens', 'ownerCollateral', [ledger, owner])
-	}
-	const [rawAccount, rawCollateral, ownerPrice, rawCohort] = await Promise.all([call(ledger, kind, 'ownerAccount', [owner]), readCollateral(), call(ledger, kind, 'ownerConservativePrice', [owner]), call(ledger, kind, 'repairAuctionCohort')])
-	const account = struct(rawAccount, 'ownerAccount')
-	const collateral = tuple(rawCollateral, 3, 'ownerCollateral')
+	const [rawOwner, rawCohort] = await Promise.all([call(state.lens, 'securityPoolCapitalLens', 'ownerState', [ledger, owner]), call(ledger, kind, 'repairAuctionCohort')])
+	const owned = struct(rawOwner, 'ownerState')
+	const account = struct(owned['account'], 'ownerState.account')
+	const collateral = [owned['principal'], owned['commitment'], owned['withdrawable']]
+	const ownerPrice = owned['ownerConservativePrice']
 	const cohort = tuple(rawCohort, 8, 'repairAuctionCohort')
 	// The auction adapter owns the cohort's aggregate position in the index, but the ledger keeps its id in
 	// `repairAuctionCohort` and reports zero principal and commitment for the adapter itself.
@@ -305,16 +287,16 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	let principal = quantity(collateral[0], 'ownerCollateral.principal')
 	let commitment = quantity(collateral[1], 'ownerCollateral.commitment')
 	let pledged = principal - freeAttoRep
-	let unclaimedEth = quantity(account['feesAttoEth'], 'ownerAccount.feesAttoEth')
+	let unclaimedEth = quantity(owned['accruedFeesAttoEth'], 'ownerState.accruedFeesAttoEth')
 	let position: Record<string, unknown> = {}
 	// A bidder's winning lots stay in the auction cohort until someone claims the bid. `ownerCollateral` covers only the
 	// account's own position, so the unclaimed lots' REP, commitment and earnings are read per bid and added here once.
-	const unclaimedBids = adapter === owner ? 0n : quantity(await call(ledger, kind, 'unclaimedRepairAuctionBids', [owner]), 'unclaimedRepairAuctionBids')
+	const unclaimedBids = adapter === owner ? 0n : quantity(owned['unclaimedRepairAuctionBids'], 'unclaimedRepairAuctionBids')
 	const pending = unclaimedBids === 0n || adapter === zeroAddress ? undefined : await unclaimedRepairAuctionLots(ledger, adapter, owner, read)
 	principal += pending?.principal ?? 0n
 	commitment += pending?.commitment ?? 0n
 	if (positionId !== 0n) {
-		const [rawPosition, started] = await Promise.all([call(state.index, 'securityPoolCommitmentIndex', 'accountOf', [positionId]), call(ledger, kind, 'liquidationStarted', [positionId])])
+		const [rawPosition, started] = cohortId === 0n ? [owned['position'], owned['liquidationStarted']] : await Promise.all([call(state.index, 'securityPoolCommitmentIndex', 'accountOf', [positionId]), call(ledger, kind, 'liquidationStarted', [positionId])])
 		const indexed = struct(rawPosition, 'accountOf')
 		const maxHealthyPrice = quantity(indexed['maxHealthyPrice'], 'accountOf.maxHealthyPrice')
 		const liquidationStartedAt = quantity(started, 'liquidationStarted')
@@ -325,7 +307,7 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 			commitment = quantity(indexed['commitment'], 'accountOf.commitment')
 		}
 		// The index holds earnings the ledger has not yet moved to the owner's account.
-		unclaimedEth += quantity(indexed['ethFees'], 'accountOf.ethFees') + (pending?.earnedAttoEth ?? 0n)
+		unclaimedEth += (cohortId === 0n ? 0n : quantity(indexed['ethFees'], 'accountOf.ethFees')) + (pending?.earnedAttoEth ?? 0n)
 		// The take-over condition belongs to this index position alone, not to the bidder's unclaimed cohort lots.
 		const belowLiquidationPrice = quantity(indexed['commitment'], 'accountOf.commitment') !== 0n && state.liquidationPrice !== 0n && maxHealthyPrice < state.liquidationPrice
 		position = {

@@ -9,6 +9,8 @@ import { SecurityPoolRepairAuction } from '../securityPool/repair/SecurityPoolRe
 /// finality use security pool time; native fee deadlines use blockchain time.
 interface ISecurityPoolForkCoordinator {
 	function clocks(uint248 universeId) external view returns (uint48 inheritedTime, uint48 activatedAt, bool ready);
+	function getForkChoiceDeadline(uint248 universeId) external view returns (uint256);
+	function getForkRecapitalizationDeadline(uint248 universeId) external view returns (uint256);
 	function isReady(uint248 universeId) external view returns (bool);
 	function isPriceReportingOpen(uint248 universeId) external view returns (bool);
 	function securityPoolTime(uint248 universeId) external view returns (uint48);

@@ -1,3 +1,4 @@
+import { capitalPoolStateFixture, capitalOwnerStateFixture } from '../../../../tooling/testing/capitalLensFixture.js'
 import { addressCloneBindings, boundCloneRuntimeCode, capitalCloneBindings, feeStreamsCloneBindings, repairAuctionCloneBindings, SECURITY_POOL_BINDING_WORDS } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { readFileSync } from 'node:fs'
 import { encodeAbiParameters, getAddress, createPublicClient, type Address, type Hex } from '@zoltar/bot-shared/ethereum'
@@ -217,6 +218,8 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 						if (getAddress(parameters.address) === module('SecurityPoolSettlementBook')) return module('SecurityPoolSettlement')
 					}
 					if (parameters.functionName === 'implementation') return getAddress(parameters.address)
+					if (parameters.functionName === 'poolState') return values['poolState'] ?? capitalPoolStateFixture(values)
+					if (parameters.functionName === 'ownerState') return values['ownerState'] ?? capitalOwnerStateFixture(values)
 					if (!(parameters.functionName in values)) throw new Error(`Unexpected read ${parameters.functionName}`)
 					const value = values[parameters.functionName]
 					return typeof value === 'function' ? value(parameters.args ?? [], parameters.blockNumber) : value

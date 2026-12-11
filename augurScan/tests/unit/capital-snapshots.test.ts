@@ -1,3 +1,4 @@
+import { capitalPoolStateFixture, capitalOwnerStateFixture } from '../../../tooling/testing/capitalLensFixture.js'
 import { expect, test } from 'bun:test'
 import { abiForKind } from '../../src/abi-catalog.ts'
 import { decodeFunctionResult, encodeAbiParameters, encodeFunctionData, getAddress, toFunctionSelector, zeroAddress } from '../../src/ethereum.ts'
@@ -33,6 +34,8 @@ const kinds: Readonly<Record<string, string>> = {
 
 type Outputs = Readonly<Record<string, readonly unknown[] | ((args: readonly unknown[]) => readonly unknown[])>>
 const ledgerOutputs: Outputs = {
+	repToken: [token],
+	exported: [false],
 	lens: [lens],
 	securityPool: [securityPool],
 	universeId: [3n],
@@ -91,7 +94,57 @@ const reader =
 		const method = compiled.find(item => item.type === 'function' && toFunctionSelector(item) === input.slice(0, 10))
 		if (method?.type !== 'function' || method.outputs === undefined) throw new Error(`Missing compiled function ${kind}.${functionName}`)
 		calls.push(`${kind}.${functionName}`)
-		const answer = overrides[`${functionName}:${address}`] ?? ledgerOutputs[`${functionName}:${address}`] ?? overrides[functionName] ?? ledgerOutputs[functionName]
+		const resolve = (name: string, arguments_: readonly unknown[] = args) => {
+			const value = overrides[`${name}:${address}`] ?? ledgerOutputs[`${name}:${address}`] ?? overrides[name] ?? ledgerOutputs[name]
+			if (value === undefined) return undefined
+			const output = typeof value === 'function' ? value(arguments_) : value
+			return output.length === 1 ? output[0] : output
+		}
+		let answer = overrides[`${functionName}:${address}`] ?? ledgerOutputs[`${functionName}:${address}`] ?? overrides[functionName] ?? ledgerOutputs[functionName]
+		if (functionName === 'poolState' || functionName === 'ownerState') {
+			const names = [
+				'acceptedPrice',
+				'acceptedPriceEpoch',
+				'accountOf',
+				'availableMintCapacity',
+				'commitmentIndex',
+				'conservativePrice',
+				'currentBatch',
+				'demandAttoEth',
+				'exported',
+				'frozen',
+				'getForkChoiceDeadline',
+				'getForkRecapitalizationDeadline',
+				'getForkTime',
+				'importing',
+				'isPriceValid',
+				'lastPositionId',
+				'liquidationElapsed',
+				'liquidationPenaltyPaid',
+				'liquidationPrice',
+				'liquidationStarted',
+				'nextBatch',
+				'originUniverseId',
+				'ownerAccount',
+				'ownerCollateral',
+				'ownerConservativePrice',
+				'previewRetirement',
+				'priceValidUntil',
+				'repToken',
+				'retirementCashAttoRep',
+				'securityMultiplierBps',
+				'securityPool',
+				'totalFreeAttoRep',
+				'totals',
+				'unclaimedRepairAuctionBids',
+				'universeId',
+			]
+			const ownerArgs = functionName === 'ownerState' ? [args[1]] : args
+			const account = resolve('ownerAccount', ownerArgs)
+			const positionId = typeof account === 'object' && account !== null ? Reflect.get(account, 'positionId') : 0n
+			const values = Object.fromEntries(names.map(name => [name, resolve(name, name === 'accountOf' ? [positionId] : ownerArgs)]))
+			answer = [functionName === 'poolState' ? capitalPoolStateFixture(values) : capitalOwnerStateFixture(values)]
+		}
 		if (answer === undefined) throw new Error(`Unexpected read ${functionName}`)
 		return decodeFunctionResult({ abi, functionName, data: encodeAbiParameters(method.outputs, typeof answer === 'function' ? answer(args) : answer) })
 	}
@@ -385,7 +438,7 @@ test('capital risk follows the ledger facts and adds only the scanner warning ba
 	expect(capitalPositionRisk({ ...base, priceValid: false }).scannerReason).toContain('accepted price has expired')
 })
 
-test('an owner RPC failure is handled while snapshot lens discovery remains pending', async () => {
+test('a rejected pool snapshot RPC propagates without an unhandled rejection', async () => {
 	const source = new URL('../../src/capital-snapshots.ts', import.meta.url).href
 	const child = Bun.spawn(
 		[
@@ -397,11 +450,9 @@ test('an owner RPC failure is handled while snapshot lens discovery remains pend
  process.on('unhandledRejection', () => console.log('unhandled'))
  process.on('rejectionHandled', () => {})
  const read = async (_target, _abi, functionName) => {
-  if (functionName === 'ownerAccount') throw new Error('RPC failed')
+  if (functionName === 'poolState') throw new Error('RPC failed')
   if (functionName === 'lens') return new Promise(resolve => setTimeout(() => resolve(address), 30))
-  if (['securityPool', 'commitmentIndex', 'zoltar'].includes(functionName)) return address
-  if (['isPriceValid', 'frozen', 'importing'].includes(functionName)) return false
-  return 0n
+  throw new Error('Unexpected read ' + functionName)
  }
  try { await capitalOwnerSnapshot(address, address, read) }
  catch (error) { console.log(error.message) }
