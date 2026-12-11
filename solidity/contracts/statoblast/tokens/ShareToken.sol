@@ -79,7 +79,6 @@ contract ShareToken is ERC1155, IShareToken {
 		_burnBatch(_owner, _tokenIds, _values);
 	}
 
-	/// @dev Every outcome's token id in `_universeId`, each paired with `amountAttoShares`.
 	function _completeSet(uint248 _universeId, uint256 amountAttoShares) private pure returns (uint256[] memory _tokenIds, uint256[] memory _values) {
 		_tokenIds = new uint256[](Constants.NUM_OUTCOMES);
 		_values = new uint256[](Constants.NUM_OUTCOMES);

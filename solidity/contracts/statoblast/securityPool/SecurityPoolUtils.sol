@@ -4,7 +4,6 @@ pragma solidity 0.8.39;
 import { Math } from '../openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
 library SecurityPoolUtils {
-	// fees
 	uint256 constant PRICE_PRECISION = 1e18;
 	uint256 constant BPS_DENOMINATOR = 10_000;
 	uint256 constant MINIMUM_SECURITY_MULTIPLIER_BPS = 10_500;

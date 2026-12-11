@@ -29,11 +29,9 @@ import { SecurityPoolSettlement } from '../securityPool/settlement/SecurityPoolS
 import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 /// @notice Question ledger for one question and one universe, settled in its security pool's collateral token.
-/// @dev The security pool factory deploys this contract once as the shared implementation and gives
-/// every ledger its own CREATE2 clone. A clone's code binds its identity as ABI words after the
-/// EIP-1167 forwarder; its state lives in its own storage. Values every ledger shares are
-/// implementation immutables. The implementation itself cannot be used: every bound read
-/// requires clone code, and its constructor marks it initialized.
+/// @dev Each ledger is a factory-created CREATE2 clone with its own storage and ABI-word identity bindings
+/// after the EIP-1167 forwarder. Shared values are implementation immutables. Bound reads require clone
+/// code, and the constructor marks the shared implementation initialized so it cannot be used directly.
 contract QuestionLedger {
 	using SafeERC20Ops for IERC20;
 
@@ -254,8 +252,7 @@ contract QuestionLedger {
 		return securityPool().settlement().quoteMint(address(this), amountAttoEth);
 	}
 
-	// Complete Sets
-	/// @notice Security pool services only: mints complete sets for `cash` raw collateral units while no escalation game exists.
+	/// @notice Settlement module only: mints complete sets for `cash` raw collateral units while no escalation game exists.
 	/// @dev Without a game, `isEscalationResolved` reduces to `hasInheritedForkOutcome`.
 	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares) external isOperational returns (uint256 completeSetsToMintAttoShares) {
 		SecurityPoolSettlement services = securityPool().settlement();
@@ -362,8 +359,7 @@ contract QuestionLedger {
 	}
 
 	/// @notice Forker-only: freezes security pool accounting and leaves the question ledger forked.
-	/// @dev An inherited fixed outcome is not final until its response delay ends, so a fork
-	/// before then must still carry the question; the forker rejects questions already final.
+	/// @dev The forker rejects already-final questions using the paused clock, including inherited fixed deadlines.
 	function activateForkMode() external onlyForker {
 		securityPool().freezeForFork();
 		// The forker may repeat this call; only the transition itself is a state change.
@@ -380,15 +376,13 @@ contract QuestionLedger {
 	}
 
 	/// @notice Forker-only: makes a prepared child operational and resumes its fork-continuation escalation game.
-	/// @dev Only a prepared child that has never been operational activates, once: an origin ledger or an activated
-	/// child that later forked must never reopen. Such a ledger's only possible game is the paused continuation the
-	/// forker installed, so an existing game always resumes here. Resumption does no unbounded work.
+	/// @dev Only a never-activated child may open; origin ledgers and children that later forked must not reopen.
+	/// Any installed game is its paused continuation. Resuming it does no unbounded work.
 	function activate() external onlyForker {
 		require(address(parent()) != address(0) && !activated, 'Ledger already activated');
 		activated = true;
 		systemState = SystemState.Operational;
 		emit SystemStateSet(systemState);
-		// A prepared child's only possible game is its paused continuation, which resumes here.
 		if (address(escalationGame) != address(0x0)) escalationGame.resumeFromFork();
 		refreshSecurityPoolFees();
 	}

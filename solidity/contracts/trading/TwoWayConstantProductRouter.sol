@@ -93,8 +93,7 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		ExitSwap
 	}
 	ShareCallbackMode private shareCallbackMode;
-	// Ordinary operations bind this context in _beginShareOperation and clear it in
-	// _endShareOperation. Transfer-driven operations bind it in the batch receiver and clear it through _endShareOperation.
+	// Bind ledger/share-token context at operation start or batch receipt; _endShareOperation clears it.
 	IQuestionLedger private callbackPool;
 	ITradingShareToken private callbackShareToken;
 	// ETH is accepted only from WETH while its withdrawal is in progress.
@@ -293,8 +292,6 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		}
 	}
 
-	/// @dev An empty pair requires a nonzero requested conditional YES price.
-	/// An initialized pair adds complete sets proportionally at the pair's own price.
 	function _provideLiquidity(ITwoWayConstantProductPair pair, LiquidityRequest memory request, uint256 budget) private returns (LiquidityResult memory result) {
 		_validatePair(pair);
 		require(request.recipient != address(0) && request.recipient != address(this), 'Invalid recipient');
@@ -399,7 +396,6 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 			callbackShareToken.setApprovalForAll(address(pair), true);
 	}
 
-	/// @dev Runs inside a share operation, so the callback fields hold the operation's ledger and share token.
 	function _transferPosition(address recipient, bool longYes, uint256 invalidAmount, uint256 longAmount) private {
 		(uint256 invalidId, uint256 yesId, uint256 noId) = _tokenIds(callbackPool.universeId());
 		uint256[] memory ids = new uint256[](2);
@@ -411,7 +407,6 @@ contract TwoWayConstantProductRouter is IERC1155Receiver {
 		callbackShareToken.safeBatchTransferFrom(address(this), recipient, ids, values, '');
 	}
 
-	/// @dev Runs inside a share operation, so the callback fields hold the operation's ledger and share token.
 	function _transferShares(address recipient, uint256 invalidAmount, uint256 yesAmount, uint256 noAmount) private {
 		uint256[] memory ids = new uint256[](3);
 		uint256[] memory values = new uint256[](3);

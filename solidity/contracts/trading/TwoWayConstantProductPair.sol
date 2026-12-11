@@ -77,8 +77,7 @@ contract TwoWayConstantProductPair is TradingLiquidityToken, IERC1155Receiver {
 		emit PredeploymentSharesQuarantined(invalidAmount, yesAmount, noAmount);
 	}
 
-	/// @dev Every share inflow passes `onERC1155Received`, which rejects INVALID, so the
-	/// whole YES and NO balances are the effective reserves.
+	/// @dev Both ERC1155 receiver hooks reject INVALID, so the full YES and NO balances are the effective reserves.
 	function getReserves() public view returns (uint256, uint256) {
 		return (shareToken.balanceOf(address(this), yesTokenId), shareToken.balanceOf(address(this), noTokenId));
 	}
