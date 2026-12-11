@@ -38,7 +38,8 @@ contract SecurityPool is ISecurityPool {
 	/// @dev Each fee charges `annualFeeBps` on question principal: the holding fee while the
 	/// question waits for reporting, `purchaseFeePeriod` of it at each purchase and
 	/// `resolutionFeePeriod` of it once when reporting starts. Each period is also the time
-	/// its fee vests over, so above the minimum purchase fee neither one pays providers faster than the holding rate.
+	/// its fee vests over. Before rounding and the purchase-fee minimum, each stream vests at the
+	/// holding rate for its charged principal; overlapping streams add their rates.
 	struct EconomicsConfig {
 		uint256 annualFeeBps;
 		uint256 minimumPurchaseFeeAttoEth;

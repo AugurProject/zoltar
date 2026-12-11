@@ -93,7 +93,6 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 		return purchase + resolution;
 	}
 
-	/// @dev Reads the schedule's bound duration once and passes it down.
 	function _release(uint8 kind, uint48 until) private returns (uint256 ethAmount) {
 		Schedule storage schedule = schedules[kind];
 		uint48 duration = rewardDuration(kind);
@@ -111,12 +110,7 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 		return ((_integral(schedule, until, expiredId) - schedule.lastEthIntegralNumerator) / duration, expiredId);
 	}
 
-	/// @dev The immutable horizon orders every funded expiry of a schedule. Funding appends or
-	/// merges one cumulative checkpoint; it never writes a path or migrates history.
-	/// Strictly increasing nonzero uint48 ends allow at most 2^48-1 checkpoints,
-	/// so binary search makes at most 48 probes. Its lower bound skips all settled
-	/// history; only the fixed horizon's still-unreleased checkpoints are searched.
-	/// The uint128 outstanding domain and minimum one-second duration bound
+	/// @dev The uint128 outstanding domain and minimum one-second duration bound
 	/// lifetime funded budgets below 2^176 and timestamp-weighted integral
 	/// numerators below 2^224: at most one outstanding uint128 budget can be reused
 	/// per second. The common duration denominator needs no extra scaling bits.
@@ -127,6 +121,8 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 			expired.ethIntegralNumerator;
 	}
 
+	/// @dev Fixed durations order expiry checkpoints; strictly increasing nonzero uint48 ends
+	/// allow at most 2^48-1 checkpoints and 48 binary-search probes. Skip settled history.
 	function _expired(Schedule storage schedule, uint48 timestamp) private view returns (uint48) {
 		uint48 high = schedule.lastExpiryId;
 		if (high == 0 || schedule.expiries[high].end <= timestamp) return high;

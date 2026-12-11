@@ -16,9 +16,8 @@ import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.so
 import { IERC20 } from '../../../IERC20.sol';
 import { SafeERC20Ops } from '../../../SafeERC20Ops.sol';
 
-/// @notice Owner registration and bounded fork choices in the custody ledger's context.
-/// @dev Direct mutations are rejected. Ledger
-/// wrappers guard owner authorization and authenticate fork accounting callers.
+/// @notice Capital owner operations, price acceptance and settlement repair in the custody ledger's context.
+/// @dev Direct mutations are rejected; ledger wrappers authorize owners and authenticate accounting callers.
 contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 	using SafeERC20Ops for IERC20;
 	struct TakeoverPlan {

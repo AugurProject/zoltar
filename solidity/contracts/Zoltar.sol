@@ -71,7 +71,6 @@ contract Zoltar {
 		return universes[universeId].forkTime;
 	}
 
-	/// @notice Returns the universe's REP token.
 	function getRepToken(uint248 universeId) external view returns (ReputationToken) {
 		return universes[universeId].reputationToken;
 	}
@@ -87,7 +86,6 @@ contract Zoltar {
 			(theoreticalSupplyAttoRep % forkThresholdDivisor == 0 ? 0 : 1);
 	}
 
-	/// @notice Returns the universe's theoretical REP supply.
 	function getUniverseTheoreticalSupplyAttoRep(uint248 universeId) public view returns (uint256) {
 		if (universeId == 0 && universes[0].forkTime == 0) {
 			uint256 externalSupply = genesisReputationToken.getTotalTheoreticalSupply();
@@ -122,7 +120,6 @@ contract Zoltar {
 		require(forkThresholdAttoRep != 0, 'Fork threshold must be non-zero');
 		require(forkThresholdAttoRep <= maximumThresholdAttoRep, 'Fork threshold exceeds maximum');
 		_burnRep(universe.reputationToken, msg.sender, forkThresholdAttoRep);
-		// The burn reduced the theoretical supply by exactly the threshold.
 		theoreticalSupplyAttoRep -= forkThresholdAttoRep;
 		uint256 migrationRepBalanceAttoRep = forkThresholdAttoRep - forkThresholdAttoRep / forkBurnDivisor;
 		// The initiator's uncredited admission haircut is permanently absent from
@@ -158,7 +155,6 @@ contract Zoltar {
 		}
 	}
 
-	/// @notice Returns the deterministic child universe id for `outcomeIndex`.
 	function getChildUniverseId(uint248 universeId, uint256 outcomeIndex) public pure returns (uint248) {
 		return UniverseIds.child(universeId, outcomeIndex);
 	}
@@ -222,14 +218,10 @@ contract Zoltar {
 		require(amountAttoRep > 0, 'Split amount must be greater than zero');
 		require(outcomeIndexes.length > 0, 'Select at least one outcome universe');
 		AddressRepMigration storage migration = migrationRepBalances[msg.sender][universeId];
-		// Fork migration intentionally duplicates the holder's migration balance across the
-		// selected child universes. For example, splitting 1 parent-universe REP into the
-		// Yes and No children mints 1 Yes-child REP and 1 No-child REP. The original
-		// parent-universe REP is not preserved here: it has already been burned into the
-		// migration balance before child-universe REP is minted.
+		// Migration credit is reusable across children: 1 REP of credit can mint 1 REP in each child.
+		// The parent REP was already burned when that credit was created.
 		for (uint256 i = 0; i < outcomeIndexes.length; i++) {
 			uint256 outcomeIndex = outcomeIndexes[i];
-			// ensureChild rejects a malformed outcome, so every child has a valid one.
 			uint248 childUniverseId = ensureChild(universeId, outcomeIndex);
 			uint256 childMigrationRepAmountAttoRep =
 				migration.childMigrationRepAmountsAttoRep[childUniverseId] + amountAttoRep;
@@ -248,7 +240,6 @@ contract Zoltar {
 			amountsAttoRep[i] = migration.childMigrationRepAmountsAttoRep[childUniverseIds[i]];
 	}
 
-	/// @notice Returns `migrator`'s migration REP balance in `universeId`.
 	function getMigrationRepBalanceAttoRep(address migrator, uint248 universeId) public view returns (uint256 migrationRepBalanceAttoRep) {
 		return migrationRepBalances[migrator][universeId].migrationRepBalanceAttoRep;
 	}
