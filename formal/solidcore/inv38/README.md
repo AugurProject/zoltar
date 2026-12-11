@@ -6,12 +6,13 @@ This is a partial checkpoint for permanently locked liquidity. It checks the
 complete current inherited ERC-20 `_update` body and its actual internal-call
 execution, the complete `_mint`, `_burn` and `_transfer` wrappers, and the
 complete public `transfer` entrypoint and successful public `approve` calls,
-with mint, burn, transfer and allowance storage readback. It also checks actual
-internal spending and complete public rejection of positive lock debits after
-ordinary approval histories. The ordinary lock
-history and finite storage history are proved separately. The complete public
-initializer and spending/permit history lift remain open, so this
-checkpoint does not increase catalogue coverage.
+with mint, burn, transfer and allowance storage readback. Successful public
+`transferFrom` calls now derive both physical ledgers and their source guards.
+It also checks actual internal spending and complete public rejection of positive lock debits after
+ordinary approval histories. Actual interleaved ordinary approvals and
+delegated transfers now derive the ordinary call history and physical readback together. The complete public
+initializer and permit history lift remain open, so this checkpoint does not
+increase catalogue coverage.
 
 ## Checked results
 
@@ -63,6 +64,20 @@ checkpoint does not increase catalogue coverage.
   allowance from actual ordinary approval histories, initial authorization
   readback and one admitted-pair separation premise. It requires no LP-balance
   premise. The existing zero-value spending cases remain admitted.
+- `Transfer.actualPublicTransfer` derives endpoint and balance guards from any
+  successful complete current public transfer. Rejection proofs cover zero
+  endpoints and insufficient balances without assuming readiness.
+- `Allowance.actualTransferFrom` derives finite-allowance, endpoint and balance
+  guards from any successful complete current public call. Its exact storage
+  result charges finite allowances before moving LP balances and preserves the
+  maximum-allowance no-write path. `publicDelegateBooks` derives both physical
+  ledgers and the ordinary authorization history from initial readback.
+- `Allowance.DelegatedHistory.preserves` lifts actual interleaved public approval
+  and delegated-transfer calls, deriving all intermediate physical readbacks and
+  ordinary call-history guards. One finite account/pair separation footprint and
+  initial readbacks cover the trace. `physicalLocked` consequently proves the
+  physical 1,000-unit minimum and positive, bounded supply. The initial logical
+  call history is explicit; this does not assert complete public initialization.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -79,9 +94,8 @@ The native audit checks the actual pair's complete inherited update body,
 parameter and return bindings, balance/supply layouts and `Transfer` declaration.
 It also checks the allowance getter, both approval wrappers, public `approve`,
 spending-helper and `transferFrom` body shapes, allowance layout and `Approval`
-declaration. Internal spending and the public lock-debit refusal are now
-refined; complete successful public spending and its history correspondence
-remain open.
+declaration. Internal spending, complete successful public delegated transfers,
+their interleaved approval histories and public lock-debit refusal are refined.
 The original 11 fixtures execute the generated helper and public selectors:
 distinct and coincident mint recipients, a lock donation, a self-transfer, full circulating
 burn, excess-burn rejection, checked mint overflow, permitted zero-value and
@@ -117,8 +131,10 @@ injectivity.
 
 The final logical balances must be shared by the ordinary call history and the
 concrete-write history. Their correspondence is not yet derived from complete
-public initializer, permit and spending executions. The ordinary public-approval
-history segment now derives its physical correspondence from actual calls.
+public initializer and permit executions. Interleaved public approvals and
+delegated transfers now derive their physical correspondence and ordinary call
+history from actual calls; direct transfers have a separate current-body
+refinement.
 Initial physical zero/readback and foreign-slot separation are explicit. The generated primitive
 refinement does not silently turn the source census into that missing history
 lift. No calldata-decoder, EVM bytecode or gas theorem is claimed.
