@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolCapitalFeeStreamsBindings } from '../../libraries/bindings/SecurityPoolCapitalFeeStreamsBindings.sol';
+import { CapitalBindings } from '../../libraries/bindings/CapitalBindings.sol';
 
 import { CheckedCast } from '../../../CheckedCast.sol';
 
@@ -33,14 +33,14 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @dev The pool validates the fee periods in the shared named binding schema.
 	function capitalLedger() public view override returns (address) {
-		return SecurityPoolCapitalFeeStreamsBindings.read().capitalLedger;
+		return CapitalBindings.readFeeStreams().capitalLedger;
 	}
 
 	/// @dev The bound capital ledger initializes its fresh clone once, in the transaction
 	/// that creates it. Fees accrue from creation.
 	function initialize() external onlyCapitalLedger {
 		require(releasedThrough == 0, 'Fee streams initialized');
-		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
 		require(config.purchaseFeePeriod != 0 && config.resolutionFeePeriod != 0, 'Invalid fee duration');
 		releasedThrough = CheckedCast.toUint48(block.timestamp);
 	}
@@ -49,7 +49,7 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	function rewardDuration(uint8 kind) public view returns (uint48) {
 		// Keep the checked uint8 overflow diagnostic for unsupported kind 255.
 		require(kind + 1 <= RESOLUTION_FEES + 1, 'Module requires a clone');
-		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
 		return kind == PURCHASE_FEES ? config.purchaseFeePeriod : config.resolutionFeePeriod;
 	}
 	function outstandingEth(uint8 kind) external view returns (uint256) {
@@ -81,7 +81,7 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	function _releaseSchedules(uint48 until) private returns (uint256 ethAmount) {
 		require(until <= block.timestamp, 'Future fee checkpoint');
-		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
 		ethAmount =
 			_release(PURCHASE_FEES, config.purchaseFeePeriod, until) +
 			_release(RESOLUTION_FEES, config.resolutionFeePeriod, until);
@@ -96,7 +96,7 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @dev Future quote times are permitted. They do not release any assets.
 	function preview(uint48 until) external view returns (uint256 ethAmount) {
-		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		CapitalBindings.FeeStreamsConfig memory config = CapitalBindings.readFeeStreams();
 		(uint256 purchase, ) = _preview(PURCHASE_FEES, config.purchaseFeePeriod, until);
 		(uint256 resolution, ) = _preview(RESOLUTION_FEES, config.resolutionFeePeriod, until);
 		return purchase + resolution;

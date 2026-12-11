@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { QuestionLedgerBindings } from '../libraries/bindings/QuestionLedgerBindings.sol';
+import { QuestionBindings } from '../libraries/bindings/QuestionBindings.sol';
 
 import { IERC20 } from '../../IERC20.sol';
 import { ReputationToken } from '../../ReputationToken.sol';
@@ -116,36 +116,36 @@ contract QuestionLedger {
 
 	/// @notice The canonical security pool that owns this ledger's settlement and capital.
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(QuestionLedgerBindings.read().securityPool);
+		return ISecurityPool(QuestionBindings.readLedger().securityPool);
 	}
 
 	/// @notice The ledger this fork child continues, or zero for an origin ledger.
 	function parent() public view returns (IQuestionLedger) {
-		return IQuestionLedger(QuestionLedgerBindings.read().parent);
+		return IQuestionLedger(QuestionBindings.readLedger().parent);
 	}
 
 	function shareToken() public view returns (IShareToken) {
-		return IShareToken(QuestionLedgerBindings.read().shareToken);
+		return IShareToken(QuestionBindings.readLedger().shareToken);
 	}
 
 	function priceFeed() public view returns (SharedPoolPriceFeed) {
-		return SharedPoolPriceFeed(payable(QuestionLedgerBindings.read().priceFeed));
+		return SharedPoolPriceFeed(payable(QuestionBindings.readLedger().priceFeed));
 	}
 
 	function repToken() public view returns (ReputationToken) {
-		return ReputationToken(QuestionLedgerBindings.read().repToken);
+		return ReputationToken(QuestionBindings.readLedger().repToken);
 	}
 
 	function universeId() public view returns (uint248) {
-		return QuestionLedgerBindings.read().universeId;
+		return QuestionBindings.readLedger().universeId;
 	}
 
 	function questionId() public view returns (uint256) {
-		return QuestionLedgerBindings.read().questionId;
+		return QuestionBindings.readLedger().questionId;
 	}
 
 	function statoblastSecurityMultiplierBps() public view returns (uint256) {
-		return QuestionLedgerBindings.read().statoblastSecurityMultiplierBps;
+		return QuestionBindings.readLedger().statoblastSecurityMultiplierBps;
 	}
 
 	function _requireUnforkedOperational(uint256 forkTime) private view {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolCommitmentIndexBindings } from '../../statoblast/libraries/bindings/SecurityPoolCommitmentIndexBindings.sol';
+import { CapitalBindings } from '../../statoblast/libraries/bindings/CapitalBindings.sol';
 
 import {
 	SecurityPoolCommitmentIndex,
@@ -75,7 +75,7 @@ contract CommitmentIndexHarness {
 
 	constructor() {
 		InspectableCommitmentIndex implementation = new InspectableCommitmentIndex();
-		index = InspectableCommitmentIndex(SecurityPoolBoundClones.create(address(implementation), SecurityPoolCommitmentIndexBindings.encode(SecurityPoolCommitmentIndexBindings.Config({capitalLedger: address(this)}))));
+		index = InspectableCommitmentIndex(SecurityPoolBoundClones.create(address(implementation), CapitalBindings.encodeCommitmentIndex(CapitalBindings.CommitmentIndexConfig({capitalLedger: address(this)}))));
 		index.initialize();
 	}
 	struct PositionSnapshot {

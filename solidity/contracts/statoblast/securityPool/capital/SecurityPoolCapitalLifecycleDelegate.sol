@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolCapitalBindings } from '../../libraries/bindings/SecurityPoolCapitalBindings.sol';
+import { CapitalBindings } from '../../libraries/bindings/CapitalBindings.sol';
 
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
 import { OraclePriceMath } from '../../oracle/OraclePriceMath.sol';
@@ -69,7 +69,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 	function authorize(address ownerAddress, uint256 commitment, uint256 reportId, bool useReport, uint256 oldRep, uint256 oldCommitment) external onlyDelegateCall returns (uint96 id) {
 		Owner storage owner = owners[ownerAddress].account;
 		uint256 health = _target(owner);
-		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
 		require(commitment >= config.minimumCommitmentAttoEth, 'Commitment below minimum');
 		id = owner.positionId;
 		ICapitalPriceExposure feed = ICapitalPriceExposure(ISecurityPool(config.securityPool).priceFeed(config.universeId));
@@ -100,7 +100,7 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 	function withdrawPrincipal(address ownerAddress, uint256 amount, address recipient) external onlyDelegateCall {
 		require(recipient != address(0) && recipient != address(this) && amount > 0, 'Invalid capital withdrawal');
 		_settleOwner(ownerAddress);
-		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
 		Owner storage owner = owners[ownerAddress].account;
 		uint256 free = Math.min(amount, owner.freeAttoRep);
 		owner.freeAttoRep -= free;
@@ -135,14 +135,14 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 
 	function cure(uint96 id, uint256 target, bool ownerExit) external onlyDelegateCall returns (uint256 removed) {
 		// The ledger passes only the caller's own live position, never the auction cohort.
-		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
 		SecurityPoolCommitmentIndex.Cure memory result = commitmentIndex.cure(id, liquidationPrice, config.securityMultiplierBps, config.minimumCommitmentAttoEth, demandAttoEth, target, ownerExit);
 		removed = result.removed;
 		_recordCure(id, result);
 	}
 
 	function takeOver(address receiverOwner, bool allowUnspecifiedEpoch, uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds) external onlyDelegateCall returns (uint96 receiverId) {
-		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
 		uint256 multiplier = config.securityMultiplierBps;
 		uint256 minimumCommitment = config.minimumCommitmentAttoEth;
 		(

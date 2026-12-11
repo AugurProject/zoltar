@@ -1,13 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolSettlementBookBindings } from '../libraries/bindings/SecurityPoolSettlementBookBindings.sol';
-import { SecurityPoolSettlementBindings } from '../libraries/bindings/SecurityPoolSettlementBindings.sol';
-import { SecurityPoolReporterLedgerBindings } from '../libraries/bindings/SecurityPoolReporterLedgerBindings.sol';
-import { SecurityPoolForkCoordinatorBindings } from '../libraries/bindings/SecurityPoolForkCoordinatorBindings.sol';
-import { SecurityPoolCommitmentIndexBindings } from '../libraries/bindings/SecurityPoolCommitmentIndexBindings.sol';
-import { SecurityPoolCapitalFeeStreamsBindings } from '../libraries/bindings/SecurityPoolCapitalFeeStreamsBindings.sol';
-import { SecurityPoolCapitalBindings } from '../libraries/bindings/SecurityPoolCapitalBindings.sol';
-import { SecurityPoolBindings } from '../libraries/bindings/SecurityPoolBindings.sol';
+import { SettlementBindings } from '../libraries/bindings/SettlementBindings.sol';
+import { PoolBindings } from '../libraries/bindings/PoolBindings.sol';
+import { CapitalBindings } from '../libraries/bindings/CapitalBindings.sol';
 
 import { Pagination } from '../../Pagination.sol';
 
@@ -53,7 +48,7 @@ contract SecurityPool is ISecurityPool {
 		address repairAuction;
 	}
 	/// @dev Each security pool is a clone of one implementation that binds the ABI encoding of its
-	/// `SecurityPoolBindings.OriginConfig`, admission policy and `SecurityPoolBindings.EconomicsConfig`, in that order.
+	/// `PoolBindings.OriginConfig`, admission policy and `PoolBindings.EconomicsConfig`, in that order.
 	/// @dev The factory that created the implementation; it is the only caller that may initialize a clone.
 	ISecurityPoolFactory public immutable factory;
 	Zoltar public immutable zoltar;
@@ -111,40 +106,40 @@ contract SecurityPool is ISecurityPool {
 	}
 
 	function collateralToken() public view returns (IERC20) {
-		return SecurityPoolBindings.read().origin.collateralToken;
+		return PoolBindings.readPool().origin.collateralToken;
 	}
 	function minimumReportCollateral() external view returns (uint256) {
-		return SecurityPoolBindings.read().origin.minimumReportCollateral;
+		return PoolBindings.readPool().origin.minimumReportCollateral;
 	}
 	function originUniverseId() public view returns (uint248) {
-		return SecurityPoolBindings.read().origin.universeId;
+		return PoolBindings.readPool().origin.universeId;
 	}
 	function statoblastSecurityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBindings.read().origin.securityMultiplierBps;
+		return PoolBindings.readPool().origin.securityMultiplierBps;
 	}
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
-		return SecurityPoolBindings.read().origin.reportPriorityFeeAttoEthPerGas;
+		return PoolBindings.readPool().origin.reportPriorityFeeAttoEthPerGas;
 	}
 	function questionAdmissionPolicy() public view returns (ISecurityPoolQuestionAdmissionPolicy) {
-		return SecurityPoolBindings.read().admissionPolicy;
+		return PoolBindings.readPool().admissionPolicy;
 	}
 	function annualFeeBps() external view returns (uint256) {
-		return SecurityPoolBindings.read().economics.annualFeeBps;
+		return PoolBindings.readPool().economics.annualFeeBps;
 	}
 	function minimumPurchaseFeeAttoEth() external view returns (uint256) {
-		return SecurityPoolBindings.read().economics.minimumPurchaseFeeAttoEth;
+		return PoolBindings.readPool().economics.minimumPurchaseFeeAttoEth;
 	}
 	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBindings.read().economics.minimumCommitmentAttoEth;
+		return PoolBindings.readPool().economics.minimumCommitmentAttoEth;
 	}
 	function minimumOutcomeRate() external view returns (uint256) {
-		return SecurityPoolBindings.read().economics.minimumOutcomeRate;
+		return PoolBindings.readPool().economics.minimumOutcomeRate;
 	}
 	function purchaseFeePeriod() public view returns (uint48) {
-		return SecurityPoolBindings.read().economics.purchaseFeePeriod;
+		return PoolBindings.readPool().economics.purchaseFeePeriod;
 	}
 	function resolutionFeePeriod() public view returns (uint48) {
-		return SecurityPoolBindings.read().economics.resolutionFeePeriod;
+		return PoolBindings.readPool().economics.resolutionFeePeriod;
 	}
 
 	/// @notice Validates the bound configuration, creates every module and activates the origin universe.
@@ -154,15 +149,19 @@ contract SecurityPool is ISecurityPool {
 	function initialize() external {
 		require(msg.sender == address(factory), 'Only security pool factory');
 		require(address(settlement) == address(0), 'Security pool initialized');
-		SecurityPoolBindings.Config memory bindings = SecurityPoolBindings.read();
-		SecurityPoolBindings.OriginConfig memory origin = bindings.origin;
+		PoolBindings.PoolConfig memory bindings = PoolBindings.readPool();
+		PoolBindings.OriginConfig memory origin = bindings.origin;
 		ISecurityPoolQuestionAdmissionPolicy admission = bindings.admissionPolicy;
-		SecurityPoolBindings.EconomicsConfig memory config = bindings.economics;
+		PoolBindings.EconomicsConfig memory config = bindings.economics;
 		_validate(origin, admission, config);
-		settlement = SecurityPoolSettlement(SecurityPoolBoundClones.create(settlementImplementation, SecurityPoolSettlementBindings.encode(SecurityPoolSettlementBindings.Config({securityPool: address(this), collateralToken: address(origin.collateralToken)}))));
-		reporters = SecurityPoolReporterLedger(SecurityPoolBoundClones.create(reporterLedgerImplementation, SecurityPoolReporterLedgerBindings.encode(SecurityPoolReporterLedgerBindings.Config({securityPool: address(this), zoltar: address(zoltar)}))));
-		forkController = ISecurityPoolForkCoordinator(SecurityPoolBoundClones.create(forkCoordinatorImplementation, SecurityPoolForkCoordinatorBindings.encode(SecurityPoolForkCoordinatorBindings.Config({securityPool: address(this), zoltar: address(zoltar), originUniverseId: origin.universeId}))));
-		SecurityPoolSettlementBook book = SecurityPoolSettlementBook(SecurityPoolBoundClones.create(settlementBookImplementation, SecurityPoolSettlementBookBindings.encode(SecurityPoolSettlementBookBindings.Config({securityPool: address(settlement), minimumOutcomeExchangeRate: config.minimumOutcomeRate}))));
+		SettlementBindings.CustodyConfig memory custodyConfig = SettlementBindings.CustodyConfig({securityPool: address(this), collateralToken: address(origin.collateralToken)});
+		settlement = SecurityPoolSettlement(SecurityPoolBoundClones.create(settlementImplementation, SettlementBindings.encodeCustody(custodyConfig)));
+		PoolBindings.ReporterConfig memory reporterConfig = PoolBindings.ReporterConfig({securityPool: address(this), zoltar: address(zoltar)});
+		reporters = SecurityPoolReporterLedger(SecurityPoolBoundClones.create(reporterLedgerImplementation, PoolBindings.encodeReporter(reporterConfig)));
+		PoolBindings.ForkConfig memory forkConfig = PoolBindings.ForkConfig({securityPool: address(this), zoltar: address(zoltar), originUniverseId: origin.universeId});
+		forkController = ISecurityPoolForkCoordinator(SecurityPoolBoundClones.create(forkCoordinatorImplementation, PoolBindings.encodeFork(forkConfig)));
+		SettlementBindings.BookConfig memory bookConfig = SettlementBindings.BookConfig({securityPool: address(settlement), minimumOutcomeExchangeRate: config.minimumOutcomeRate});
+		SecurityPoolSettlementBook book = SecurityPoolSettlementBook(SecurityPoolBoundClones.create(settlementBookImplementation, SettlementBindings.encodeBook(bookConfig)));
 		settlement.initialize(book, origin.universeId, CheckedCast.toUint48(block.timestamp));
 		reporters.initialize(origin.universeId);
 		_createCapital(origin.universeId, bindings);
@@ -170,7 +169,7 @@ contract SecurityPool is ISecurityPool {
 		forkController.activateOrigin();
 	}
 
-	function _validate(SecurityPoolBindings.OriginConfig memory origin, ISecurityPoolQuestionAdmissionPolicy admission, SecurityPoolBindings.EconomicsConfig memory config) private view {
+	function _validate(PoolBindings.OriginConfig memory origin, ISecurityPoolQuestionAdmissionPolicy admission, PoolBindings.EconomicsConfig memory config) private view {
 		require(address(admission).code.length != 0, 'Admission policy has no code');
 		require(config.minimumPurchaseFeeAttoEth <= type(uint128).max, 'Minimum purchase fee exceeds fee stream capacity');
 		require(config.annualFeeBps <= 10_000 && config.minimumCommitmentAttoEth > 0, 'Invalid security pool economics');
@@ -246,7 +245,7 @@ contract SecurityPool is ISecurityPool {
 	function prepareForkChild(uint248 parent, uint256 outcome) external onlyForkController {
 		uint248 child = zoltar.ensureChild(parent, outcome);
 		require(address(capitalLedger[child]) == address(0), 'Child already prepared');
-		_createCapital(child, SecurityPoolBindings.read()).beginForkImport();
+		_createCapital(child, PoolBindings.readPool()).beginForkImport();
 	}
 	function activateForkChild(uint248 child) external onlyForkController {
 		factory.ensurePriceFeed(address(this), child);
@@ -325,12 +324,17 @@ contract SecurityPool is ISecurityPool {
 		uint248 universeId = pool.universeId();
 		reporters.triggerFork(universeId, pool.questionId(), payer);
 	}
-	function _createCapital(uint248 universeId, SecurityPoolBindings.Config memory config) private returns (SecurityPoolCapitalLedger capital) {
+	function _createCapital(uint248 universeId, PoolBindings.PoolConfig memory config) private returns (SecurityPoolCapitalLedger capital) {
 		address rep = address(zoltar.getRepToken(universeId));
 		require(rep != address(0), 'Capital REP unavailable');
 		// Each module schema owns its named configuration.
-		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, SecurityPoolCapitalBindings.encode(SecurityPoolCapitalBindings.Config({universeId: universeId, repToken: address(rep), securityPool: address(this), zoltar: address(zoltar), securityMultiplierBps: config.origin.securityMultiplierBps, minimumCommitmentAttoEth: config.economics.minimumCommitmentAttoEth, lifecycleDelegate: address(capitalLifecycleDelegate), repairAuctionDelegate: address(capitalRepairAuctionDelegate), settlement: address(settlement), forkAuthority: address(forkController)}))));
-		capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, SecurityPoolCommitmentIndexBindings.encode(SecurityPoolCommitmentIndexBindings.Config({capitalLedger: address(capital)})))), ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, SecurityPoolCapitalFeeStreamsBindings.encode(SecurityPoolCapitalFeeStreamsBindings.Config({capitalLedger: address(capital), purchaseFeePeriod: config.economics.purchaseFeePeriod, resolutionFeePeriod: config.economics.resolutionFeePeriod})))));
+		CapitalBindings.LedgerConfig memory ledgerConfig = CapitalBindings.LedgerConfig({universeId: universeId, repToken: address(rep), securityPool: address(this), zoltar: address(zoltar), securityMultiplierBps: config.origin.securityMultiplierBps, minimumCommitmentAttoEth: config.economics.minimumCommitmentAttoEth, lifecycleDelegate: address(capitalLifecycleDelegate), repairAuctionDelegate: address(capitalRepairAuctionDelegate), settlement: address(settlement), forkAuthority: address(forkController)});
+		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, CapitalBindings.encodeLedger(ledgerConfig)));
+		CapitalBindings.CommitmentIndexConfig memory indexConfig = CapitalBindings.CommitmentIndexConfig({capitalLedger: address(capital)});
+		CapitalBindings.FeeStreamsConfig memory streamsConfig = CapitalBindings.FeeStreamsConfig({capitalLedger: address(capital), purchaseFeePeriod: config.economics.purchaseFeePeriod, resolutionFeePeriod: config.economics.resolutionFeePeriod});
+		SecurityPoolCommitmentIndex index = SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, CapitalBindings.encodeCommitmentIndex(indexConfig)));
+		ICapitalFeeStreams streams = ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, CapitalBindings.encodeFeeStreams(streamsConfig)));
+		capital.initialize(index, streams);
 		capitalLedger[universeId] = capital;
 		emit UniversePrepared(universeId, address(capital));
 	}

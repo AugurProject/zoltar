@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolCapitalBindings } from '../../libraries/bindings/SecurityPoolCapitalBindings.sol';
+import { CapitalBindings } from '../../libraries/bindings/CapitalBindings.sol';
 
 import { IERC20 } from '../../../IERC20.sol';
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
@@ -22,7 +22,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 
 	function install(address adapter, uint256 lots, uint256 repPerLot, uint256 commitmentPerLot) external onlyDelegateCall {
 		require(importing && address(repairAuctionCohort.adapter) == address(0), 'Auction cohort installation unavailable');
-		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
 		require(adapter.code.length != 0 && lots != 0 && repPerLot != 0 && commitmentPerLot >= config.minimumCommitmentAttoEth, 'Invalid auction cohort');
 		// The ordinary index floors REP before dividing by K. This congruence
 		// makes that first division exact per lot, including a one-lot winner.
@@ -47,7 +47,7 @@ contract SecurityPoolCapitalRepairAuctionDelegate is SecurityPoolCapitalDelegate
 	/// always active and never retires.
 	function claimBid(uint256 bidId) external onlyDelegateCall returns (uint96) {
 		require(!importing, 'Auction capital unavailable');
-		SecurityPoolCapitalBindings.Config memory config = SecurityPoolCapitalBindings.read();
+		CapitalBindings.LedgerConfig memory config = CapitalBindings.readLedger();
 		ISecurityPoolRepairAuctionCapital auction = _repairAuction(config.forkAuthority, config.universeId);
 		// An unfinalized auction claims only bids already excluded by better ones.
 		ISecurityPoolRepairAuctionCapital.BidPosition memory bid = auction.claimBid(bidId);

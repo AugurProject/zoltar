@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolSettlementBookBindings } from '../../libraries/bindings/SecurityPoolSettlementBookBindings.sol';
+import { SettlementBindings } from '../../libraries/bindings/SettlementBindings.sol';
 
 import { SecurityPoolSettlementState, SecurityPoolSettlementWriter } from './SecurityPoolSettlementState.sol';
 import { SecurityPoolSettlementMath as SettlementMath } from './SecurityPoolSettlementMath.sol';
@@ -176,11 +176,11 @@ contract SecurityPoolSettlementBook is SecurityPoolSettlementState {
 
 	/// @notice The settlement custody that authorizes every mutation of this book.
 	function securityPool() public view returns (address) {
-		return SecurityPoolSettlementBookBindings.read().securityPool;
+		return SettlementBindings.readBook().securityPool;
 	}
 
 	function minimumOutcomeExchangeRate() public view returns (uint256) {
-		return SecurityPoolSettlementBookBindings.read().minimumOutcomeExchangeRate;
+		return SettlementBindings.readBook().minimumOutcomeExchangeRate;
 	}
 
 	modifier onlySecurityPool() {

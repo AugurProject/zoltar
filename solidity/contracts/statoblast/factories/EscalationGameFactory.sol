@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { EscalationGameBindings } from '../libraries/bindings/EscalationGameBindings.sol';
+import { QuestionBindings } from '../libraries/bindings/QuestionBindings.sol';
 
 import { Create2Address } from '../../Create2Address.sol';
 
@@ -54,6 +54,6 @@ contract EscalationGameFactory {
 	/// @dev Deployment and address prediction share the named Escalation Game schema.
 	function _bindings(IQuestionLedger questionLedger) private view returns (bytes memory) {
 		return
-			EscalationGameBindings.encode(EscalationGameBindings.Config({questionLedger: address(questionLedger), repToken: address(questionLedger.repToken())}));
+			QuestionBindings.encodeGame(QuestionBindings.GameConfig({questionLedger: address(questionLedger), repToken: address(questionLedger.repToken())}));
 	}
 }

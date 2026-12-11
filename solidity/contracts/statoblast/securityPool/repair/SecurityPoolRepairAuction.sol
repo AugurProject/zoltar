@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolRepairAuctionBindings } from '../../libraries/bindings/SecurityPoolRepairAuctionBindings.sol';
+import { PoolBindings } from '../../libraries/bindings/PoolBindings.sol';
 
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
 import { Collateral } from '../../../Collateral.sol';
@@ -92,39 +92,39 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	event RefundWithdrawn(address indexed bidder, address indexed recipient, uint256 amountAttoEth);
 
 	function forkAuthority() public view returns (address) {
-		return SecurityPoolRepairAuctionBindings.read().forkAuthority;
+		return PoolBindings.readRepairAuction().forkAuthority;
 	}
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolRepairAuctionBindings.read().securityPool);
+		return ISecurityPool(PoolBindings.readRepairAuction().securityPool);
 	}
 	function universeId() public view returns (uint248) {
-		return SecurityPoolRepairAuctionBindings.read().universeId;
+		return PoolBindings.readRepairAuction().universeId;
 	}
 	function closesAt() public view returns (uint256) {
-		return SecurityPoolRepairAuctionBindings.read().closesAt;
+		return PoolBindings.readRepairAuction().closesAt;
 	}
 	/// @notice REP the fork coordinator holds for this sale; it never enters this contract.
 	function inventoryAttoRep() public view returns (uint256) {
-		return SecurityPoolRepairAuctionBindings.read().inventoryAttoRep;
+		return PoolBindings.readRepairAuction().inventoryAttoRep;
 	}
 	function shortfallAttoEth() public view returns (uint256) {
-		return SecurityPoolRepairAuctionBindings.read().shortfallAttoEth;
+		return PoolBindings.readRepairAuction().shortfallAttoEth;
 	}
 	function capital() public view returns (SecurityPoolCapitalLedger) {
-		return SecurityPoolCapitalLedger(SecurityPoolRepairAuctionBindings.read().capital);
+		return SecurityPoolCapitalLedger(PoolBindings.readRepairAuction().capital);
 	}
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolRepairAuctionBindings.read().collateralToken);
+		return IERC20(PoolBindings.readRepairAuction().collateralToken);
 	}
 	function minimumLotAttoEth() public view returns (uint256) {
-		return SecurityPoolRepairAuctionBindings.read().minimumLotAttoEth;
+		return PoolBindings.readRepairAuction().minimumLotAttoEth;
 	}
 	function securityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolRepairAuctionBindings.read().securityMultiplierBps;
+		return PoolBindings.readRepairAuction().securityMultiplierBps;
 	}
 	/// @notice Bids and floors are multiples of this REP amount per lot.
 	function repGrid() public view returns (uint256) {
-		return SecurityPoolRepairAuctionBindings.read().repGrid;
+		return PoolBindings.readRepairAuction().repGrid;
 	}
 
 	modifier nonReentrant() {
@@ -141,7 +141,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// @notice Sizes the lots before any price report so reports can reserve the maximum
 	/// winning liability. The fork coordinator calls this once, right after creating the clone.
 	function initialize() external {
-		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		PoolBindings.RepairAuctionConfig memory config = PoolBindings.readRepairAuction();
 		require(msg.sender == config.forkAuthority && lotAttoEth == 0, 'Collateral repair auction initialization unavailable');
 		uint256 minimumLot = config.minimumLotAttoEth;
 		uint256 shortfall = config.shortfallAttoEth;
@@ -152,7 +152,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// winning commitments and the REP inventory before any bid is accepted.
 	/// Bidding then runs until `closesAt`.
 	function open() external nonReentrant {
-		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		PoolBindings.RepairAuctionConfig memory config = PoolBindings.readRepairAuction();
 		uint256 deadline = config.closesAt;
 		uint256 inventory = config.inventoryAttoRep;
 		require(!opened && block.timestamp < deadline, 'Collateral repair auction opening unavailable');
@@ -188,7 +188,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	function submitBid(uint256 lots, uint256 minimumAttoRepPerLot) external nonReentrant returns (uint256 bidId) {
 		require(minimumAttoRepPerLot >= minimumCollateralAttoRepPerLot, 'Auction bid does not back its lots');
 		require(opened, 'Auction is not accepting bids');
-		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		PoolBindings.RepairAuctionConfig memory config = PoolBindings.readRepairAuction();
 		require(block.timestamp < config.closesAt, 'Auction bidding window is closed');
 		uint256 lot = lotAttoEth;
 		require(lots > 0 && lots <= type(uint128).max / lot, 'Auction bid must fund exact whole ETH lots');
@@ -220,7 +220,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// same call, and the coordinator moves `soldAttoRep` of its inventory to capital custody
 	/// and burns the rest.
 	function finalize() external nonReentrant returns (Clearing memory result) {
-		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		PoolBindings.RepairAuctionConfig memory config = PoolBindings.readRepairAuction();
 		address authority = config.forkAuthority;
 		uint256 deadline = config.closesAt;
 		require(msg.sender == authority, 'Only collateral repair auction fork authority');
@@ -380,10 +380,10 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		return bidderIds[bidder][index];
 	}
 
-	function _priceFeed(SecurityPoolRepairAuctionBindings.Config memory config) private view returns (ICollateralRepairAuctionPriceFeed) {
+	function _priceFeed(PoolBindings.RepairAuctionConfig memory config) private view returns (ICollateralRepairAuctionPriceFeed) {
 		return ICollateralRepairAuctionPriceFeed(ISecurityPool(config.securityPool).priceFeed(config.universeId));
 	}
-	function _fundedQuote(ICollateralRepairAuctionPriceFeed feed, uint256 atTime, bool requireFresh, SecurityPoolRepairAuctionBindings.Config memory config) private view returns (bool) {
+	function _fundedQuote(ICollateralRepairAuctionPriceFeed feed, uint256 atTime, bool requireFresh, PoolBindings.RepairAuctionConfig memory config) private view returns (bool) {
 		uint256 settled = feed.lastSettlementTimestamp();
 		return
 			settled != 0 &&
@@ -395,7 +395,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	}
 	/// @dev REP that backs one lot at the protocol floor at `price`, and that
 	/// amount rounded up to the REP grid.
-	function _lotFloor(uint256 price, SecurityPoolRepairAuctionBindings.Config memory config) private view returns (uint256 required, uint256 floor) {
+	function _lotFloor(uint256 price, PoolBindings.RepairAuctionConfig memory config) private view returns (uint256 required, uint256 floor) {
 		required = requiredRepOf(lotAttoEth, price, config.securityMultiplierBps, SecurityPoolUtils.BPS_DENOMINATOR);
 		uint256 grid = config.repGrid;
 		floor = Math.ceilDiv(required, grid) * grid;

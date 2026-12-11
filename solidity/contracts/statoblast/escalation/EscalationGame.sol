@@ -16,7 +16,7 @@ import { ReputationToken } from '../../ReputationToken.sol';
 import { IQuestionLedger } from '../interfaces/IQuestionLedger.sol';
 import { IEscalationGameEvents, IEscalationGameCarrySource } from '../interfaces/IEscalationGame.sol';
 import { EscalationGameRepCustody } from './EscalationGameRepCustody.sol';
-import { EscalationGameBindings } from '../libraries/bindings/EscalationGameBindings.sol';
+import { QuestionBindings } from '../libraries/bindings/QuestionBindings.sol';
 import { CheckedCast } from '../../CheckedCast.sol';
 import { EscalationGameMath } from './EscalationGameMath.sol';
 import { ISecurityPool } from '../interfaces/ISecurityPool.sol';
@@ -98,11 +98,11 @@ contract EscalationGame is IEscalationGameEvents {
 
 	/// @notice The question ledger this game resolves. The shared implementation has none, so it cannot be used.
 	function questionLedger() public view returns (IQuestionLedger) {
-		return IQuestionLedger(payable(EscalationGameBindings.read().questionLedger));
+		return IQuestionLedger(payable(QuestionBindings.readGame().questionLedger));
 	}
 
 	function repToken() public view returns (ReputationToken) {
-		return ReputationToken(EscalationGameBindings.read().repToken);
+		return ReputationToken(QuestionBindings.readGame().repToken);
 	}
 
 	function disputeStakedRepByVaultAttoRep(address vault) public view returns (uint256 amountAttoRep) {

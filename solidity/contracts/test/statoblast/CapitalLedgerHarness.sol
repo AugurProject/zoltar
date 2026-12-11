@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolCommitmentIndexBindings } from '../../statoblast/libraries/bindings/SecurityPoolCommitmentIndexBindings.sol';
-import { SecurityPoolCapitalFeeStreamsBindings } from '../../statoblast/libraries/bindings/SecurityPoolCapitalFeeStreamsBindings.sol';
-import { SecurityPoolCapitalBindings } from '../../statoblast/libraries/bindings/SecurityPoolCapitalBindings.sol';
+import { CapitalBindings } from '../../statoblast/libraries/bindings/CapitalBindings.sol';
 
 import { SecurityPoolCapitalLedger } from '../../statoblast/securityPool/capital/SecurityPoolCapitalLedger.sol';
 import { SecurityPoolCapitalState } from '../../statoblast/securityPool/capital/SecurityPoolCapitalState.sol';
@@ -55,16 +53,16 @@ contract CapitalLedgerTestComponents {
 	function createCapital(address pool, Zoltar zoltar, uint248 universeId, uint256 multiplier, uint256 minimumCommitment, address forkAuthority) external returns (SecurityPoolCapitalLedger) {
 		address rep = address(zoltar.getRepToken(universeId));
 		return
-			SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, SecurityPoolCapitalBindings.encode(SecurityPoolCapitalBindings.Config({universeId: universeId, repToken: address(rep), securityPool: address(pool), zoltar: address(zoltar), securityMultiplierBps: multiplier, minimumCommitmentAttoEth: minimumCommitment, lifecycleDelegate: address(lifecycleDelegate), repairAuctionDelegate: address(repairAuctionDelegate), settlement: address(pool), forkAuthority: address(forkAuthority)}))));
+			SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, CapitalBindings.encodeLedger(CapitalBindings.LedgerConfig({universeId: universeId, repToken: address(rep), securityPool: address(pool), zoltar: address(zoltar), securityMultiplierBps: multiplier, minimumCommitmentAttoEth: minimumCommitment, lifecycleDelegate: address(lifecycleDelegate), repairAuctionDelegate: address(repairAuctionDelegate), settlement: address(pool), forkAuthority: address(forkAuthority)}))));
 	}
 	function createIndex(address authority) external returns (SecurityPoolCommitmentIndex) {
 		return
-			SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, SecurityPoolCommitmentIndexBindings.encode(SecurityPoolCommitmentIndexBindings.Config({capitalLedger: address(authority)}))));
+			SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, CapitalBindings.encodeCommitmentIndex(CapitalBindings.CommitmentIndexConfig({capitalLedger: address(authority)}))));
 	}
 	/// @dev Purchase fees vest over one day and resolution fees over three.
 	function createStreams(address authority) external returns (ICapitalFeeStreams) {
 		return
-			ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, SecurityPoolCapitalFeeStreamsBindings.encode(SecurityPoolCapitalFeeStreamsBindings.Config({capitalLedger: address(authority), purchaseFeePeriod: uint48(1 days), resolutionFeePeriod: uint48(3 days)}))));
+			ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, CapitalBindings.encodeFeeStreams(CapitalBindings.FeeStreamsConfig({capitalLedger: address(authority), purchaseFeePeriod: uint48(1 days), resolutionFeePeriod: uint48(3 days)}))));
 	}
 }
 

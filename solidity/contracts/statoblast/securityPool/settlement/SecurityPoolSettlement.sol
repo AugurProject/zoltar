@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolSettlementBindings } from '../../libraries/bindings/SecurityPoolSettlementBindings.sol';
+import { SettlementBindings } from '../../libraries/bindings/SettlementBindings.sol';
 
 import { SecurityPoolReporterLedger } from '../reporting/SecurityPoolReporterLedger.sol';
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
@@ -72,11 +72,11 @@ contract SecurityPoolSettlement {
 
 	/// @notice The security pool that created this custody and authenticates its callbacks.
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SecurityPoolSettlementBindings.read().securityPool);
+		return ISecurityPool(SettlementBindings.readCustody().securityPool);
 	}
 
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolSettlementBindings.read().collateralToken);
+		return IERC20(SettlementBindings.readCustody().collateralToken);
 	}
 
 	modifier onlySecurityPool() {

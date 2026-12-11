@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SecurityPoolReporterLedgerBindings } from '../../libraries/bindings/SecurityPoolReporterLedgerBindings.sol';
+import { PoolBindings } from '../../libraries/bindings/PoolBindings.sol';
 
 import { Zoltar } from '../../../Zoltar.sol';
 import { IERC20 } from '../../../IERC20.sol';
@@ -68,11 +68,11 @@ contract SecurityPoolReporterLedger is ISecurityPoolReporterLedger {
 	event ReporterFinalityScheduled(address indexed game, uint48 finalAfter);
 
 	function securityPool() public view returns (address) {
-		return SecurityPoolReporterLedgerBindings.read().securityPool;
+		return PoolBindings.readReporter().securityPool;
 	}
 
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolReporterLedgerBindings.read().zoltar);
+		return Zoltar(PoolBindings.readReporter().zoltar);
 	}
 
 	modifier onlySecurityPool() {

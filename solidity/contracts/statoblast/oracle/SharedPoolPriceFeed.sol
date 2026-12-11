@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
-import { SharedPoolPriceFeedBindings } from '../libraries/bindings/SharedPoolPriceFeedBindings.sol';
+import { OracleBindings } from '../libraries/bindings/OracleBindings.sol';
 
 import { OraclePriceMath } from './OraclePriceMath.sol';
 import { Collateral } from '../../Collateral.sol';
@@ -137,13 +137,13 @@ contract SharedPoolPriceFeed {
 	}
 
 	function securityPool() public view returns (ISecurityPool) {
-		return ISecurityPool(SharedPoolPriceFeedBindings.read().securityPool);
+		return ISecurityPool(OracleBindings.readFeed().securityPool);
 	}
 	function universeId() public view returns (uint248) {
-		return SharedPoolPriceFeedBindings.read().universeId;
+		return OracleBindings.readFeed().universeId;
 	}
 	function reputationToken() public view returns (ReputationToken) {
-		return ReputationToken(SharedPoolPriceFeedBindings.read().reputationToken);
+		return ReputationToken(OracleBindings.readFeed().reputationToken);
 	}
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
 		return securityPool().initialReportPriorityFeeAttoEthPerGas();
@@ -156,7 +156,7 @@ contract SharedPoolPriceFeed {
 	}
 
 	function aggregateExposureAttoEth() public view returns (uint256) {
-		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
 		return ISecurityPool(config.securityPool).oracleExposure(config.universeId);
 	}
 
@@ -187,7 +187,7 @@ contract SharedPoolPriceFeed {
 	/// the collateral liability budget. Neither budget may be inferred from the other
 	/// using an unchallenged proposed price.
 	function minimumToken2ReportAttoRep() public view returns (uint256) {
-		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
 		return
 			Math.ceilDiv(ISecurityPool(config.securityPool).oracleRepExposure(config.universeId), OPEN_INTEREST_DIVIDER);
 	}
@@ -265,7 +265,7 @@ contract SharedPoolPriceFeed {
 
 	/// @dev The caller funds the report and becomes its sponsor.
 	function _requestPrice(uint256 proposedRepPerEthPrice, uint256 requestedInitialAttoWeth, uint256 bountyAttoEth, uint32 callbackGasLimit) private returns (uint256 reportId) {
-		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
 		require(ISecurityPool(config.securityPool).forkController().isPriceReportingOpen(config.universeId), 'Security pool reporting window closed');
 		require(bountyAttoEth >= _minimumSettlementBounty(callbackGasLimit), 'Oracle bounty too small');
 		require(msg.value >= bountyAttoEth, 'Not enough ETH for oracle bounty');
@@ -390,7 +390,7 @@ contract SharedPoolPriceFeed {
 		// A failing operation itself consumes only its own allowance and rolls back
 		// only that operation. Later operations are still attempted in order.
 		require(gasleft() > uint256(batch.gasLimit) + REPORT_OPERATION_GAS_OVERHEAD, 'Report operations gas too low');
-		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
 		address ledger = address(ISecurityPool(config.securityPool).capitalLedger(config.universeId));
 		for (uint256 index = 0; index < batch.operations.length; index++) {
 			IReportOperations.Operation storage operation = batch.operations[index];
@@ -434,7 +434,7 @@ contract SharedPoolPriceFeed {
 	function _validateSettledReport(uint256 reportId, uint256 amount1, uint256 amount2) private view returns (PriceReportRejectionReason reason, uint256 priceTimestamp, uint256 price) {
 		// Before activation, closing is anchored to the native recap deadline.
 		// A later callback must reject the candidate without replacing its frozen quote.
-		SharedPoolPriceFeedBindings.Config memory config = SharedPoolPriceFeedBindings.read();
+		OracleBindings.FeedConfig memory config = OracleBindings.readFeed();
 		if (!ISecurityPool(config.securityPool).forkController().isPriceReportingOpen(config.universeId))
 			return (PriceReportRejectionReason.ReportingClosed, 0, 0);
 		(, , , uint48 finalReportTimestamp, , , , , , , , , uint24 numReports, , , , , , , ) = openOracle.storedGame(reportId);
