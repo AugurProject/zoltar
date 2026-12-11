@@ -117,6 +117,18 @@ increase catalogue coverage.
   intermediate invariants. `TokenHistory.contextual` embeds the earlier history
   without dropping any premise. Physical lock and subsequent positive-debit
   rejection also hold in compatible arbitrary contexts.
+- `actualWrappedMint` and `actualWrappedBurn` derive endpoint, checked supply
+  addition and available-balance guards from successful current private-wrapper
+  execution. Their exact storage effects preserve allowance readback and both
+  well-formed storage maps.
+- `LiquidityHistory.preserves` interleaves those actual wrappers with complete
+  four-method token-call segments. One initial readback, ordinary-call history
+  and well-formed state derive all intermediate invariants; no per-step
+  arithmetic-readiness or well-formedness premise is added. Burns retain the
+  ordinary domain `src ≠ lock`; private `_burn` itself has no such source guard.
+  The combined history proves the physical minimum lock, positive bounded
+  supply, subsequent positive lock-debit rejection and public reinitialization
+  refusal. `ContextHistory.liquidity` embeds the earlier token history.
 - `Initializer.sourcePrefix` checks the exact current public initializer prefix
   through its supply guard, retaining the entire later suffix. The complete
   current internal `totalSupply` getter and guard execution reject every
@@ -185,7 +197,12 @@ spending/clearing, expired second-permit rollback and positive lock-debit
 rejection after maximum approval. All 59 earlier fixtures remain unchanged.
 Four additional public initializer-selector fixtures cover reentrancy, expiry,
 a false low-byte entry flag with nonzero upper bits, and nonpayable rollback.
-All 62 earlier fixtures remain unchanged. There are 66 fixtures in total.
+All 62 earlier fixtures remain unchanged. Four further fixtures interleave public
+approval/spending with private mint/burn, reject public reinitialization after
+that mixed execution, and cover a mint to the lock followed by ordinary burn.
+The fourth is an explicit outside-domain witness: private `_burn(lock, 1000)`
+can reduce the lock to zero. No nonexistent guard is assumed. All 66 earlier
+fixtures remain unchanged. There are 70 fixtures in total.
 
 ## Domain and remaining boundary
 
@@ -202,12 +219,15 @@ the current model's default block environment. The single-permit lemmas accept
 an arbitrary compatible source context; the signed fixtures separately use
 chain ID 1 and timestamp 100. `ContextHistory` permits a different block or
 transaction context at each step, with current contract tables, zero call value
-and a fixed contract address.
+and a fixed contract address. `LiquidityHistory` additionally includes actual
+private mint/burn execution, with ordinary burns excluding the lock. The current
+pair removal site burns `msg.sender`; lifting that source-site correspondence
+through the complete public call and its callbacks remains open.
 
 The final logical balances must be shared by the ordinary call history and the
 concrete-write history. Their correspondence is not yet derived from complete
 successful public initialization and pair liquidity-call/callback executions. Actual
-interleavings of all four token methods now derive physical correspondence,
+interleavings of all four token methods and the private mint/burn wrappers derive physical correspondence,
 ordinary call history and well-formed maps from one initial state. The initial
 logical call history and physical readbacks remain explicit; the token history
 does not establish successful public initialization, addition or removal.
