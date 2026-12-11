@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as ledgerArtifact, statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact, test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact } from '../../types/contractArtifact'
@@ -83,10 +84,10 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		const id = await authorize(alice, 100n * E)
 		await demand(100n * E)
 		await price((3n * E) / 2n)
-		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))]).toEqual([158n * E, 100n * E, E / 2n])
+		expect([...(await readOwnerCollateral(alice, ledger, alice.account.address))]).toEqual([158n * E, 100n * E, E / 2n])
 		await withdraw(alice, E / 2n)
 		expect((await position(id)).rep).toBe((315n * E) / 2n)
-		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))]).toEqual([(315n * E) / 2n, 100n * E, 0n])
+		expect([...(await readOwnerCollateral(alice, ledger, alice.account.address))]).toEqual([(315n * E) / 2n, 100n * E, 0n])
 		await expect(withdraw(alice, 1n)).rejects.toThrow('Owner collateral too low')
 		expect(await healthy()).toBe(100n * E)
 	})
@@ -216,7 +217,7 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		expect((await position(id)).ethFees).toBeGreaterThanOrEqual(200n * E)
 		expect((await position(id)).rep).toBe(105n * E)
 		expect(await healthy()).toBe(0n)
-		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))]).toEqual([105n * E, 100n * E, 0n])
+		expect([...(await readOwnerCollateral(alice, ledger, alice.account.address))]).toEqual([105n * E, 100n * E, 0n])
 		const before = await collateralBalance(alice, harness, alice.account.address)
 		await writeContractAndWait(alice, () => alice.writeContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'claimEarnings', args: [alice.account.address] }))
 		const after = await collateralBalance(alice, harness, alice.account.address)
@@ -233,8 +234,8 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		await demand(100n * E)
 		await price(E, 5)
 		await getAnvilWindowEthereum().advanceTime(6n)
-		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))]).toEqual([200n * E, 100n * E, 0n])
-		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [bob.account.address] }))]).toEqual([77n * E, 0n, 77n * E])
+		expect([...(await readOwnerCollateral(alice, ledger, alice.account.address))]).toEqual([200n * E, 100n * E, 0n])
+		expect([...(await readOwnerCollateral(alice, ledger, bob.account.address))]).toEqual([77n * E, 0n, 77n * E])
 		await expect(withdraw(alice, 1n)).rejects.toThrow('Capital price stale')
 		await withdraw(bob, 77n * E)
 		expect((await account(bob)).freeAttoRep).toBe(0n)
@@ -278,7 +279,7 @@ describe('Statoblast: owner-wide deposited collateral', () => {
 		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'setFork', args: [forkTime] }))
 		// The harness plays the fork coordinator, which keeps the backing the ledger froze.
 		expect(await alice.readContract({ abi: harnessArtifact.abi, address: harness, functionName: 'frozenBackingAttoRep' })).toBe(158n * E)
-		expect([...(await alice.readContract({ abi: ledgerArtifact.abi, address: ledger, functionName: 'ownerCollateral', args: [alice.account.address] }))]).toEqual([158n * E, 100n * E, 0n])
+		expect([...(await readOwnerCollateral(alice, ledger, alice.account.address))]).toEqual([158n * E, 100n * E, 0n])
 		await writeContractAndWait(alice, () => alice.writeContract({ abi: harnessArtifact.abi, address: harness, functionName: 'exportChoice', args: [alice.account.address] }))
 		await expect(withdraw(alice, 1n)).rejects.toThrow('Capital universe inactive')
 		await withdraw(bob, 77n * E)

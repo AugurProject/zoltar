@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact, statoblast_SharedPoolPriceFeed_SharedPoolPriceFeed as feedArtifact, statoblast_SecurityPoolRepairAuction_SecurityPoolRepairAuction as auctionArtifact } from '../../types/contractArtifact'
@@ -20,7 +21,7 @@ describe('Statoblast: remaining accepted-price assumptions (#1344)', () => {
 		await expect(withdraw()).rejects.toThrow('Owner collateral too low')
 		await fixture.refreshPrice(fixture.base.questionId, unit / 4n)
 		await withdraw()
-		expect((await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]).toBe(60n * unit)
+		expect((await readOwnerCollateral(owner, capital.address, owner.account.address))[0]).toBe(60n * unit)
 		await fixture.refreshPrice(fixture.base.questionId, unit)
 		expect((await owner.readContract({ ...capital, functionName: 'totals' }))[2]).toBe(0n)
 	})

@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
@@ -7,7 +8,6 @@ import {
 	statoblast_QuestionLedger_QuestionLedger as poolArtifact,
 	statoblast_QuestionForker_QuestionForker as forkerArtifact,
 	statoblast_EscalationGame_EscalationGame as gameArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 } from '../../types/contractArtifact'
 import { writeContractAndWait } from '../../testSupport/simulator/utils/clients'
 import { DAY } from '../../testSupport/simulator/utils/constants'
@@ -56,12 +56,12 @@ describe('Statoblast: shared fork deadlines and fixed outcomes', () => {
 		expect([...(await owner.readContract({ ...branch, functionName: 'choices', args: [fixture.base.genesisUniverse, owner.account.address] }))]).toEqual([1n, true])
 		const child = getChildUniverseId(fixture.base.genesisUniverse, 1)
 		const capital = await owner.readContract({ ...securityPool(), functionName: 'capitalLedger', args: [child] })
-		const before = await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [owner.account.address] })
+		const before = await readOwnerCollateral(owner, capital, owner.account.address)
 		for (const offset of [0n, 1n]) {
 			await fixture.base.mockWindow.setTime(choice + offset)
 			await expect(fixture.other().simulateContract({ ...branch, functionName: 'choose', args: [fixture.base.genesisUniverse, 2n] })).rejects.toThrow('Fork choice window closed')
 		}
-		expect(await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [owner.account.address] })).toEqual(before)
+		expect(await readOwnerCollateral(owner, capital, owner.account.address)).toEqual(before)
 	})
 
 	test.each([false, true])('shared branch activation uses fixed phase boundaries (own: %s)', async own => {

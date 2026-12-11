@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { zeroAddress } from '@zoltar/core-shared/evm/ethereum'
 import { getQuestionId } from '@zoltar/zoltar-shared/questions/questionId'
@@ -78,17 +79,17 @@ describe('Statoblast: native fork reporter registration', () => {
 		await fixture.refreshPrice(fixture.base.questionId, 4n * unit)
 		await fixture.base.mockWindow.advanceTime(3_601n)
 		await fixture.refreshPrice(fixture.base.questionId, 4n * unit)
-		const before = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
-		const keeperPrincipal = (await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]
+		const before = await readOwnerCollateral(owner, capital.address, reporter.account.address)
+		const keeperPrincipal = (await readOwnerCollateral(owner, capital.address, owner.account.address))[0]
 		const token = getRepTokenAddress(fixture.base.genesisUniverse)
 		const keeperWallet = await getERC20Balance(owner, token, owner.account.address)
 		expect(before[1]).toBe(200n * unit)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'takeOver', args: [target.positionId, 100n * unit, 0n, 0n] }))
-		const after = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
+		const after = await readOwnerCollateral(owner, capital.address, reporter.account.address)
 		// A fully elapsed auction transfers half the pledged principal for this half-commitment fill.
 		expect(after[0]).toBe(before[0] / 2n)
 		expect(after[1]).toBe(100n * unit)
-		expect((await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]).toBe(keeperPrincipal + before[0] / 2n)
+		expect((await readOwnerCollateral(owner, capital.address, owner.account.address))[0]).toBe(keeperPrincipal + before[0] / 2n)
 		expect(await getERC20Balance(owner, token, owner.account.address)).toBe(keeperWallet)
 		expect(await escrow()).toBe(originalEscrow)
 		expect(await deposits()).toEqual(originalDeposits)
@@ -129,15 +130,15 @@ describe('Statoblast: native fork reporter registration', () => {
 		await manipulatePriceOracle(owner, fixture.base.mockWindow, oracle, 4n * unit, 100n * unit)
 		await fixture.base.mockWindow.advanceTime(3_601n)
 		await manipulatePriceOracle(owner, fixture.base.mockWindow, oracle, 4n * unit, 100n * unit)
-		const before = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
-		const keeperPrincipal = (await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]
+		const before = await readOwnerCollateral(owner, capital.address, reporter.account.address)
+		const keeperPrincipal = (await readOwnerCollateral(owner, capital.address, owner.account.address))[0]
 		const keeperWallet = await getERC20Balance(owner, token, owner.account.address)
 		expect(before[1]).toBe(200n * unit)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...capital, functionName: 'takeOver', args: [target.positionId, 100n * unit, 0n, 0n] }))
-		const after = await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [reporter.account.address] })
+		const after = await readOwnerCollateral(owner, capital.address, reporter.account.address)
 		expect(after[0]).toBe(before[0] / 2n)
 		expect(after[1]).toBe(100n * unit)
-		expect((await owner.readContract({ ...capital, functionName: 'ownerCollateral', args: [owner.account.address] }))[0]).toBe(keeperPrincipal + before[0] / 2n)
+		expect((await readOwnerCollateral(owner, capital.address, owner.account.address))[0]).toBe(keeperPrincipal + before[0] / 2n)
 		expect(await getERC20Balance(owner, token, owner.account.address)).toBe(keeperWallet)
 		expect(await deposits()).toEqual(local)
 		expect(await escrow()).toBe(totalEscrow)

@@ -12,6 +12,7 @@ import {
 	statoblast_QuestionLedger_QuestionLedger,
 	statoblast_SecurityPool_SecurityPool,
 	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger,
+	statoblast_SecurityPoolCapitalLens_SecurityPoolCapitalLens,
 	statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex,
 	statoblast_SecurityPoolForkCoordinator_SecurityPoolForkCoordinator,
 	statoblast_tokens_ShareToken_ShareToken,
@@ -246,11 +247,13 @@ async function readPoolRow(read: ReadWatchlistBatch, client: ReadClient, block: 
 	}
 	if (capital.status !== 'success' || capital.result === zeroAddress) return row
 	const ledger = capital.result
+	const [lens] = await read([{ abi: capitalAbi, address: ledger, functionName: 'lens' }])
+	if (lens.status !== 'success') return row
 	const [price, demand, totals, position, account, index, conservativePrice, multiplier] = await read([
 		{ abi: capitalAbi, address: ledger, functionName: 'isPriceValid' },
 		{ abi: capitalAbi, address: ledger, functionName: 'demandAttoEth' },
 		{ abi: capitalAbi, address: ledger, functionName: 'totals' },
-		{ abi: capitalAbi, address: ledger, functionName: 'ownerCollateral', args: [owner ?? zeroAddress] },
+		{ abi: statoblast_SecurityPoolCapitalLens_SecurityPoolCapitalLens.abi, address: lens.result, functionName: 'ownerCollateral', args: [ledger, owner ?? zeroAddress] },
 		{ abi: capitalAbi, address: ledger, functionName: 'ownerAccount', args: [owner ?? zeroAddress] },
 		{ abi: capitalAbi, address: ledger, functionName: 'commitmentIndex' },
 		{ abi: capitalAbi, address: ledger, functionName: 'ownerConservativePrice', args: [owner ?? zeroAddress] },

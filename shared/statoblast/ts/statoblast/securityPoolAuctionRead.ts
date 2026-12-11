@@ -3,6 +3,7 @@ import type { SecurityPoolReadClient } from './securityPoolRead.js'
 import { decodeAddress, decodeBool, decodeFields, decodeUint } from './securityPoolDecoding.js'
 
 const abi = parseAbi([
+	'function lens() view returns (address)',
 	'function collateralToken() view returns (address)',
 	'function minimumCommitmentAttoEth() view returns (uint256)',
 	'function branches(uint248 universeId) view returns (uint248 parent,uint256 outcome,uint256 chosenBacking,uint256 chosenCommitment,uint256 parentCash,bool prepared,bool started,address repairAuction,uint64 fixedRoot)',
@@ -46,7 +47,7 @@ const abi = parseAbi([
 	'function bidderBidId(address bidder,uint256 index) view returns (uint256)',
 	'function bids(uint256 id) view returns (address bidder,bool settled,bool claimed,uint256 lots,uint256 minimumAttoRepPerLot)',
 	'function previewBid(uint256 id) view returns ((address bidder,uint256 filledLots,uint256 usedAttoEth,uint256 principalAttoRep,uint256 refundAttoEth) fill)',
-	'function repairAuctionPositions(uint256[] bidIds) view returns ((address bidder,uint256 principal,uint256 commitment,uint48 liquidationStarted,bool claimed,uint256 earnedAttoEth)[] results)',
+	'function repairAuctionPositions(address ledger,uint256[] bidIds) view returns ((address bidder,uint256 principal,uint256 commitment,uint48 liquidationStarted,bool claimed,uint256 earnedAttoEth)[] results)',
 	'function unclaimedRepairAuctionBids(address owner) view returns (uint256)',
 	'function importing() view returns (bool)',
 	'function clearing() view returns (uint256 attoRepPerLot,uint256 filledLots,uint256 raisedAttoEth,uint256 soldAttoRep,bool raiseLimitReached)',
@@ -217,7 +218,7 @@ export async function loadSecurityPoolAuctionSnapshot(parameters: { client: Auct
 		const size = Number(remaining < BigInt(pageSize) ? remaining : BigInt(pageSize))
 		const pageBids = await Promise.all(Array.from({ length: size }, (_, offset) => readBid(decodeUint(start + BigInt(offset), 'Bid ID'))))
 		const claimableIds = pageBids.filter(bid => bid.claimable).map(bid => bid.id)
-		const ledgerPositions = claimableIds.length === 0 ? [] : decodeRepairAuctionPositions(await read(capitalLedger, 'repairAuctionPositions', [claimableIds]), claimableIds.length)
+		const ledgerPositions = claimableIds.length === 0 ? [] : decodeRepairAuctionPositions(await read(decodeAddress(await read(capitalLedger, 'lens'), 'Capital lens'), 'repairAuctionPositions', [capitalLedger, claimableIds]), claimableIds.length)
 		const bids = pageBids.map((bid): SecurityPoolAuctionBid => {
 			const index = claimableIds.indexOf(bid.id)
 			const current = index === -1 ? undefined : ledgerPositions[index]
@@ -314,7 +315,7 @@ export async function loadSecurityPoolAuctionClaimableBidIds(client: AuctionRead
 	const unclaimed: bigint[] = []
 	for (let start = 0; start < claimable.length; start += 64) {
 		const chunk = claimable.slice(start, start + 64)
-		const positions = decodeRepairAuctionPositions(await read(snapshot.capitalLedger, 'repairAuctionPositions', [chunk]), chunk.length)
+		const positions = decodeRepairAuctionPositions(await read(decodeAddress(await read(snapshot.capitalLedger, 'lens'), 'Capital lens'), 'repairAuctionPositions', [snapshot.capitalLedger, chunk]), chunk.length)
 		positions.forEach((position, index) => {
 			const id = chunk[index]
 			if (id === undefined || position.bidder !== snapshot.bidder) throw new Error('Auction capital position identity mismatch.')

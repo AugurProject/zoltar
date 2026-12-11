@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { concatHex, encodeFunctionData, hexToBytes } from '@zoltar/core-shared/evm/ethereum'
 import {
@@ -122,7 +123,7 @@ describe('Statoblast: composed capital economics and fork intent', () => {
 					if (entry === undefined) throw new Error('Missing custody expectation')
 					const owner = await fixture.owner(i)
 					const position = await fixture.position(owner.positionId)
-					const collateral = await sender.readContract({ ...fixture.capital, functionName: 'ownerCollateral', args: [fixture.client(i).account.address] })
+					const collateral = await readOwnerCollateral(sender, fixture.capital.address, fixture.client(i).account.address)
 					expect(collateral[0]).toBe(entry.principal)
 					expect(collateral[1]).toBe(entry.commitment)
 					expect(position.remainingCommitment).toBe(entry.remaining)

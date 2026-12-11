@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as artifact, statoblast_SecurityPoolCommitmentIndex_SecurityPoolCommitmentIndex as indexArtifact, test_statoblast_CapitalLedgerHarness_CapitalLedgerHarness as harnessArtifact } from '../../types/contractArtifact'
@@ -84,7 +85,7 @@ describe('capital repairs never leave a position between the liquidation and con
 		// Bob executes Mallory's own ready request; her principal stays hers.
 		await serve(bob, malloryId)
 		expect((await position(malloryId)).commitment).toBe(0n)
-		expect((await mallory.readContract({ abi: artifact.abi, address: ledger, functionName: 'ownerCollateral', args: [mallory.account.address] })).withdrawable).toBe((10715n * E) / 100n)
+		expect((await readOwnerCollateral(mallory, ledger, mallory.account.address)).withdrawable).toBe((10715n * E) / 100n)
 		expect((await preview(bobId)).status).toBe(READY)
 		await serve(bob, bobId)
 		expect((await position(bobId)).commitment).toBe(0n)

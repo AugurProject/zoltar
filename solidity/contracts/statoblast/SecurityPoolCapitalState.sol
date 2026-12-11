@@ -12,38 +12,6 @@ import { IERC20 } from '../IERC20.sol';
 import { Zoltar } from '../Zoltar.sol';
 import { Math } from './openOracle/openzeppelin/contracts/utils/math/Math.sol';
 
-/// @dev The ledger getters the static previews (`previewCollateral` and
-/// `previewRepairAuctionPositions`) read, since they run in the delegate's own empty context.
-interface ICapitalHost {
-	function securityPool() external view returns (address);
-	function securityMultiplierBps() external view returns (uint256);
-	function minimumCommitmentAttoEth() external view returns (uint256);
-	function ownerAccount(address owner) external view returns (SecurityPoolCapitalState.Owner memory);
-	function commitmentIndex() external view returns (SecurityPoolCommitmentIndex);
-	function repairAuctionCohort()
-		external
-		view
-		returns (
-			ISecurityPoolRepairAuctionCapital adapter,
-			uint96 positionId,
-			uint256 remainingLots,
-			uint256 repPerLot,
-			uint256 commitmentPerLot,
-			uint256 unallocatedFeesAttoEth,
-			uint256 feesPerLot,
-			uint256 feesPerLotRemainder
-		);
-	function forkAuthority() external view returns (address);
-	function importing() external view returns (bool);
-	function exported(address owner) external view returns (bool);
-	function isPriceValid() external view returns (bool);
-	function ownerConservativePrice(address owner) external view returns (uint256);
-	function demandAttoEth() external view returns (uint256);
-	function conservativePrice() external view returns (uint256);
-	function zoltar() external view returns (Zoltar);
-	function universeId() external view returns (uint248);
-}
-
 /// @dev Exact shared storage for the custody ledger and its delegates.
 /// Under delegatecall the delegates read their bindings from the clone's code; only the
 /// ledger holds assets or authorizes calls. Keep all mutable ledger state here.
@@ -178,16 +146,6 @@ abstract contract SecurityPoolCapitalState {
 		uint256 feesPerLot;
 		/// @dev The scaled division remainder carried into the next accrual.
 		uint256 feesPerLotRemainder;
-	}
-	/// @dev Liquidation and earnings describe an unclaimed winning bid's share of
-	/// the cohort. A claimed bid's lots belong to its bidder's account.
-	struct RepairAuctionPosition {
-		address bidder;
-		uint256 principal;
-		uint256 commitment;
-		uint48 liquidationStarted;
-		bool claimed;
-		uint256 earnedAttoEth;
 	}
 	RepairAuctionCohort public repairAuctionCohort;
 

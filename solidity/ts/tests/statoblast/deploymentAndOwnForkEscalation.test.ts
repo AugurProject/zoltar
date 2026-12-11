@@ -1,3 +1,4 @@
+import { readOwnerCollateral } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { encodeAbiParameters, parseAbiParameters, encodeFunctionData, isHex, type Address, type Hash } from '@zoltar/core-shared/evm/ethereum'
 import { MAX_ORACLE_INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS } from '@zoltar/statoblast-shared/initialReport/oracleInitialReport'
@@ -11,7 +12,6 @@ import {
 	statoblast_tokens_ShareToken_ShareToken as shareArtifact,
 	statoblast_EscalationGame_EscalationGame as gameArtifact,
 	statoblast_SecurityPoolReporterLedger_SecurityPoolReporterLedger as reporterArtifact,
-	statoblast_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact,
 	Zoltar_Zoltar as zoltarArtifact,
 } from '../../types/contractArtifact'
 import { createWriteClient, writeContractAndWait } from '../../testSupport/simulator/utils/clients'
@@ -256,7 +256,7 @@ describe('Statoblast: security pool namespaces and own-fork claims', () => {
 			const payout = (await getERC20Balance(owner, getRepTokenAddress(child), sender.account.address)) - before
 			expect(payout).toBe(amount + (amount * 3n) / 5n)
 			paid += payout
-			expect((await owner.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [sender.account.address] }))[0]).toBe(0n)
+			expect((await readOwnerCollateral(owner, capital, sender.account.address))[0]).toBe(0n)
 		}
 		const remaining = await escrow()
 		expect(paid + remaining).toBe(originalEscrow)

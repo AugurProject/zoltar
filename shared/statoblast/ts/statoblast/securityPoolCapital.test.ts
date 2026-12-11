@@ -14,6 +14,7 @@ import {
 	type SecurityPoolReadClient,
 } from './securityPool.js'
 
+const lens: Address = '0x0000000000000000000000000000000000000011'
 const owner: Address = '0x0000000000000000000000000000000000000001'
 const securityPool: Address = '0x0000000000000000000000000000000000000002'
 const capitalLedger: Address = '0x0000000000000000000000000000000000000003'
@@ -72,6 +73,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
 		getForkChoiceDeadline: 0n,
 		getForkRecapitalizationDeadline: 0n,
 		ownerAccount: { freeAttoRep: 0n, feesAttoEth: 3n, targetHealthFactorBps: 12_000n, positionId: 1n },
+		lens,
 		ownerCollateral: [260n, 20n, 17n],
 		accountOf: { owner, batch: 0n, rep: 200n, commitment: 20n, maxHealthyPrice: 20n, releasedRep: 60n, ethFees: 11n, remainingCommitment: 0n },
 		liquidationStarted: 0n,
@@ -163,6 +165,8 @@ describe('personal security pool capital SDK', () => {
 		})
 		expect(snapshot.positions.map(position => position.id)).toEqual([1n])
 		expect(snapshot.positions[0]).toMatchObject({ releasedRep: 60n, commitment: 20n })
+		expect(calls.find(call => call.functionName === 'lens')).toMatchObject({ address: capitalLedger, blockNumber: 42n })
+		expect(calls.find(call => call.functionName === 'ownerCollateral')).toMatchObject({ address: lens, args: [capitalLedger, owner], blockNumber: 42n })
 		expect(new Set(calls.map(call => call.blockNumber))).toEqual(new Set([42n]))
 		expect(calls.filter(call => call.functionName === 'accountOf')).toHaveLength(1)
 		expect(calls.filter(call => call.functionName === 'getForkChoiceDeadline' || call.functionName === 'getForkRecapitalizationDeadline').map(call => call.address)).toEqual([forkController, forkController])

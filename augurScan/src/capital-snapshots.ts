@@ -257,7 +257,7 @@ const unclaimedRepairAuctionLots = async (ledger: Address, adapter: Address, own
 	if (count === 0n) return undefined
 	const indexes = Array.from({ length: Number(count) }, (_, index) => BigInt(index))
 	const bidIds = await Promise.all(indexes.map(async index => quantity(await call(adapter, 'securityPoolRepairAuction', 'bidderBidId', [owner, index]), 'bidderBidId')))
-	const positions = await call(ledger, 'securityPoolCapitalLedger', 'repairAuctionPositions', [bidIds])
+	const positions = await call(address(await call(ledger, 'securityPoolCapitalLedger', 'lens'), 'lens'), 'securityPoolCapitalLens', 'repairAuctionPositions', [ledger, bidIds])
 	if (!Array.isArray(positions) || positions.length !== bidIds.length) throw new Error('repairAuctionPositions returned an invalid list')
 	let principal = 0n
 	let commitment = 0n
@@ -287,7 +287,12 @@ export const capitalOwnerSnapshot = async (ledger: Address, owner: Address, read
 	const call = caller(read)
 	const state = await ledgerState(ledger, read)
 	const kind = 'securityPoolCapitalLedger'
-	const [rawAccount, rawCollateral, ownerPrice, rawCohort] = await Promise.all([call(ledger, kind, 'ownerAccount', [owner]), call(ledger, kind, 'ownerCollateral', [owner]), call(ledger, kind, 'ownerConservativePrice', [owner]), call(ledger, kind, 'repairAuctionCohort')])
+	const [rawAccount, rawCollateral, ownerPrice, rawCohort] = await Promise.all([
+		call(ledger, kind, 'ownerAccount', [owner]),
+		call(address(await call(ledger, kind, 'lens'), 'lens'), 'securityPoolCapitalLens', 'ownerCollateral', [ledger, owner]),
+		call(ledger, kind, 'ownerConservativePrice', [owner]),
+		call(ledger, kind, 'repairAuctionCohort'),
+	])
 	const account = struct(rawAccount, 'ownerAccount')
 	const collateral = tuple(rawCollateral, 3, 'ownerCollateral')
 	const cohort = tuple(rawCohort, 8, 'repairAuctionCohort')

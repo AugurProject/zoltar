@@ -527,6 +527,7 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 				case 'capitalLedger':
 				case 'capital':
 					return address(91)
+				case 'lens':
 				case 'commitmentIndex':
 					return address(92)
 				case 'settlement':
@@ -709,7 +710,6 @@ function refundBackfillClient(_walletVaultRegistered = false, overrides: RefundB
 	})
 	return { client, contractReads, pool, collateralRepairAuction }
 }
-
 describe('anchored ecosystem discovery', () => {
 	test.each([0n, 1n, 1_111_894_317n])('preserves the anchored base fee %s in oracle funding reads', async baseFeePerGas => {
 		const fake = refundBackfillClient(false, { baseFeePerGas })

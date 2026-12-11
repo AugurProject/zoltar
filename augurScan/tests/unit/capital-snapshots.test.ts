@@ -5,6 +5,7 @@ import { capitalPositionRisk } from '../../src/operations.ts'
 import { normalizeSnapshotTarget, type StateRead, sampleEntityStateWithRead } from '../../src/snapshots.ts'
 
 const ledger = getAddress('0x1111111111111111111111111111111111111111')
+const lens = getAddress('0x1313131313131313131313131313131313131313')
 const index = getAddress('0x2222222222222222222222222222222222222222')
 const securityPool = getAddress('0x3333333333333333333333333333333333333333')
 const feed = getAddress('0x4444444444444444444444444444444444444444')
@@ -19,6 +20,7 @@ const book = getAddress('0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB')
 const services = getAddress('0xCcCCccccCCCCcCCCCCCcCcCccCcCCCcCcccccccC')
 const kinds: Readonly<Record<string, string>> = {
 	[ledger]: 'securityPoolCapitalLedger',
+	[lens]: 'securityPoolCapitalLens',
 	[index]: 'securityPoolCommitmentIndex',
 	[securityPool]: 'securityPool',
 	[zoltar]: 'zoltar',
@@ -31,6 +33,7 @@ const kinds: Readonly<Record<string, string>> = {
 
 type Outputs = Readonly<Record<string, readonly unknown[] | ((args: readonly unknown[]) => readonly unknown[])>>
 const ledgerOutputs: Outputs = {
+	lens: [lens],
 	securityPool: [securityPool],
 	universeId: [3n],
 	commitmentIndex: [index],
@@ -259,7 +262,7 @@ test('a bidder reports its unclaimed bids and the winning lots outside its accou
 		unclaimedRepairAuctionBids: (args: readonly unknown[]) => [args[0] === owner ? 2n : 0n],
 		bidderBidCount: (args: readonly unknown[]) => [args[0] === owner ? BigInt(bidIds.length) : 0n],
 		bidderBidId: (args: readonly unknown[]) => [bidIds[Number(args[1])]],
-		repairAuctionPositions: (args: readonly unknown[]) => [Array.isArray(args[0]) ? args[0].map(lots) : []],
+		repairAuctionPositions: (args: readonly unknown[]) => [Array.isArray(args[1]) ? args[1].map(lots) : []],
 	}
 	// A fresh bidder: `ownerCollateral` is empty, so the unclaimed lots supply the principal, commitment, earnings and clock.
 	const fresh = await sample({
@@ -282,7 +285,7 @@ test('a bidder reports its unclaimed bids and the winning lots outside its accou
 		repairAuctionPendingEarnedAttoEth: '5',
 	})
 	// The bids are read in one batched call.
-	expect(calls.filter(call => call === 'securityPoolCapitalLedger.repairAuctionPositions')).toEqual(['securityPoolCapitalLedger.repairAuctionPositions'])
+	expect(calls.filter(call => call === 'securityPoolCapitalLens.repairAuctionPositions')).toEqual(['securityPoolCapitalLens.repairAuctionPositions'])
 
 	// A bidder without a live position keeps fees from earlier positions; the unclaimed lots' earnings add to them.
 	const earlier = await sample({
@@ -302,7 +305,7 @@ test('a bidder reports its unclaimed bids and the winning lots outside its accou
 	const losing = await sample({
 		...auction,
 		unclaimedRepairAuctionBids: [1n],
-		repairAuctionPositions: (args: readonly unknown[]) => [Array.isArray(args[0]) ? args[0].map(bidId => ({ ...lots(bidId), ...(bidId === 2n ? { claimed: true, positionId: 7n, earnedAttoEth: 0n } : {}) })) : []],
+		repairAuctionPositions: (args: readonly unknown[]) => [Array.isArray(args[1]) ? args[1].map(bidId => ({ ...lots(bidId), ...(bidId === 2n ? { claimed: true, positionId: 7n, earnedAttoEth: 0n } : {}) })) : []],
 	})
 	expect(losing).toMatchObject({ positionId: '7', principalAttoRep: '520', pledgedAttoRep: '500', unclaimedFeesAttoEth: '5', repairAuctionUnclaimedBids: '1' })
 	expect(losing?.['repairAuctionPendingBidIds']).toBeUndefined()

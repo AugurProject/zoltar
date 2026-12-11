@@ -1,3 +1,4 @@
+import { readOwnerCollateral, readRepairAuctionPositions } from '../../testSupport/capitalLens'
 import { describe, expect, test } from 'bun:test'
 import { getOpenOracleGameTuple, getOpenOracleHelperTuple } from '@zoltar/open-oracle-shared/openOracle/openOracle'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
@@ -81,10 +82,10 @@ describe('Statoblast: report sponsor takeover priority', () => {
 		await fixture.base.mockWindow.advanceTime(481n)
 		await openOracleSettle(fixture.owner(), report)
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
-		const receiver = await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [sponsor.account.address] })
+		const receiver = await readOwnerCollateral(sponsor, capital().address, sponsor.account.address)
 		expect(receiver[1]).toBeGreaterThan(0n)
 		expect(receiver[1]).toBe(100n * unit)
-		const source = await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [fixture.owner().account.address] })
+		const source = await readOwnerCollateral(sponsor, capital().address, fixture.owner().account.address)
 		expect(source[0] + receiver[0]).toBe(3400n * unit)
 		expect(receiver[0]).toBe(3400n * unit)
 		expect(source[1] + receiver[1]).toBe(100n * unit)
@@ -116,7 +117,7 @@ describe('Statoblast: report sponsor takeover priority', () => {
 			expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
 			expect(await sponsor.readContract({ ...capital(), functionName: 'isPriceValid' })).toBe(true)
 			expect(await sponsor.readContract({ ...capital(), functionName: 'ownerAccount', args: [sponsor.account.address] })).toEqual(before)
-			expect((await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [fixture.owner().account.address] }))[1]).toBe(100n * unit)
+			expect((await readOwnerCollateral(sponsor, capital().address, fixture.owner().account.address))[1]).toBe(100n * unit)
 		})
 	}
 	test('only the canonical feed can execute a sponsor intent', async () => {
@@ -166,8 +167,8 @@ describe('Statoblast: report sponsor takeover priority', () => {
 		const id = await context.owner.readContract({ abi: feedArtifact.abi, address: context.feed, functionName: 'pendingReportId' })
 		await context.mock.advanceTime(481n)
 		await openOracleSettle(context.other, id)
-		expect((await context.owner.readContract({ ...ledger, functionName: 'repairAuctionPositions', args: [[winner.id]] }))[0]?.claimed).toBe(!failure)
-		expect((await context.owner.readContract({ ...ledger, functionName: 'ownerCollateral', args: [sponsor.account.address] }))[1]).toBe(failure ? 0n : 3n * unit)
+		expect((await readRepairAuctionPositions(context.owner, ledger.address, [winner.id]))[0]?.claimed).toBe(!failure)
+		expect((await readOwnerCollateral(context.owner, ledger.address, sponsor.account.address))[1]).toBe(failure ? 0n : 3n * unit)
 	})
 	test('a starved takeover callback remains recoverable with sponsor priority', async () => {
 		const { sponsor, feed, intent } = await prepare()
@@ -190,11 +191,11 @@ describe('Statoblast: report sponsor takeover priority', () => {
 		await openOracleSettle(attacker, report)
 		expect(await sponsor.readContract({ ...feed, functionName: 'reportOutcome', args: [report] })).toBe(1n)
 		expect(await sponsor.readContract({ ...feed, functionName: 'acceptedEpoch' })).toBe(epoch + 1n)
-		const repaired = await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [sponsor.account.address] })
+		const repaired = await readOwnerCollateral(sponsor, capital().address, sponsor.account.address)
 		expect(repaired[1]).toBeGreaterThan(0n)
 		expect(repaired[1]).toBe(100n * unit)
 		expect(repaired[0]).toBe(3400n * unit)
-		const remaining = await sponsor.readContract({ ...capital(), functionName: 'ownerCollateral', args: [fixture.owner().account.address] })
+		const remaining = await readOwnerCollateral(sponsor, capital().address, fixture.owner().account.address)
 		expect(remaining[0] + repaired[0]).toBe(3400n * unit)
 	})
 })

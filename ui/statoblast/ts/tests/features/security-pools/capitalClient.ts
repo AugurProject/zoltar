@@ -153,6 +153,7 @@ export function capitalClient(initial = capitalSnapshot()) {
 				importing: snapshot.importing,
 				exported: snapshot.exported,
 				ownerAccount: snapshot.ownerAccount,
+				lens: capital,
 				ownerCollateral: [snapshot.ownerPrincipalAttoRep, snapshot.ownerCommitmentAttoEth, snapshot.withdrawableAttoRep],
 				unclaimedRepairAuctionBids: snapshot.unclaimedRepairAuctionBids,
 				totals: [snapshot.totalPledgedAttoRep, snapshot.totalCommitmentAttoEth, snapshot.healthyCommitmentAttoEth],

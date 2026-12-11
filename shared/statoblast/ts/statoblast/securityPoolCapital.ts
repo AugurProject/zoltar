@@ -10,6 +10,7 @@ function minimumHealthMessage() {
 }
 
 const abi = parseAbi([
+	'function lens() view returns (address)',
 	'function unclaimedRepairAuctionBids(address owner) view returns (uint256)',
 	'function originUniverseId() view returns (uint248)',
 	'function capitalLedger(uint248 universeId) view returns (address)',
@@ -45,7 +46,7 @@ const abi = parseAbi([
 	'function exported(address owner) view returns (bool)',
 	'function checkpoint()',
 	'function ownerAccount(address owner) view returns ((uint256 freeAttoRep,uint256 feesAttoEth,uint256 targetHealthFactorBps,uint96 positionId) account)',
-	'function ownerCollateral(address owner) view returns (uint256 principal,uint256 commitment,uint256 withdrawable)',
+	'function ownerCollateral(address ledger,address owner) view returns (uint256 principal,uint256 commitment,uint256 withdrawable)',
 	'function totals() view returns (uint256 rep,uint256 commitment,uint256 healthy)',
 	'function currentBatch() view returns (uint96)',
 	'function nextBatch() view returns (uint96)',
@@ -365,7 +366,7 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		read(capitalLedger, 'importing'),
 		owner === undefined ? false : read(capitalLedger, 'exported', [owner]),
 		owner === undefined ? undefined : read(capitalLedger, 'ownerAccount', [owner]),
-		owner === undefined ? [0n, 0n, 0n] : read(capitalLedger, 'ownerCollateral', [owner]),
+		owner === undefined ? [0n, 0n, 0n] : read(decodeAddress(await read(capitalLedger, 'lens'), 'Capital lens'), 'ownerCollateral', [capitalLedger, owner]),
 		read(capitalLedger, 'totals'),
 		read(zoltar, 'getForkTime', [universeId]),
 		read(forkController, 'getForkChoiceDeadline', [universeId]),

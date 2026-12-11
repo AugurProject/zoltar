@@ -142,6 +142,7 @@ export function securityPoolClient(overrides: Record<string, unknown> = {}) {
 		importing: false,
 		exported: false,
 		ownerAccount: snapshot.ownerAccount,
+		lens: snapshot.capitalLedger,
 		ownerCollateral: [0n, 0n, 0n],
 		totals: [snapshot.totalPledgedAttoRep, snapshot.totalCommitmentAttoEth, 0n],
 		getForkTime: 0n,

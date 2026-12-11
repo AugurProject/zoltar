@@ -1,3 +1,4 @@
+import { readRepairAuctionPositions, readOwnerCollateral } from '../testSupport/capitalLens'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import { decodeEventLog, encodeDeployData, getAddress, parseAbiItem, toEventSelector, type Address, type Hex } from '@zoltar/core-shared/evm/ethereum'
 import { useIsolatedAnvilNode } from '../testSupport/simulator/useIsolatedAnvilNode'
@@ -150,7 +151,11 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 					if (unclaimed !== expectedUnclaimed) throw new Error(`${label}: bidder ${holder.address} has ${unclaimed} unclaimed bids, expected ${expectedUnclaimed}: ${context()}`)
 					let ownerEarned = account.feesAttoEth
 					if (account.positionId !== 0n) ownerEarned += (await caller.readContract({ abi: indexArtifact.abi, address: index, functionName: 'accountOf', args: [account.positionId] })).ethFees
-					const views = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'repairAuctionPositions', args: [bidsOf(holder).map(bid => bid.id)] })
+					const views = await readRepairAuctionPositions(
+						caller,
+						capital,
+						bidsOf(holder).map(bid => bid.id),
+					)
 					for (const [slot, bid] of bidsOf(holder).entries()) {
 						const position = views[slot]
 						if (position === undefined) throw new Error(`${label}: bid ${bid.id} view missing`)
@@ -160,7 +165,7 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 						if (position.principal !== bid.lots * repPerLot || position.commitment !== bid.lots * LOT) throw new Error(`${label}: bid ${bid.id} principal ${position.principal} commitment ${position.commitment}, expected ${bid.lots} lots: ${context()}`)
 						ownerEarned += position.earnedAttoEth
 					}
-					const collateral = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [holder.address] })
+					const collateral = await readOwnerCollateral(caller, capital, holder.address)
 					// Unclaimed lots stay in the cohort, outside the bidder's own account.
 					if (collateral[0] !== claimedLotsOf(holder) * repPerLot - holder.takeoverReward || collateral[1] !== claimedLotsOf(holder) * LOT - holder.removed) throw new Error(`${label}: ownerCollateral of ${holder.address} is ${collateral[0]}/${collateral[1]}: ${context()}`)
 					earned += ownerEarned
@@ -173,7 +178,7 @@ describe('audit fuzz: capital auction cohort owned by bidders', () => {
 						if (deviation > BigInt(2 * credits + bidsOf(holder).length + 1)) throw new Error(`${label}: bidder ${holder.address} earned ${ownerEarned}, exact ${expectedScaled}/${totalLots}: ${context()}`)
 					}
 				}
-				const keeperPrincipal = await caller.readContract({ abi: capitalArtifact.abi, address: capital, functionName: 'ownerCollateral', args: [keeper.account.address] })
+				const keeperPrincipal = await readOwnerCollateral(caller, capital, keeper.account.address)
 				expect(keeperPrincipal[0]).toBe(keeperDeposit + owners.reduce((sum, holder) => sum + holder.takeoverReward, 0n))
 				if (earned > credited) throw new Error(`${label}: winners are owed ${earned} of ${credited} credited: ${context()}`)
 				const [ledgerCash, deferredCash] = await Promise.all([capital, harness].map(address => caller.readContract({ abi: wethArtifact.abi, address: weth, functionName: 'balanceOf', args: [address] })))
