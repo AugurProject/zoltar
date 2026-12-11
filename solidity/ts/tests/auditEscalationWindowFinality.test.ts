@@ -45,7 +45,7 @@ describe("audit: a carried game's resumed curve keeps game, settlement book and 
 		if (typeof block !== 'object' || block === null || !('timestamp' in block) || typeof block.timestamp !== 'string') throw new Error('Latest block has no timestamp')
 		return BigInt(block.timestamp)
 	}
-	const forkUnrelatedAndMaterializeYesChild = async (source: Address) => {
+	const forkUnrelatedAndMaterializeYesChild = async (source: Address, materializeDelay = 0n) => {
 		const owner = fixture.owner()
 		const universe = fixture.base.genesisUniverse
 		const question = { ...fixture.base.questionData, title: 'Audit unrelated fork question', endTime: (await fixture.base.mockWindow.getTime()) - 1n }
@@ -61,6 +61,7 @@ describe("audit: a carried game's resumed curve keeps game, settlement book and 
 		await fixture.base.mockWindow.setTime(forkTime + 63n * DAY)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'startBranch', args: [universe, 1n] }))
 		await writeContractAndWait(owner, () => owner.writeContract({ ...branch, functionName: 'finalizeBranch', args: [child] }))
+		if (materializeDelay !== 0n) await fixture.base.mockWindow.setTime((await fixture.base.mockWindow.getTime()) + materializeDelay)
 		await writeContractAndWait(owner, () => owner.writeContract({ ...forker(), functionName: 'materialize', args: [source, child, true] }))
 		const pool = await owner.readContract({ ...securityPool(), functionName: 'getQuestionLedger', args: [fixture.base.questionId, child] })
 		return { pool, game: await gameFor(pool), universe: child }
@@ -127,5 +128,29 @@ describe("audit: a carried game's resumed curve keeps game, settlement book and 
 		expect(final.frozen).not.toBe(0n)
 		await writeContractAndWait(honest, () => honest.writeContract({ abi: reporterArtifact.abi, address: reporterLedger, functionName: 'checkpoint', args: [child.universe] }))
 		expect((await schedules(child.game, child.universe)).reporterFinal).toBe(true)
+	})
+
+	// #1954: the branch clock runs from activation, so a continuation materialized after its inherited deadline has
+	// passed there must be final in the game, the settlement book and the reporter ledger alike, at one deadline.
+	test('a late materialization finalizes the game, settlement book and reporter ledger at one deadline', async () => {
+		const honest = fixture.other()
+		await fixture.prepare()
+		await fixture.mint(10n * unit)
+		await fixture.base.mockWindow.setTime(fixture.base.questionData.endTime + 1n)
+		await deposit(honest, sourcePool(), YES, 150n * unit)
+		await deposit(fixture.owner(), sourcePool(), NO, 100n * unit)
+		const parentEnd = await readGame(await gameFor(sourcePool()), 'getEscalationGameEndDate')
+		await fixture.base.mockWindow.setTime(parentEnd - 600n)
+		const child = await forkUnrelatedAndMaterializeYesChild(sourcePool(), 90n * DAY)
+		const reporterLedger = await honest.readContract({ ...securityPool(), functionName: 'reporters' })
+		await writeContractAndWait(honest, () => honest.writeContract({ abi: reporterArtifact.abi, address: reporterLedger, functionName: 'checkpoint', args: [child.universe] }))
+		const late = await schedules(child.game, child.universe)
+		expect(await readGame(child.game, 'forkResumed')).toBe(true)
+		expect(late.bookEnd).toBe(late.gameEnd)
+		expect(late.reporterEnd).toBe(late.gameEnd)
+		expect(late.gameEnd).toBeLessThan(await latestBlockTimestamp())
+		expect(await readGame(child.game, 'getFinalQuestionResolution')).toBe(BigInt(YES))
+		expect(late.frozen).not.toBe(0n)
+		expect(late.reporterFinal).toBe(true)
 	})
 })
