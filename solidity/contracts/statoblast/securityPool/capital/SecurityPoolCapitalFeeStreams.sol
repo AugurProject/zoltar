@@ -42,7 +42,8 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	/// that creates it. Fees accrue from creation.
 	function initialize() external onlyCapitalLedger {
 		require(releasedThrough == 0, 'Fee streams initialized');
-		require(rewardDuration(PURCHASE_FEES) != 0 && rewardDuration(RESOLUTION_FEES) != 0, 'Invalid fee duration');
+		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		require(config.purchaseFeePeriod != 0 && config.resolutionFeePeriod != 0, 'Invalid fee duration');
 		releasedThrough = CheckedCast.toUint48(block.timestamp);
 	}
 
@@ -77,28 +78,35 @@ contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 
 	/// @notice Return income both schedules earned since the previous checkpoint.
 	function release(uint48 until) public onlyCapitalLedger returns (uint256 ethAmount) {
+		return _releaseSchedules(until);
+	}
+
+	function _releaseSchedules(uint48 until) private returns (uint256 ethAmount) {
 		require(until <= block.timestamp, 'Future fee checkpoint');
-		ethAmount = _release(PURCHASE_FEES, until) + _release(RESOLUTION_FEES, until);
+		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		ethAmount =
+			_release(PURCHASE_FEES, config.purchaseFeePeriod, until) +
+			_release(RESOLUTION_FEES, config.resolutionFeePeriod, until);
 		releasedThrough = until;
 	}
 
 	/// @notice Checkpoint old eligibility before the authority changes it. Returns
 	/// all income earned since the previous checkpoint for the authority to credit.
 	function checkpoint() external onlyCapitalLedger returns (uint256 ethAmount) {
-		if (block.timestamp > releasedThrough) return release(CheckedCast.toUint48(block.timestamp));
+		if (block.timestamp > releasedThrough) return _releaseSchedules(CheckedCast.toUint48(block.timestamp));
 	}
 
 	/// @dev Future quote times are permitted. They do not release any assets.
 	function preview(uint48 until) external view returns (uint256 ethAmount) {
-		(uint256 purchase, ) = _preview(PURCHASE_FEES, rewardDuration(PURCHASE_FEES), until);
-		(uint256 resolution, ) = _preview(RESOLUTION_FEES, rewardDuration(RESOLUTION_FEES), until);
+		SecurityPoolCapitalFeeStreamsBindings.Config memory config = SecurityPoolCapitalFeeStreamsBindings.read();
+		(uint256 purchase, ) = _preview(PURCHASE_FEES, config.purchaseFeePeriod, until);
+		(uint256 resolution, ) = _preview(RESOLUTION_FEES, config.resolutionFeePeriod, until);
 		return purchase + resolution;
 	}
 
-	/// @dev Reads the schedule's bound duration once and passes it down.
-	function _release(uint8 kind, uint48 until) private returns (uint256 ethAmount) {
+	/// @dev Both schedules share one configuration read; each keeps its own duration.
+	function _release(uint8 kind, uint48 duration, uint48 until) private returns (uint256 ethAmount) {
 		Schedule storage schedule = schedules[kind];
-		uint48 duration = rewardDuration(kind);
 		uint48 expiredId;
 		(ethAmount, expiredId) = _preview(kind, duration, until);
 		schedule.lastEthIntegralNumerator += ethAmount * duration;

@@ -147,9 +147,10 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// @notice Sizes the lots before any price report so reports can reserve the maximum
 	/// winning liability. The fork coordinator calls this once, right after creating the clone.
 	function initialize() external {
-		require(msg.sender == forkAuthority() && lotAttoEth == 0, 'Collateral repair auction initialization unavailable');
-		uint256 minimumLot = minimumLotAttoEth();
-		uint256 shortfall = shortfallAttoEth();
+		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		require(msg.sender == config.forkAuthority && lotAttoEth == 0, 'Collateral repair auction initialization unavailable');
+		uint256 minimumLot = config.minimumLotAttoEth;
+		uint256 shortfall = config.shortfallAttoEth;
 		(targetLots, lotAttoEth) = _coveringLots(shortfall, Math.max(1, shortfall / minimumLot), minimumLot);
 	}
 
@@ -157,30 +158,31 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// winning commitments and the REP inventory before any bid is accepted.
 	/// Bidding then runs until `closesAt`.
 	function open() external nonReentrant {
-		uint256 deadline = closesAt();
-		uint256 inventory = inventoryAttoRep();
+		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		uint256 deadline = config.closesAt;
+		uint256 inventory = config.inventoryAttoRep;
 		require(!opened && block.timestamp < deadline, 'Collateral repair auction opening unavailable');
 		require(deadline - block.timestamp >= 1 days, 'Collateral repair auction requires one day of bidding');
 		require(targetLots != 0 && inventory != 0, 'Collateral repair auction has no saleable lots');
-		ICollateralRepairAuctionPriceFeed feed = _priceFeed();
-		require(address(feed) != address(0) && _fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE), 'Collateral repair auction quote is not funded and fresh');
+		ICollateralRepairAuctionPriceFeed feed = _priceFeed(config);
+		require(address(feed) != address(0) && _fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE, config), 'Collateral repair auction quote is not funded and fresh');
 		uint256 price = feed.conservativePrice();
 		openingConservativePrice = price;
-		(uint256 required, uint256 floor) = _lotFloor(price);
+		(uint256 required, uint256 floor) = _lotFloor(price, config);
 		// Fewer, larger lots bound REP-grid rounding while still covering the
 		// whole deficit. A single full-deficit lot is the liveness exception.
 		while (targetLots > 1 && (floor - required) * 100 >= required) {
-			(targetLots, lotAttoEth) = _coveringLots(shortfallAttoEth(), targetLots / 2, minimumLotAttoEth());
-			(required, floor) = _lotFloor(price);
+			(targetLots, lotAttoEth) = _coveringLots(config.shortfallAttoEth, targetLots / 2, config.minimumLotAttoEth);
+			(required, floor) = _lotFloor(price, config);
 		}
 		// A positive lot at a positive price needs at least one REP grid unit.
 		minimumCollateralAttoRepPerLot = floor;
 		require(floor <= inventory, 'Collateral repair auction inventory cannot back one lot');
-		require(_fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE), 'Collateral repair auction quote does not cover final lots');
+		require(_fundedQuote(feed, block.timestamp, REQUIRE_FRESH_QUOTE, config), 'Collateral repair auction quote does not cover final lots');
 		require(targetLots <= type(uint128).max / lotAttoEth, 'Auction ETH target is outside the supported range');
 		require(inventory <= Constants.MAX_ATTO_REP, 'Auction REP inventory is outside the supported range');
 		// The inventory backs at least one grid-aligned lot floor, so the maximum bid is positive.
-		uint256 maximum = inventory - (inventory % repGrid());
+		uint256 maximum = inventory - (inventory % config.repGrid);
 		maximumBidAttoRepPerLot = maximum;
 		opened = true;
 		emit RepairAuctionOpened(deadline, lotAttoEth, targetLots, inventory, price, floor, maximum);
@@ -196,11 +198,12 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	function submitBid(uint256 lots, uint256 minimumAttoRepPerLot) external nonReentrant returns (uint256 bidId) {
 		require(minimumAttoRepPerLot >= minimumCollateralAttoRepPerLot, 'Auction bid does not back its lots');
 		require(opened, 'Auction is not accepting bids');
-		require(block.timestamp < closesAt(), 'Auction bidding window is closed');
+		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		require(block.timestamp < config.closesAt, 'Auction bidding window is closed');
 		uint256 lot = lotAttoEth;
 		require(lots > 0 && lots <= type(uint128).max / lot, 'Auction bid must fund exact whole ETH lots');
 		require(lots * lot <= type(uint128).max - depositedAttoEth, 'Auction deposits exceed the supported range');
-		require(minimumAttoRepPerLot > 0 && minimumAttoRepPerLot % repGrid() == 0, 'Auction bid must use the REP price grid');
+		require(minimumAttoRepPerLot > 0 && minimumAttoRepPerLot % config.repGrid == 0, 'Auction bid must use the REP price grid');
 		require(minimumAttoRepPerLot <= maximumBidAttoRepPerLot, 'Auction bid exceeds the REP inventory per lot');
 		// Equal limits fill in submission order, so a new bid ranks after every equal one.
 		require(!_isBidExcluded(minimumAttoRepPerLot), 'Better bids already exclude this bid');
@@ -213,8 +216,8 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		root = _insert(root, uint96(bidId));
 		bidderIds[msg.sender].push(bidId);
 		emit BidSubmitted(bidId, msg.sender, lots, minimumAttoRepPerLot);
-		Collateral.pull(collateralToken(), msg.sender, address(this), lots * lot);
-		capital().registerRepairAuctionBidder(msg.sender);
+		Collateral.pull(IERC20(config.collateralToken), msg.sender, address(this), lots * lot);
+		SecurityPoolCapitalLedger(config.capital).registerRepairAuctionBidder(msg.sender);
 	}
 
 	/// @notice Closing never requires a bidder transaction. The quote is tested
@@ -227,17 +230,18 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// same call, and the coordinator moves `soldAttoRep` of its inventory to capital custody
 	/// and burns the rest.
 	function finalize() external nonReentrant returns (Clearing memory result) {
-		address authority = forkAuthority();
-		uint256 deadline = closesAt();
+		SecurityPoolRepairAuctionBindings.Config memory config = SecurityPoolRepairAuctionBindings.read();
+		address authority = config.forkAuthority;
+		uint256 deadline = config.closesAt;
 		require(msg.sender == authority, 'Only collateral repair auction fork authority');
 		require(!finalized && block.timestamp >= deadline, 'Collateral repair auction closing unavailable');
 		finalized = true;
 		if (opened) {
-			ICollateralRepairAuctionPriceFeed feed = _priceFeed();
+			ICollateralRepairAuctionPriceFeed feed = _priceFeed(config);
 			// A final-day observation survives short settlement delays, while an
 			// unattended auction cannot silently reuse its week-old opening quote.
 			bool eligible =
-				_fundedQuote(feed, deadline, ALLOW_EXPIRED_QUOTE) &&
+				_fundedQuote(feed, deadline, ALLOW_EXPIRED_QUOTE, config) &&
 					deadline - feed.lastSettlementTimestamp() <= 1 days;
 			// A higher closing price does not cancel the sale: one marginally higher
 			// report would otherwise void every funded bid and leave the branch
@@ -245,7 +249,7 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 			// that backs it at the closing conservative price, and fewer lots fill
 			// when the inventory cannot provide that.
 			uint256 floorAttoRepPerLot;
-			if (eligible) (, floorAttoRepPerLot) = _lotFloor(feed.conservativePrice());
+			if (eligible) (, floorAttoRepPerLot) = _lotFloor(feed.conservativePrice(), config);
 			result = _clear(eligible ? targetLots : 0, floorAttoRepPerLot);
 			clearing = result;
 		}
@@ -254,12 +258,12 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		// than one raw collateral unit per lot once the deficit spans at least one minimum
 		// commitment, and otherwise by up to the minimum lot. The child book
 		// accepts at most the deficit, and the surplus has no owner, so it is burned.
-		uint256 shortfall = shortfallAttoEth();
+		uint256 shortfall = config.shortfallAttoEth;
 		if (result.raisedAttoEth > shortfall) {
-			Collateral.send(collateralToken(), Constants.BURN_ADDRESS, result.raisedAttoEth - shortfall);
+			Collateral.send(IERC20(config.collateralToken), Constants.BURN_ADDRESS, result.raisedAttoEth - shortfall);
 			result.raisedAttoEth = shortfall;
 		}
-		Collateral.send(collateralToken(), authority, result.raisedAttoEth);
+		Collateral.send(IERC20(config.collateralToken), authority, result.raisedAttoEth);
 	}
 
 	function bidPosition(uint256 bidId) public view returns (BidPosition memory position) {
@@ -386,23 +390,24 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		return bidderIds[bidder][index];
 	}
 
-	function _priceFeed() private view returns (ICollateralRepairAuctionPriceFeed) {
-		return ICollateralRepairAuctionPriceFeed(securityPool().priceFeed(universeId()));
+	function _priceFeed(SecurityPoolRepairAuctionBindings.Config memory config) private view returns (ICollateralRepairAuctionPriceFeed) {
+		return ICollateralRepairAuctionPriceFeed(ISecurityPool(config.securityPool).priceFeed(config.universeId));
 	}
-	function _fundedQuote(ICollateralRepairAuctionPriceFeed feed, uint256 atTime, bool requireFresh) private view returns (bool) {
+	function _fundedQuote(ICollateralRepairAuctionPriceFeed feed, uint256 atTime, bool requireFresh, SecurityPoolRepairAuctionBindings.Config memory config) private view returns (bool) {
 		uint256 settled = feed.lastSettlementTimestamp();
 		return
 			settled != 0 &&
 			settled <= atTime &&
 			(!requireFresh || feed.priceValidUntil() > atTime) &&
-			feed.acceptedExposureLimitAttoEth() >= securityPool().oracleExposure(universeId()) &&
-			feed.acceptedRepExposureLimitAttoRep() >= inventoryAttoRep();
+			feed.acceptedExposureLimitAttoEth() >=
+				ISecurityPool(config.securityPool).oracleExposure(config.universeId) &&
+			feed.acceptedRepExposureLimitAttoRep() >= config.inventoryAttoRep;
 	}
 	/// @dev REP that backs one lot at the protocol floor at `price`, and that
 	/// amount rounded up to the REP grid.
-	function _lotFloor(uint256 price) private view returns (uint256 required, uint256 floor) {
-		required = requiredRepOf(lotAttoEth, price, securityMultiplierBps(), SecurityPoolUtils.BPS_DENOMINATOR);
-		uint256 grid = repGrid();
+	function _lotFloor(uint256 price, SecurityPoolRepairAuctionBindings.Config memory config) private view returns (uint256 required, uint256 floor) {
+		required = requiredRepOf(lotAttoEth, price, config.securityMultiplierBps, SecurityPoolUtils.BPS_DENOMINATOR);
+		uint256 grid = config.repGrid;
 		floor = Math.ceilDiv(required, grid) * grid;
 	}
 	/// @dev Equal lots of at least the minimum commitment that together cover the
