@@ -195,6 +195,11 @@ contract TradingMockQuestionLedger {
 	uint256 public settlementCollateralAttoEth;
 	TradingMockSettlementSender public immutable settlementSender = new TradingMockSettlementSender();
 	bool public paysNoCollateral;
+	bool private nativeRedemptionCallback;
+
+	function configureNativeRedemptionCallback(bool enabled) external {
+		nativeRedemptionCallback = enabled;
+	}
 
 	function configureRedemption(bool noCollateral) external {
 		paysNoCollateral = noCollateral;
@@ -254,6 +259,10 @@ contract TradingMockQuestionLedger {
 	}
 
 	function redeemCompleteSet(uint256 amount) external {
+		if (nativeRedemptionCallback) {
+			(bool success, ) = msg.sender.call('');
+			require(success, 'Redemption ETH callback');
+		}
 		uint256 ethAmount = attoSharesToAttoEth(amount);
 		shareToken.burnCompleteSets(universeId, msg.sender, amount);
 		shareTokenSupplyAttoShares -= amount;
