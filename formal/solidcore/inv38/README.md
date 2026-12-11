@@ -11,7 +11,7 @@ with mint, burn, transfer and allowance storage readback. Successful public
 It also checks actual internal spending and complete public rejection of positive lock debits after
 ordinary approval histories. Actual interleaved ordinary approvals and
 delegated transfers now derive the ordinary call history and physical readback together. The complete public
-initializer and multi-call permit history lift remain open, so this checkpoint does not
+initializer and pair liquidity-call/callback correspondence remain open, so this checkpoint does not
 increase catalogue coverage.
 
 ## Checked results
@@ -95,7 +95,21 @@ increase catalogue coverage.
   transient maps are well formed. One finite nonce-key separation premise
   frames the admitted LP and allowance keys. The existing no-lock-signature
   domain requires the permit owner to differ from the lock. This is a
-  single-call result, not a multi-call permit-history correspondence.
+  single-call result. `actualPermitWf` additionally derives well-formed output
+  maps, including the actual precompile-world adoption; approval, direct and
+  delegated transfer entrypoints now derive the same property.
+- `TokenHistory.preserves` lifts actual interleavings of all four token methods:
+  `approve`, `transfer`, `transferFrom` and `permit`. One initial physical
+  readback, ordinary call history and well-formed state supply all intermediate
+  readbacks, checked arithmetic and map well-formedness as conclusions. One
+  finite account/pair/nonce footprint covers the trace. There is no per-step
+  well-formedness or zero-lock-allowance premise.
+- `TokenHistory.physicalLocked` derives the physical 1,000-unit minimum,
+  positive bounded supply and zero represented lock-owned allowances from that
+  actual token history. Its `noPositiveLockDebit` executes the complete current
+  rejection of a subsequent positive delegated lock debit. Zero-value lock
+  spending remains admitted. `Auth.AuthorizationCalls` independently covers
+  approval/permit-only histories without an initialized-LP history premise.
 - `initializedBooks` and `physicalInitialization` prove both primitive mint
   writes, including a recipient equal to the lock. The logical supply is the
   scale, and both mints to the lock increase its balance by that full scale.
@@ -140,7 +154,10 @@ use independently signed public secp256k1 test vectors and the actual built-in
 precompile, with chain ID 1, source-context self address 4 and timestamp 100.
 They cover valid, maximum and zero approvals, replay, expiry, wrong signer,
 nonce overflow, invalid signature parts and nonpayable rollback. All earlier
-43 fixtures remain unchanged. There are 53 fixtures in total.
+43 fixtures remain unchanged. Six additional mixed-call fixtures exercise permit
+followed by finite/maximal delegated spending, direct transfer, approval
+clearing, self-transfer and positive lock-debit rejection across the precompile
+boundary. All 53 earlier fixtures remain unchanged. There are 59 fixtures in total.
 
 ## Domain and remaining boundary
 
@@ -152,14 +169,18 @@ the lock has amount zero. Pre-initialization approvals by other owners need not
 be empty. Physical proofs use finite account/key separation, not global hash
 injectivity.
 
+`TokenHistory` and `Auth.AuthorizationCalls` use `Transfer.callContext`, with
+the current model's default block environment. The single-permit lemmas accept
+an arbitrary compatible source context; the signed fixtures separately use
+chain ID 1 and timestamp 100.
+
 The final logical balances must be shared by the ordinary call history and the
 concrete-write history. Their correspondence is not yet derived from complete
-public initializer and permit executions. Interleaved public approvals and
-delegated transfers now derive their physical correspondence and ordinary call
-history from actual calls; direct transfers are now included in the same
-interleaving history. A complete single permit additionally derives its LP and
-allowance readbacks; carrying well-formed storage through multi-call permit
-histories remains open.
+public initialization and pair liquidity-call/callback executions. Actual
+interleavings of all four token methods now derive physical correspondence,
+ordinary call history and well-formed maps from one initial state. The initial
+logical call history and physical readbacks remain explicit; the token history
+is not an execution of the complete public initializer, addition or removal.
 Initial physical zero/readback and foreign-slot separation are explicit. The generated primitive
 refinement does not silently turn the source census into that missing history
 lift. No calldata-decoder, EVM bytecode or gas theorem is claimed.
