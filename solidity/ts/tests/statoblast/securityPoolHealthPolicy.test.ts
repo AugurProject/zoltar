@@ -1,3 +1,4 @@
+import { takeoverRequest } from '../../testSupport/simulator/utils/contracts/takeover'
 import { minimumSecurityPoolHealthFactorBps } from '@zoltar/statoblast-shared/statoblast/securityPool'
 import { beforeAll, describe, expect, test } from 'bun:test'
 import type { Address } from '@zoltar/core-shared/evm/ethereum'
@@ -142,7 +143,7 @@ describe('Statoblast: owner health policy', () => {
 		const id = await authorize(alice, 100n * E)
 		await demand(100n * E)
 		await price((E * 11n) / 10n)
-		await expect(writeContractAndWait(keeper, () => keeper.writeContract({ abi: artifact.abi, address: ledger, functionName: 'takeOver', args: [id, 100n * E, 0n, 0n] }))).rejects.toThrow('Adverse observation missing')
+		await expect(writeContractAndWait(keeper, async () => keeper.sendTransaction(await takeoverRequest(keeper, ledger, id, 100n * E, 0n, 0n)))).rejects.toThrow('Adverse observation missing')
 		expect((await position(id)).commitment).toBe(100n * E)
 		expect(await alice.readContract({ abi: artifact.abi, address: ledger, functionName: 'liquidationStarted', args: [id] })).toBe(0n)
 		expect((await account(keeper)).feesAttoEth).toBe(0n)
