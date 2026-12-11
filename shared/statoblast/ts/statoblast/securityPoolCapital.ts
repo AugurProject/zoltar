@@ -4,36 +4,6 @@ import type { SecurityPoolEconomicsConfig } from './securityPool.js'
 import type { SecurityPoolReadClient } from './securityPoolRead.js'
 import { decodeAddress, decodeBool, decodeFields, decodeUint } from './securityPoolDecoding.js'
 
-const POOL_FIELDS = [
-	'securityPool',
-	'universeId',
-	'commitmentIndex',
-	'repToken',
-	'securityMultiplierBps',
-	'acceptedPrice',
-	'conservativePrice',
-	'liquidationPrice',
-	'acceptedPriceEpoch',
-	'priceValidUntil',
-	'priceValid',
-	'demandAttoEth',
-	'totalFreeAttoRep',
-	'retirementCashAttoRep',
-	'totalPledgedAttoRep',
-	'totalCommitmentAttoEth',
-	'healthyCommitmentAttoEth',
-	'currentBatch',
-	'nextBatch',
-	'lastPositionId',
-	'availableMintCapacityAttoEth',
-	'forkTime',
-	'forkChoiceDeadline',
-	'forkRecapitalizationDeadline',
-	'frozen',
-	'importing',
-]
-const OWNER_FIELDS = ['account', 'position', 'principal', 'commitment', 'withdrawable', 'ownerConservativePrice', 'accruedFeesAttoEth', 'exported', 'unclaimedRepairAuctionBids', 'liquidationStarted', 'liquidationElapsed', 'liquidationPenaltyPaid', 'retirement']
-
 export const minimumSecurityPoolHealthFactorBps = 10_000n
 
 function minimumHealthMessage() {
@@ -368,7 +338,38 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 		recapitalizationDeadlineValue,
 		frozen,
 		importing,
-	] = decodeFields(poolValue, POOL_FIELDS, 'Invalid capital pool snapshot.')
+	] = decodeFields(
+		poolValue,
+		[
+			'securityPool',
+			'universeId',
+			'commitmentIndex',
+			'repToken',
+			'securityMultiplierBps',
+			'acceptedPrice',
+			'conservativePrice',
+			'liquidationPrice',
+			'acceptedPriceEpoch',
+			'priceValidUntil',
+			'priceValid',
+			'demandAttoEth',
+			'totalFreeAttoRep',
+			'retirementCashAttoRep',
+			'totalPledgedAttoRep',
+			'totalCommitmentAttoEth',
+			'healthyCommitmentAttoEth',
+			'currentBatch',
+			'nextBatch',
+			'lastPositionId',
+			'availableMintCapacityAttoEth',
+			'forkTime',
+			'forkChoiceDeadline',
+			'forkRecapitalizationDeadline',
+			'frozen',
+			'importing',
+		],
+		'Invalid capital pool snapshot.',
+	)
 	if (decodeAddress(pool, 'Security pool') !== securityPool || decodeUint(poolUniverse, 'Universe ID', 248) !== universeId) throw new Error('Capital pool snapshot identity mismatch.')
 	const commitmentIndex = decodeAddress(indexValue, 'Pool capacity contract')
 
@@ -382,7 +383,11 @@ export async function loadSecurityPoolCapitalSnapshot(parameters: { client: Secu
 	const positions: SecurityPoolCapitalPosition[] = []
 	let accruedFeesAttoEth = 0n
 	if (owner !== undefined) {
-		const [ownerValue, position, deposited, pledged, allowance, ownerFloor, creditedFees, isExported, unclaimed, started, elapsed, paid, retirement] = decodeFields(ownerStateValue, OWNER_FIELDS, 'Invalid capital owner snapshot.')
+		const [ownerValue, position, deposited, pledged, allowance, ownerFloor, creditedFees, isExported, unclaimed, started, elapsed, paid, retirement] = decodeFields(
+			ownerStateValue,
+			['account', 'position', 'principal', 'commitment', 'withdrawable', 'ownerConservativePrice', 'accruedFeesAttoEth', 'exported', 'unclaimedRepairAuctionBids', 'liquidationStarted', 'liquidationElapsed', 'liquidationPenaltyPaid', 'retirement'],
+			'Invalid capital owner snapshot.',
+		)
 		account = ownerAccount(ownerValue)
 		principal = deposited
 		commitment = pledged
