@@ -366,13 +366,11 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	/// @notice Keeper-owned acquisition with signed owner exposure and quote bounds.
 	function takeOverWithBounds(uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds) external nonReentrant returns (uint96 receiverId) {
-		_requireOpen();
-		_checkpointAccounting();
+		_prepareTakeover();
 		return _takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds);
 	}
 	function takeOverRepairAuctionBid(uint256 bidId, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds) external nonReentrant returns (uint96 receiverId) {
-		_requireOpen();
-		_checkpointAccounting();
+		_prepareTakeover();
 		uint96 id = _claimRepairAuctionBid(bidId);
 		return _takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds);
 	}
@@ -406,8 +404,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		} else if (selector == this.claimRepairAuctionBids.selector) {
 			_claimRepairAuctionBids(abi.decode(arguments, (uint256[])));
 		} else if (selector == this.takeOverWithBounds.selector || selector == this.takeOverRepairAuctionBid.selector) {
-			_requireOpen();
-			_checkpointAccounting();
+			_prepareTakeover();
 			uint96 id;
 			uint256 commitment;
 			uint256 reward;
@@ -424,6 +421,12 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		} else {
 			revert('Not a report operation');
 		}
+	}
+
+	/// @dev Checkpoint before a takeover can materialize a bid or change position weights.
+	function _prepareTakeover() private {
+		_requireOpen();
+		_checkpointAccounting();
 	}
 
 	/// @dev The caller has required an open universe and checkpointed fees. The

@@ -4829,20 +4829,20 @@ export const securityPoolRuntimeIdentities = {
 	SecurityPoolCapitalFeeStreams: { runtimeCodeHash: '0x3ef5c563cd0c9fbc1cd31a7cbaee63ec2690ee1a015380f75a9ebda3bd7619d6', runtimeCodeLength: 3345, immutableReferences: {} },
 	SecurityPoolSettlement: { runtimeCodeHash: '0xadeafe53a608e649ef0f21eb65c1757fc5c9a71873920bfc26b1befdcaad1487', runtimeCodeLength: 23356, immutableReferences: {} },
 	SecurityPoolSettlementBook: {
-		runtimeCodeHash: '0xacc8c183d48ed963868bf6f805bec11a892f4a3c33f0cb7158bc4db516d665b8',
-		runtimeCodeLength: 20950,
+		runtimeCodeHash: '0x3a2b216f507972e731e7adb8be5c3175d1740abd720a5989c2af908ed67c732c',
+		runtimeCodeLength: 20984,
 		immutableReferences: {
-			'53747': [
-				{ length: 32, start: 11520 },
-				{ length: 32, start: 15861 },
+			'53749': [
+				{ length: 32, start: 11554 },
+				{ length: 32, start: 15895 },
 			],
-			'53750': [
-				{ length: 32, start: 1893 },
-				{ length: 32, start: 8916 },
-				{ length: 32, start: 16841 },
-				{ length: 32, start: 16990 },
-				{ length: 32, start: 17130 },
-				{ length: 32, start: 19880 },
+			'53752': [
+				{ length: 32, start: 2874 },
+				{ length: 32, start: 8950 },
+				{ length: 32, start: 16875 },
+				{ length: 32, start: 17024 },
+				{ length: 32, start: 17164 },
+				{ length: 32, start: 19914 },
 			],
 		},
 	},
@@ -4852,7 +4852,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0x2c44f6f5495a111543917651e5daaff05fd0fd8db2385d1f34f2b6f9809474e5',
 		runtimeCodeLength: 15880,
 		immutableReferences: {
-			'37472': [
+			'37474': [
 				{ length: 32, start: 552 },
 				{ length: 32, start: 1165 },
 				{ length: 32, start: 1979 },
@@ -4873,7 +4873,7 @@ export const securityPoolRuntimeIdentities = {
 		runtimeCodeHash: '0xbe19dcc0a4c8a6d1eacb5d45d70e518288f21d595fd36b9781dcd5c9b4e2727c',
 		runtimeCodeLength: 9993,
 		immutableReferences: {
-			'37472': [
+			'37474': [
 				{ length: 32, start: 2666 },
 				{ length: 32, start: 3056 },
 				{ length: 32, start: 3205 },
