@@ -139,14 +139,11 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	/// unforked origin universe, whose REP exists.
 	function deploySecurityPoolQuestionLedger(uint248 universeId, uint256 questionId) external returns (IQuestionLedger questionLedger) {
 		address securityPool = msg.sender;
-		// The caller's security pool namespace prevents another creator from reserving its question identity.
 		require(isSecurityPool[securityPool], 'Security pool is not canonical');
 
-		// Validate that the question exists
 		require(questionData.questionCreatedTimestamp(questionId) > 0, 'Question does not exist');
 		require(block.timestamp < questionData.getQuestionEndDate(questionId), 'Question has already ended');
 
-		// Validate that it's a yes-no question (exactly 2 outcomes: Yes and No)
 		string[] memory outcomes = questionData.getOutcomeLabels(questionId, 0, 3);
 		require(outcomes.length == 2, 'Question must have two outcomes');
 		require(keccak256(bytes(outcomes[0])) == keccak256(bytes('Yes')), 'First outcome must be Yes');
@@ -158,11 +155,9 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 			_deployQuestionLedger(_getOrCreateSharedPriceFeed(securityPool, universeId), shareToken, IQuestionLedger(payable(address(0))), universeId, questionId, securityPool);
 	}
 
-	/// @dev The only writer of the question ledger registry. Clones the ledger implementation at the address
-	/// fixed by its security pool, question and universe, and initializes it in the same call, so no one else
-	/// can initialize it. The clone binds `securityPool` for life, in `QuestionLedger`'s binding order. The
-	/// registry, `securityPoolOf` and the share token record the ledger as canonical in this same call.
-	/// The security multiplier and priority fee come from the security pool, their only home.
+	/// @dev Atomically clones, initializes and registers the canonical ledger for (security pool, question, universe).
+	/// Bindings follow `QuestionLedger`'s order; security multiplier and priority fee come from the pool.
+	/// Only this function writes the registry, `securityPoolOf` and the share token's ledger registration.
 	function _deployQuestionLedger(SharedPoolPriceFeed priceFeed, IShareToken shareToken, IQuestionLedger parent, uint248 universeId, uint256 questionId, address securityPool) private returns (IQuestionLedger questionLedger) {
 		mapping(uint248 => IQuestionLedger) storage universes = questionLedgers[securityPool][questionId];
 		require(address(universes[universeId]) == address(0), 'Question ledger already deployed');

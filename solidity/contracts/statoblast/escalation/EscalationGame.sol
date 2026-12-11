@@ -51,8 +51,8 @@ contract EscalationGame is EscalationGameSettlement {
 
 	function _initializeStartParams(uint256 _startBondAttoRep, uint256 _nonDecisionThresholdAttoRep) private {
 		if (owner != msg.sender) revert('Only owner');
-		// Both start paths set a positive start bond, so a zero bond marks an unstarted game; the game refuses a
-		// second start of either kind. Reading the bound ledger rejects the shared implementation.
+		// A zero start bond marks an unstarted game; both start paths must set a positive bond.
+		// Reading the bound ledger rejects the shared implementation.
 		questionLedger();
 		require(startBondAttoRep == 0 && _nonDecisionThresholdAttoRep > _startBondAttoRep && _startBondAttoRep > 0, 'Invalid game start');
 		startBondAttoRep = _startBondAttoRep;

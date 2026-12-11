@@ -46,10 +46,8 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		return amount;
 	}
 
-	/// @dev Copies the per-outcome carried principal and resolution balances of `sourceGame`, the game this fork
-	/// continuation continues. The source's universe has forked, so its deposits, and those of every game it
-	/// continues, are complete; claims read them from those games. The forker names the source from the security
-	/// pool reporter ledger.
+	/// @dev Copies per-outcome carry and resolution balances from the source named by the forker's reporter ledger lookup.
+	/// The source and its ancestors are frozen by their universe forks; claims read deposits from those games.
 	function _installForkCarry() internal {
 		address source = sourceGame;
 		uint256[3] memory carryTotalsAttoRep = IEscalationGameCarrySource(source).getCarryTotalsAttoRep();
@@ -67,9 +65,8 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		}
 	}
 
-	/// @dev Records the deposit of `amountAttoRep` the question ledger already moved into the game for `depositor`
-	/// on `outcome` and returns its deposit id. The question ledger previews this exact deposit earlier in the same
-	/// call; the preview enforces the open game, its start bond, the room left and the tie trim.
+	/// @dev The question ledger has transferred the REP and previewed this exact deposit in the same call,
+	/// enforcing the open game, start bond, remaining room and tie trim. Records it and returns its id.
 	function _recordDeposit(address depositor, BinaryOutcomes.BinaryOutcome outcome, uint256 amountAttoRep, uint256 expectedCumulativeRepAmountAttoRep) internal returns (uint256 depositId) {
 		address ledger = address(questionLedger());
 		// Indexing outcomeState panics for None.
