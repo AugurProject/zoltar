@@ -332,11 +332,27 @@ panic 17 through this value adapter, without claiming calldata ABI decoding.
 All 131 earlier fixtures and recursive axiom audits remain required, for 151
 fixtures in total.
 
-The reachable physical-storage correspondence remains open: derive these
-arithmetic premises from funded histories and connect generated calls to the
-pair projection, with finite storage separation. Positive periods must follow
-from initialization history. These conditional generated refinements do not yet
-establish the full INV-08 frequency claim; coverage remains 50/74.
+The current generated history lift passes `prove_inv32.py --with-stream-history`.
+Finite readback derives expiry selection, integral, payout and every private
+preview/release arithmetic premise from the existing reachable pair model.
+Private release preserves local schedule readback before the public function
+writes the shared clock. Finite record/scalar separation proves that the
+resolution-first and purchase-second updates preserve each other's schedules.
+The final clock write establishes readback of the released pair.
+
+For authenticated, nonpayable current checkpoint calls with fitting timestamps,
+the lift proves each actual selector evaluation and correspondence over any
+finite call sequence. Admissible subdivisions have equal aggregate payouts;
+after both final expiries, both outstanding balances are zero and all funding
+has vested. Equal and older clock calls retain their generated no-op behavior.
+All 151 existing fixtures and recursive axiom audits remain required.
+
+Initial physical readback, reachable mathematical funding history and finite
+storage separation remain explicit premises. Deriving readback through current
+initialization and funding histories remains open. Positive periods must follow
+from initialization history, since the source permits uninitialized funding.
+This conditional history lift does not yet close the full INV-08 claim;
+coverage remains 50/74.
 
 ## Replay
 
