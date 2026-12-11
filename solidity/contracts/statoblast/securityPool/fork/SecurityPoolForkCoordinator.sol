@@ -367,7 +367,18 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		ISecurityPool pool = securityPool();
 		SecurityPoolCapitalLedger capital = pool.capitalLedger(child);
 		uint256 multiplier = capital.securityMultiplierBps();
-		PoolBindings.RepairAuctionConfig memory auctionConfig = PoolBindings.RepairAuctionConfig({forkAuthority: address(this), securityPool: address(pool), universeId: child, closesAt: closesAt, inventoryAttoRep: inventoryAttoRep, shortfallAttoEth: shortfallAttoEth, capital: address(capital), collateralToken: address(pool.collateralToken()), minimumLotAttoEth: pool.minimumCommitmentAttoEth(), securityMultiplierBps: multiplier, repGrid: SecurityPoolUtils.repairRepGrid(multiplier)});
+		PoolBindings.RepairAuctionConfig memory auctionConfig;
+		auctionConfig.forkAuthority = address(this);
+		auctionConfig.securityPool = address(pool);
+		auctionConfig.universeId = child;
+		auctionConfig.closesAt = closesAt;
+		auctionConfig.inventoryAttoRep = inventoryAttoRep;
+		auctionConfig.shortfallAttoEth = shortfallAttoEth;
+		auctionConfig.capital = address(capital);
+		auctionConfig.collateralToken = address(pool.collateralToken());
+		auctionConfig.minimumLotAttoEth = pool.minimumCommitmentAttoEth();
+		auctionConfig.securityMultiplierBps = multiplier;
+		auctionConfig.repGrid = SecurityPoolUtils.repairRepGrid(multiplier);
 		return
 			SecurityPoolRepairAuction(SecurityPoolBoundClones.create(pool.repairAuctionImplementation(), PoolBindings.encodeRepairAuction(auctionConfig)));
 	}

@@ -328,7 +328,17 @@ contract SecurityPool is ISecurityPool {
 		address rep = address(zoltar.getRepToken(universeId));
 		require(rep != address(0), 'Capital REP unavailable');
 		// Each module schema owns its named configuration.
-		CapitalBindings.LedgerConfig memory ledgerConfig = CapitalBindings.LedgerConfig({universeId: universeId, repToken: address(rep), securityPool: address(this), zoltar: address(zoltar), securityMultiplierBps: config.origin.securityMultiplierBps, minimumCommitmentAttoEth: config.economics.minimumCommitmentAttoEth, lifecycleDelegate: address(capitalLifecycleDelegate), repairAuctionDelegate: address(capitalRepairAuctionDelegate), settlement: address(settlement), forkAuthority: address(forkController)});
+		CapitalBindings.LedgerConfig memory ledgerConfig;
+		ledgerConfig.universeId = universeId;
+		ledgerConfig.repToken = address(rep);
+		ledgerConfig.securityPool = address(this);
+		ledgerConfig.zoltar = address(zoltar);
+		ledgerConfig.securityMultiplierBps = config.origin.securityMultiplierBps;
+		ledgerConfig.minimumCommitmentAttoEth = config.economics.minimumCommitmentAttoEth;
+		ledgerConfig.lifecycleDelegate = address(capitalLifecycleDelegate);
+		ledgerConfig.repairAuctionDelegate = address(capitalRepairAuctionDelegate);
+		ledgerConfig.settlement = address(settlement);
+		ledgerConfig.forkAuthority = address(forkController);
 		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, CapitalBindings.encodeLedger(ledgerConfig)));
 		CapitalBindings.CommitmentIndexConfig memory indexConfig = CapitalBindings.CommitmentIndexConfig({capitalLedger: address(capital)});
 		CapitalBindings.FeeStreamsConfig memory streamsConfig = CapitalBindings.FeeStreamsConfig({capitalLedger: address(capital), purchaseFeePeriod: config.economics.purchaseFeePeriod, resolutionFeePeriod: config.economics.resolutionFeePeriod});

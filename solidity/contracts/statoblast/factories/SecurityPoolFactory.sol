@@ -167,7 +167,15 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 		mapping(uint248 => IQuestionLedger) storage universes = questionLedgers[securityPool][questionId];
 		require(address(universes[universeId]) == address(0), 'Question ledger already deployed');
 		QuestionLedgerDeployment memory deployment = QuestionLedgerDeployment({questionLedger: IQuestionLedger(payable(address(0))), priceFeed: priceFeed, shareToken: shareToken, parent: parent, universeId: universeId, questionId: questionId, statoblastSecurityMultiplierBps: ISecurityPool(securityPool).statoblastSecurityMultiplierBps(), initialReportPriorityFeeAttoEthPerGas: ISecurityPool(securityPool).initialReportPriorityFeeAttoEthPerGas()});
-		QuestionBindings.LedgerConfig memory ledgerConfig = QuestionBindings.LedgerConfig({securityPool: address(securityPool), parent: address(deployment.parent), shareToken: address(deployment.shareToken), priceFeed: address(deployment.priceFeed), repToken: address(zoltar.getRepToken(deployment.universeId)), universeId: deployment.universeId, questionId: deployment.questionId, statoblastSecurityMultiplierBps: deployment.statoblastSecurityMultiplierBps});
+		QuestionBindings.LedgerConfig memory ledgerConfig;
+		ledgerConfig.securityPool = address(securityPool);
+		ledgerConfig.parent = address(deployment.parent);
+		ledgerConfig.shareToken = address(deployment.shareToken);
+		ledgerConfig.priceFeed = address(deployment.priceFeed);
+		ledgerConfig.repToken = address(zoltar.getRepToken(deployment.universeId));
+		ledgerConfig.universeId = deployment.universeId;
+		ledgerConfig.questionId = deployment.questionId;
+		ledgerConfig.statoblastSecurityMultiplierBps = deployment.statoblastSecurityMultiplierBps;
 		bytes memory bindings = QuestionBindings.encodeLedger(ledgerConfig);
 		questionLedger = IQuestionLedger(payable(SecurityPoolBoundClones.create2(address(questionLedgerImplementation), bindings, keccak256(abi.encode(securityPool, deployment.questionId, deployment.universeId)))));
 		QuestionLedger(address(questionLedger)).initialize();

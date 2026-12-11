@@ -45,13 +45,12 @@ describe('Statoblast: fixed-horizon capital fee streams', () => {
 		await setBaselineSnapshot()
 	})
 
-	test('fee duration bindings preserve schedule bounds and uint8 overflow diagnostics', async () => {
+	test('fee duration bindings accept only the two supported schedules', async () => {
 		const both = await deploy(100n, 300n)
 		const duration = (kind: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'rewardDuration', args: [kind] })
 		expect(await duration(0)).toBe(100n)
 		expect(await duration(1)).toBe(300n)
-		for (const kind of [2, 254]) await expect(duration(kind)).rejects.toThrow('Module requires a clone')
-		await expect(duration(255)).rejects.toThrow('arithmetic underflow or overflow')
+		for (const kind of [2, 254, 255]) await expect(duration(kind)).rejects.toThrow('Invalid fee schedule')
 	})
 
 	test('same-duration fractions combine exactly without a scaling-rounding shortfall', async () => {
@@ -93,8 +92,8 @@ describe('Statoblast: fixed-horizon capital fee streams', () => {
 		const duration = (schedule: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'rewardDuration', args: [schedule] })
 		const outstanding = (schedule: number) => client.readContract({ abi: artifact.abi, address: both.address, functionName: 'outstandingEth', args: [schedule] })
 		expect([await duration(0), await duration(1)]).toEqual([100n, 300n])
-		await expect(duration(2)).rejects.toThrow('Module requires a clone')
-		await expect(duration(255)).rejects.toThrow()
+		await expect(duration(2)).rejects.toThrow('Invalid fee schedule')
+		await expect(duration(255)).rejects.toThrow('Invalid fee schedule')
 		await getAnvilWindowEthereum().setTime(9n)
 		await writeContractAndWait(client, () => client.writeContract({ abi: harnessArtifact.abi, address: both.harness, functionName: 'add', args: [1000n] }))
 		await getAnvilWindowEthereum().setTime(10n)
