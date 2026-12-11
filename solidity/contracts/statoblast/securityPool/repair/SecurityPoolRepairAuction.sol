@@ -20,17 +20,11 @@ interface ICollateralRepairAuctionPriceFeed {
 	function acceptedRepExposureLimitAttoRep() external view returns (uint256);
 }
 
-/// @notice A fixed-deadline collateral repair auction of exact collateral lots whose winners
-/// are funded underwriters. Lower REP-per-lot limits bid a higher price; every winning lot
-/// pledges exactly the same clearing REP. Only newly forfeited backing is sold, and the
-/// auction knows that REP inventory only as a number: the fork coordinator keeps the REP,
-/// moves sold REP to the child capital ledger and burns the rest, including grid residue.
-/// Chosen capital never enters this custody; missing demand or reports leave claims in runoff.
-/// @dev Each auction is a clone of one shared implementation. The fork coordinator binds its
-/// own address, the security pool, the child universe, the closing time, the REP inventory
-/// and the collateral shortfall as ABI words, then calls `initialize` in the same transaction.
-/// An AVL tree of bids freezes at closing and also counts claimed winning lots per subtree.
-/// Bidding, clearing and claiming one winner use logarithmic paths, never scans.
+/// @notice Fixed-deadline collateral auction for newly forfeited REP backing. Lower REP-per-lot limits rank first;
+/// every winning lot pledges the same clearing REP. The coordinator holds REP, sends sold inventory to child capital,
+/// and burns unsold/grid residue. Chosen backing is excluded; missing demand or quotes leave claims in runoff.
+/// @dev The coordinator clones and initializes the auction atomically with the bindings below. The bid AVL tree
+/// freezes at closing and tracks claimed winning lots; bidding, clearing and claiming follow logarithmic paths.
 contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 	/// @dev The bidder's own address receives any winning lots in the capital
 	/// ledger; the flags share the bidder's slot. `settled` records the refund,
@@ -198,13 +192,9 @@ contract SecurityPoolRepairAuction is ISecurityPoolRepairAuctionCapital {
 		emit RepairAuctionOpened(deadline, lotAttoEth, targetLots, inventory, price, floor, maximum);
 	}
 
-	/// @notice Only the collateral purchase amount is paid upfront.
-	/// The bid's minimum REP must back the commitment at the protocol floor at the
-	/// opening price; a higher closing price raises every winning lot to that
-	/// price's floor. Winning lots join the bidder's own capital account, whose
-	/// owner chooses any higher health target after the auction. Bids are accepted
-	/// only while open, and an empty bid is rejected. Finalization happens only at
-	/// or after `closesAt`, so the open window excludes it.
+	/// @notice Pay collateral upfront and bid a minimum REP amount that backs each lot at the opening protocol floor.
+	/// Closing may raise that floor. Winning lots join the bidder's account, whose owner may choose a higher health target afterward.
+	/// Bids require at least one lot and an open auction, strictly before `closesAt`.
 	function submitBid(uint256 lots, uint256 minimumAttoRepPerLot) external nonReentrant returns (uint256 bidId) {
 		require(minimumAttoRepPerLot >= minimumCollateralAttoRepPerLot, 'Auction bid does not back its lots');
 		require(opened, 'Auction is not accepting bids');

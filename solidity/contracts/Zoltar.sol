@@ -32,7 +32,7 @@ contract Zoltar {
 
 	struct AddressRepMigration {
 		uint256 migrationRepBalanceAttoRep;
-		mapping(uint248 => uint256) childMigrationRepAmountsAttoRep; // how much attoREP migrated to each child universe
+		mapping(uint248 => uint256) childMigrationRepAmountsAttoRep;
 	}
 	mapping(address => mapping(uint248 => AddressRepMigration)) private migrationRepBalances; // userAddress -> fromUniverse
 
@@ -103,10 +103,8 @@ contract Zoltar {
 		Universe storage universe = universes[universeId];
 		require(universe.forkTime == 0, 'Universe already forked');
 		require(address(universe.reputationToken) != address(0), 'Unknown universe');
-		// Intended behavior: Zoltar treats questions as global protocol objects rather
-		// than binding them to a specific universe. Any ended question can force a fork
-		// in any unforked universe, and downstream protocols are expected to enforce any
-		// stricter universe/question relationship they require.
+		// Any existing ended question may fork any unforked universe.
+		// Downstream protocols enforce stricter universe/question relationships.
 		require(zoltarQuestionData.questionCreatedTimestamp(questionId) > 0, 'Question does not exist');
 		uint256 endTime = zoltarQuestionData.getQuestionEndDate(questionId);
 		require(block.timestamp >= endTime, 'Question has not ended, so it cannot force a fork yet');
@@ -145,7 +143,7 @@ contract Zoltar {
 	/// @dev Every REP burn goes through here, so it alone keeps the genesis supply accounting:
 	/// before the genesis fork, reads subtract `burnedGenesisAttoRep`; after it, the frozen snapshot shrinks.
 	function _burnRep(ReputationToken reputationToken, address migrator, uint256 amountAttoRep) private {
-		// Genesis is using REPv2 which we cannot actually burn
+		// External genesis REP is retired by transfer; internal accounting tracks the burn.
 		if (address(reputationToken) == address(genesisReputationToken)) {
 			IERC20(address(reputationToken)).safeTransferFrom(migrator, Constants.BURN_ADDRESS, amountAttoRep);
 			if (universes[0].forkTime != 0) frozenGenesisTheoreticalSupply -= amountAttoRep;

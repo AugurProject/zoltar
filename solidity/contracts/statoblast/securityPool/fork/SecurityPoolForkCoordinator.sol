@@ -267,8 +267,8 @@ contract SecurityPoolForkCoordinator is ISecurityPoolForkCoordinator {
 		uint256 previousCash = branch.parentCash;
 		branch.chosenBacking += rep;
 		branch.chosenCommitment += commitment;
-		// Cash follows accepted liability. Excess personal collateral must not
-		// move more ETH into a branch than its owners committed to underwrite.
+		// Cash follows accepted liability: excess personal collateral cannot move
+		// more collateral into a branch than its owners committed to underwrite.
 		require(fork.commitment != 0, 'Fork commitment missing');
 		branch.parentCash = Math.mulDiv(fork.cash, branch.chosenCommitment, fork.commitment);
 		fork.assignedCash += branch.parentCash - previousCash;

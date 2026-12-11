@@ -60,11 +60,8 @@ abstract contract EscalationGameCarry is EscalationGameCalculations {
 		return consumedDeposits[depositId];
 	}
 
-	/// @dev Reads `originGame`'s deposit after proving this game carries it: `originGame` must be this
-	/// continuation's source or a game that source continues, transitively. Only continuations have a
-	/// source, so the walk stops at the first ordinary game. Every visited address was installed by the
-	/// canonical forker, and their universes have forked, so the deposit lists read here are complete
-	/// and immutable. Consumption is recorded here, so sibling continuations claim independently.
+	/// @dev Proves `originGame` is on the canonical forker-installed source chain, stopping at the first ordinary game.
+	/// Forked ancestors have immutable deposit lists. Consumption is local so sibling continuations claim independently.
 	function _consumeCarriedDeposit(uint8 outcomeIndex, address originGame, uint256 depositIndex) internal returns (Deposit memory deposit, uint256 depositId) {
 		address game = sourceGame;
 		while (game != originGame) {

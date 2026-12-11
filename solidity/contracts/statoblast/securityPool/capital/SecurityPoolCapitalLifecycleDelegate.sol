@@ -63,11 +63,8 @@ contract SecurityPoolCapitalLifecycleDelegate is SecurityPoolCapitalDelegate {
 		emit CapitalPriceAccepted(price, validUntil);
 	}
 
-	/// @dev The ledger has already checkpointed fees, settled the owner, served
-	/// prior retirements, and required an open universe with a fresh accepted
-	/// price. It calls only for a commitment at least the current one, which a
-	/// position queued for retirement can never request, because its saved
-	/// remaining commitment is always below its live commitment.
+	/// @dev The ledger checkpointed fees, settled the owner and required an open universe with a fresh price.
+	/// Only nondecreasing commitments reach here; an outstanding retirement fixes a smaller target and cannot enter this branch.
 	function authorize(address ownerAddress, uint256 commitment, uint256 reportId, bool useReport, uint256 oldRep, uint256 oldCommitment) external onlyDelegateCall returns (uint96 id) {
 		Owner storage owner = owners[ownerAddress].account;
 		uint256 health = _target(owner);

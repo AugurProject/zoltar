@@ -34,7 +34,6 @@ abstract contract EscalationGameState is EscalationGameStorage, IEscalationGameE
 	}
 
 	constructor() {
-		// The factory, the only owner, creates this implementation.
 		owner = msg.sender;
 	}
 

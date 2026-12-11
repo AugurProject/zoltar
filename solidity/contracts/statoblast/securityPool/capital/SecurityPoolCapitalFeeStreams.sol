@@ -7,11 +7,9 @@ import { SecurityPoolCapitalModule } from './SecurityPoolCapitalModule.sol';
 import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 
 /// @notice Exact vesting of independently funded collateral fee budgets.
-/// @dev Amounts use raw collateral token units. The authority holds the tokens. Nothing here transfers assets or visits
-/// an old stream. Each kind of fee has its own schedule with an immutable reward duration: purchase fees vest over the
-/// purchase-fee period and resolution fees over the resolution-fee period. Every stream of one schedule shares its
-/// duration, so rates and integrals keep exact numerators over that denominator until income is released. Both
-/// schedules release through the same time. Later funding never accelerates an existing stream.
+/// @dev Tracks raw collateral without holding or transferring it. Purchase and resolution schedules each use a fixed
+/// duration and retain exact rate/integral numerators until release. Both share one checkpoint time;
+/// later funding cannot accelerate existing streams, and no operation scans individual streams.
 contract SecurityPoolCapitalFeeStreams is SecurityPoolCapitalModule {
 	uint256 private constant BINDING_WORDS = 3;
 	uint8 private constant FEE_PERIODS_BINDING_INDEX = 1;

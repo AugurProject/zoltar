@@ -52,7 +52,7 @@ contract EscalationGameProofTestQuestionLedger {
 		escalationGame = game;
 	}
 
-	/// @notice Sets how far along its curve a continuation of this ledger is when it resumes (negative: activation delay pending).
+	/// @notice Curve elapsed time at continuation resume; negative values model resuming before the curve starts.
 	function setContinuationElapsed(int256 elapsedAtResume) external {
 		continuationElapsed = elapsedAtResume;
 	}

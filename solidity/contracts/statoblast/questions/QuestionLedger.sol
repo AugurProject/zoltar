@@ -252,8 +252,7 @@ contract QuestionLedger {
 		return securityPool().settlement().quoteMint(address(this), amountAttoEth);
 	}
 
-	// Complete Sets
-	/// @notice Security pool services only: mints complete sets for `cash` raw collateral units while no escalation game exists.
+	/// @notice Settlement module only: mints complete sets for `cash` raw collateral units while no escalation game exists.
 	/// @dev Without a game, `isEscalationResolved` reduces to `hasInheritedForkOutcome`.
 	function createCompleteSet(uint256 cash, address recipient, uint256 minimumShares) external isOperational returns (uint256 completeSetsToMintAttoShares) {
 		SecurityPoolSettlement services = securityPool().settlement();
@@ -360,8 +359,7 @@ contract QuestionLedger {
 	}
 
 	/// @notice Forker-only: freezes security pool accounting and leaves the question ledger forked.
-	/// @dev An inherited fixed outcome is not final until its response delay ends, so a fork
-	/// before then must still carry the question; the forker rejects questions already final.
+	/// @dev The forker rejects already-final questions using the paused clock, including inherited fixed deadlines.
 	function activateForkMode() external onlyForker {
 		securityPool().freezeForFork();
 		// The forker may repeat this call; only the transition itself is a state change.

@@ -116,11 +116,8 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		}
 	}
 
-	/// @dev In an ordinary game the minimum outcome balance is lost whichever outcome wins, so it is
-	/// burned as it grows (#1824). Ordinary balances only rise, each deposit raises one outcome and every
-	/// deposit runs this burn, so the minimum before the deposit is exactly what earlier deposits already
-	/// burned. Fork continuations skip it: a fork-fixed outcome can win holding the minimum balance, and
-	/// the other outcomes' escrow repays the principal the parent game already burned.
+	/// @dev The minimum balance is lost whichever outcome wins. Ordinary balances only rise, so burn each increase once (#1824).
+	/// Continuations skip this: a fork-fixed outcome can win at the minimum, and the other outcomes repay principal burned in the parent.
 	function _accrueOrdinarySurplus(address ledger, uint256 minimumBefore) private {
 		if (forkContinuation) return;
 		uint256 minimumBalance = _minimumOutcomeBalance();
@@ -144,10 +141,8 @@ abstract contract EscalationGameDeposits is EscalationGameCarry {
 		if (outcomeState[2].balanceAttoRep < minimumBalance) minimumBalance = outcomeState[2].balanceAttoRep;
 	}
 
-	/// @dev Resumes a paused fork-continuation game. The forker starts the continuation, with its carry, and resumes
-	/// it in one transaction, and nothing moves the question's reporter escrow in between, so the inherited backing
-	/// is still in custody. The ledger resumes only in an operational branch, whose clock already runs on the
-	/// continued timeline.
+	/// @dev The forker installs carry and resumes the continuation atomically, so inherited backing remains in custody.
+	/// Its ledger must be in an operational branch whose clock continues the source timeline.
 	function _resumeFromFork() internal {
 		require(forkContinuation, 'No fork mode');
 		require(!forkResumed, 'Fork resumed');
