@@ -91,7 +91,9 @@ class ReplayTests(unittest.TestCase):
                                 (['--with-delegate'], 'Rep039DelegateProved'),
                                 (['--with-transfer', '--with-delegate'], 'Rep039DelegateProved'),
                                 (['--with-approval'], 'Rep039ApprovalProved'),
-                                (['--with-delegate', '--with-approval'], 'Rep039ApprovalProved')]:
+                                (['--with-delegate', '--with-approval'], 'Rep039ApprovalProved'),
+                                (['--with-allowance-history'], 'Rep039AllowanceHistoryProved'),
+                                (['--with-approval', '--with-allowance-history'], 'Rep039AllowanceHistoryProved')]:
             with self.subTest(flags=flags), patch.object(replay, 'replay') as run:
                 replay.main(['models', 'core', *flags])
                 self.assertEqual(run.call_args.kwargs['entry'], expected)
@@ -115,6 +117,13 @@ class ReplayTests(unittest.TestCase):
         self.write('Rep039ApprovalProved', 'import Rep039DelegateProved\n', current=True)
         order = replay.stage(self.models, self.work, self.proofs, self.current, entry='Rep039ApprovalProved')
         self.assertEqual(order, ['Inv39Generated', 'Inv39Base', 'Rep039DelegateProved', 'Rep039ApprovalProved'])
+        self.assertFalse((self.work / 'Rep039BurnProved.lean').exists())
+
+    def test_optional_allowance_history_root_selects_combined_closure(self):
+        self.write('Rep039ApprovalProved', 'import Inv39Base\n', current=True)
+        self.write('Rep039AllowanceHistoryProved', 'import Rep039ApprovalProved\n', current=True)
+        order = replay.stage(self.models, self.work, self.proofs, self.current, entry='Rep039AllowanceHistoryProved')
+        self.assertEqual(order, ['Inv39Generated', 'Inv39Base', 'Rep039ApprovalProved', 'Rep039AllowanceHistoryProved'])
         self.assertFalse((self.work / 'Rep039BurnProved.lean').exists())
 
     def test_mutated_model_rejected_before_staging(self):

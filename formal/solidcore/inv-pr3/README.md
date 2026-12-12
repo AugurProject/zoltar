@@ -130,3 +130,15 @@ from one initial well-formed storage invariant across approval/reverted-call
 histories. It retains all previous current REP roots and pins. Larger normal
 mint/burn/transfer/delegated/signature histories and coordinator/world
 correspondence remain open; coverage stays **52/74**.
+
+Current REP [interleaved allowance histories](../inv39/Current/ALLOWANCE_HISTORY.md)
+now combine actual public approvals, delegated transfers and arbitrary
+observed reverted calls. Exact delegated storage and well-formedness derive
+all intermediate allowance-word bounds and physical balance ledgers from
+one initial storage/ledger invariant and a fixed separated footprint.
+No per-step allowance-readiness, debit guard or nonzero-spender premise is
+added; eight mixed-call cases retain the finite/infinite and rollback
+boundaries. Successful mint/burn/ordinary-transfer/signature/init interleaving,
+complete abstract allowance-map history and coordinator/world correspondence
+remain open. Earlier roots and counterexamples are unchanged; coverage stays
+**52/74**.
