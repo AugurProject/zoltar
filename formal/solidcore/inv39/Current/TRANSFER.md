@@ -75,3 +75,6 @@ provenance, enclosing caller rollback and coordinator/world embedding remain
 open. These are source-interpreter decoded-call refinements, not a bytecode
 or complete lifecycle equivalence. Coverage remains **52/74**; no complete
 UNI-03/06/08/09 claim is added.
+
+The optional `--with-delegate` root adds the [current delegated-transfer
+refinement](DELEGATE.md), preserving this transfer history and its initial-ledger scope.

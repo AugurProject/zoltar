@@ -1,4 +1,4 @@
-'''Replay current 0.8.39 REP burn, optional mint/capacity, call-history and transfer proofs without changing historical evidence.'''
+'''Replay current 0.8.39 REP burn, optional mint/capacity, call-history, transfer and delegated-transfer proofs without changing historical evidence.'''
 
 import argparse
 from graphlib import CycleError, TopologicalSorter
@@ -14,6 +14,7 @@ ENTRY = 'Rep039BurnProved'
 MINT_ENTRY = 'Rep039MintProved'
 HISTORY_ENTRY = 'Rep039HistoryProved'
 TRANSFER_ENTRY = 'Rep039TransferProved'
+DELEGATE_ENTRY = 'Rep039DelegateProved'
 SOLIDCORE_REVISION = 'e35dfa436c3855f16a9ed15d251ec5c640dd4399'
 # Namespace-normalized outputs from pinned main 4e35331bcc, solc0.8.39 and Core e35dfa436c.
 MODEL_INPUTS = {
@@ -102,11 +103,14 @@ def main(argv=None):
     parser.add_argument('--with-mint', action='store_true', help='Also replay current mint, cap-guard necessity and unused capacity')
     parser.add_argument('--with-history', action='store_true', help='Also replay current successful/reverted call histories and their mint budget')
     parser.add_argument('--with-transfer', action='store_true', help='Also replay current public transfer and interleaved token histories')
+    parser.add_argument('--with-delegate', action='store_true', help='Also replay current delegated transfer and allowance semantics')
     args = parser.parse_args(argv)
     if not args.dry_run and args.solidcore is None:
         parser.error('solidcore is required unless --dry-run is set')
     entry = ENTRY
-    if args.with_transfer:
+    if args.with_delegate:
+        entry = DELEGATE_ENTRY
+    elif args.with_transfer:
         entry = TRANSFER_ENTRY
     elif args.with_history:
         entry = HISTORY_ENTRY
