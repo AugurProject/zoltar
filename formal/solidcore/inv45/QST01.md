@@ -1,4 +1,4 @@
-# QST-01: current question-creation clock boundary
+# QST-01: current creation-clock and reserved-answer refinements
 
 [Catalogue claim](../../../docs/reference/invariants.html#qst-01) · [Boundary replay](Qst01CreationBoundary.lean)
 
@@ -24,6 +24,23 @@ append/immutability correspondence, and link stored-question classification to
 answer names. No positive-clock assumption is silently added to a completed
 claim. Existing INV-45 scalar-label statements, premises, pins and fixtures are
 unchanged. Catalogue coverage remains 52/74.
+
+The generated scalar classifier now has generic word-read lemmas and a complete
+reserved-bit execution proof. For any valid 256-bit answer with a nonzero bit
+in positions 240–254, the actual private call returns `(true, false, 0)`.
+The [public selector proof](Qst01ReservedSelector.lean) executes the complete
+`getAnswerOptionName` entrypoint and returns `Malformed`, preserving storage.
+It requires the actual zero outcome-label count, current storage layout and
+zero call value; it requires no tick count, display bounds, unit bytes or
+unbounded-memory premise. Thus it also covers unregistered scalar-shaped
+storage. Four further actual public-call fixtures exercise the lowest and
+highest reserved bits, both invalid-flag settings and the maximum word, check
+the public malformed flag, and retain an unrelated storage sentinel.
+The [recursive axiom audit](Qst01ReservedProved.lean) covers the generic reads,
+complete reserved classifier/call, getter body, selector and fixtures. The
+all-word public malformed-classifier correspondence and the other classifier
+branches remain open. This is partial QST-01 progress, not an additional
+completed catalogue claim.
 
 The source baseline remains main `4e35331bcc`, native solc
 `0.8.39+commit.ce47f2c8`, SolidCore
