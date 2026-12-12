@@ -13,6 +13,46 @@ describe('Statoblast: production security pool module deployment', () => {
 	// The fixture measures the single deployment and setup receipt against Osaka's
 	// transaction cap, including every module clone it creates.
 	const fixture = useSecurityPoolFixture()
+	test('pool configuration preserves the twelve-word wire layout and every getter', async () => {
+		const economics = { annualFeeBps: 321n, minimumPurchaseFeeAttoEth: 17n, minimumCommitmentAttoEth: 12345n, minimumOutcomeRate: 1234567890123456n, purchaseFeePeriod: 2n * 86400n, resolutionFeePeriod: 9n * 86400n }
+		const origin = { collateralToken: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' as const, minimumReportCollateral: 123456789n, universeId: fixture.base.genesisUniverse, securityMultiplierBps: 23456n, reportPriorityFeeAttoEthPerGas: 11000000000n }
+		const client = fixture.owner()
+		const address = await fixture.deploySecurityPool(fixture.questionAdmissionPolicy, economics, origin)
+		const pool = { abi: securityPoolArtifact.abi, address }
+		const expected = [
+			origin.collateralToken,
+			origin.minimumReportCollateral,
+			origin.universeId,
+			origin.securityMultiplierBps,
+			origin.reportPriorityFeeAttoEthPerGas,
+			fixture.questionAdmissionPolicy,
+			economics.annualFeeBps,
+			economics.minimumPurchaseFeeAttoEth,
+			economics.minimumCommitmentAttoEth,
+			economics.minimumOutcomeRate,
+			economics.purchaseFeePeriod,
+			economics.resolutionFeePeriod,
+		] as const
+		const code = await client.getCode({ address })
+		if (code === undefined) throw new Error('Pool clone runtime missing')
+		expect(`0x${code.slice(2 + 45 * 2)}`).toBe(encodeAbiParameters(parseAbiParameters('address,uint256,uint248,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48'), expected))
+		const actual = await Promise.all([
+			client.readContract({ ...pool, functionName: 'collateralToken' }),
+			client.readContract({ ...pool, functionName: 'minimumReportCollateral' }),
+			client.readContract({ ...pool, functionName: 'originUniverseId' }),
+			client.readContract({ ...pool, functionName: 'statoblastSecurityMultiplierBps' }),
+			client.readContract({ ...pool, functionName: 'initialReportPriorityFeeAttoEthPerGas' }),
+			client.readContract({ ...pool, functionName: 'questionAdmissionPolicy' }),
+			client.readContract({ ...pool, functionName: 'annualFeeBps' }),
+			client.readContract({ ...pool, functionName: 'minimumPurchaseFeeAttoEth' }),
+			client.readContract({ ...pool, functionName: 'minimumCommitmentAttoEth' }),
+			client.readContract({ ...pool, functionName: 'minimumOutcomeRate' }),
+			client.readContract({ ...pool, functionName: 'purchaseFeePeriod' }).then(BigInt),
+			client.readContract({ ...pool, functionName: 'resolutionFeePeriod' }).then(BigInt),
+		])
+		expect(actual).toEqual([...expected])
+	})
+
 	test('capital clone bindings retain the exact nine-word wire layout and getters', async () => {
 		const client = fixture.owner()
 		const infrastructure = getInfraContractAddresses()

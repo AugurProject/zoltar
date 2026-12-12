@@ -49,11 +49,13 @@ export function validateSecurityPoolEconomics(config: SecurityPoolEconomicsConfi
 }
 
 const securityPoolFactoryAbi = parseAbi(['function deploySecurityPool(bytes configuration) returns (address securityPool)'])
-// Every member is a static word, so the constructor's two structs encode exactly as this flat list.
-const securityPoolConfigurationParameters = parseAbiParameters('address, uint256, uint248, uint256, uint256, address, uint256, uint256, uint256, uint256, uint48, uint48')
+// These static named groups retain the original twelve-word configuration encoding.
+const securityPoolConfigurationParameters = parseAbiParameters(
+	'(address collateralToken,uint256 minimumReportCollateral,uint248 universeId,uint256 securityMultiplierBps,uint256 reportPriorityFeeAttoEthPerGas) origin,address questionAdmissionPolicy,(uint256 annualFeeBps,uint256 minimumPurchaseFeeAttoEth,uint256 minimumCommitmentAttoEth,uint256 minimumOutcomeRate,uint48 purchaseFeePeriod,uint48 resolutionFeePeriod) economics',
+)
 
-/** Every security pool is a clone that binds its `deploySecurityPool` configuration: one word per member. */
-export const SECURITY_POOL_BINDING_WORDS = securityPoolConfigurationParameters.length
+/** Every security pool is a clone that binds one word per configuration member. */
+export const SECURITY_POOL_BINDING_WORDS = securityPoolConfigurationParameters.reduce((words, parameter) => words + (parameter.components?.length ?? 1), 0)
 
 /** The configuration a security pool clone binds, read from its runtime code. Rejects code with another layout. */
 export function securityPoolCloneConfiguration(code: Hex | undefined): Hex {
@@ -87,20 +89,7 @@ export function buildSecurityPoolDeploymentRequest(parameters: { owner: Address;
 	address(parameters.questionAdmissionPolicy, 'Question rules')
 	validateSecurityPoolEconomics(parameters.economics)
 	const { origin, economics } = parameters
-	const configuration = encodeAbiParameters(securityPoolConfigurationParameters, [
-		origin.collateralToken,
-		origin.minimumReportCollateral,
-		origin.universeId,
-		origin.securityMultiplierBps,
-		origin.reportPriorityFeeAttoEthPerGas,
-		parameters.questionAdmissionPolicy,
-		economics.annualFeeBps,
-		economics.minimumPurchaseFeeAttoEth,
-		economics.minimumCommitmentAttoEth,
-		economics.minimumOutcomeRate,
-		economics.purchaseFeePeriod,
-		economics.resolutionFeePeriod,
-	])
+	const configuration = encodeAbiParameters(securityPoolConfigurationParameters, [origin, parameters.questionAdmissionPolicy, economics])
 	return { account: parameters.owner, to: parameters.factory, value: 0n, data: encodeFunctionData({ abi: securityPoolFactoryAbi, functionName: 'deploySecurityPool', args: [configuration] }) }
 }
 

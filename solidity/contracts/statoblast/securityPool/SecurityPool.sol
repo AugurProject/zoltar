@@ -28,9 +28,9 @@ interface ISecurityPoolReporterIdentity {
 	function questionLedger() external view returns (IQuestionLedger);
 }
 
-/// @notice Shared REP custody and aggregate settlement with personal vault commitments.
-contract SecurityPool is ISecurityPool {
-	using SafeERC20Ops for IERC20;
+/// @dev Canonical static ABI layout appended to each security pool clone.
+/// Getters read individual words; initialization decodes all fields with their exact types.
+library SecurityPoolBindings {
 	struct OriginConfig {
 		IERC20 collateralToken;
 		uint256 minimumReportCollateral;
@@ -51,6 +51,43 @@ contract SecurityPool is ISecurityPool {
 		uint48 purchaseFeePeriod;
 		uint48 resolutionFeePeriod;
 	}
+	struct Config {
+		OriginConfig origin;
+		ISecurityPoolQuestionAdmissionPolicy questionAdmissionPolicy;
+		EconomicsConfig economics;
+	}
+
+	enum Field {
+		CollateralToken,
+		MinimumReportCollateral,
+		UniverseId,
+		SecurityMultiplierBps,
+		ReportPriorityFeeAttoEthPerGas,
+		QuestionAdmissionPolicy,
+		AnnualFeeBps,
+		MinimumPurchaseFeeAttoEth,
+		MinimumCommitmentAttoEth,
+		MinimumOutcomeRate,
+		PurchaseFeePeriod,
+		ResolutionFeePeriod
+	}
+	uint256 internal constant WORDS = uint256(Field.ResolutionFeePeriod) + 1;
+
+	function word(Field field) internal view returns (uint256) {
+		return SecurityPoolBoundClones.word(uint256(field), WORDS);
+	}
+	function boundAddress(Field field) internal view returns (address) {
+		return SecurityPoolBoundClones.boundAddress(uint256(field), WORDS);
+	}
+	function configuration() internal view returns (Config memory) {
+		return abi.decode(SecurityPoolBoundClones.words(WORDS), (Config));
+	}
+}
+
+/// @notice Shared REP custody and aggregate settlement with personal vault commitments.
+contract SecurityPool is ISecurityPool {
+	using SafeERC20Ops for IERC20;
+	using SecurityPoolBindings for SecurityPoolBindings.Field;
 	/// @dev Shared implementations, each deployed once with the factory. Every security pool
 	/// module is a clone of one of them with the pool's own bindings appended to its code.
 	struct Modules {
@@ -64,21 +101,6 @@ contract SecurityPool is ISecurityPool {
 		address forks;
 		address repairAuction;
 	}
-	/// @dev Each security pool is a clone of one implementation that binds the ABI encoding of its
-	/// `OriginConfig`, admission policy and `EconomicsConfig`, in that order.
-	uint256 private constant BINDING_WORDS = 12;
-	uint256 private constant COLLATERAL_TOKEN_BINDING_INDEX = 0;
-	uint256 private constant MINIMUM_REPORT_COLLATERAL_BINDING_INDEX = 1;
-	uint256 private constant ORIGIN_UNIVERSE_ID_BINDING_INDEX = 2;
-	uint256 private constant STATOBLAST_SECURITY_MULTIPLIER_BPS_BINDING_INDEX = 3;
-	uint256 private constant INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS_BINDING_INDEX = 4;
-	uint256 private constant QUESTION_ADMISSION_POLICY_BINDING_INDEX = 5;
-	uint256 private constant ANNUAL_FEE_BPS_BINDING_INDEX = 6;
-	uint256 private constant MINIMUM_PURCHASE_FEE_ATTO_ETH_BINDING_INDEX = 7;
-	uint256 private constant MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX = 8;
-	uint256 private constant MINIMUM_OUTCOME_RATE_BINDING_INDEX = 9;
-	uint256 private constant PURCHASE_FEE_PERIOD_BINDING_INDEX = 10;
-	uint256 private constant RESOLUTION_FEE_PERIOD_BINDING_INDEX = 11;
 	/// @dev The factory that created the implementation; it is the only caller that may initialize a clone.
 	ISecurityPoolFactory public immutable factory;
 	Zoltar public immutable zoltar;
@@ -134,41 +156,40 @@ contract SecurityPool is ISecurityPool {
 	}
 
 	function collateralToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(COLLATERAL_TOKEN_BINDING_INDEX, BINDING_WORDS));
+		return IERC20(SecurityPoolBindings.Field.CollateralToken.boundAddress());
 	}
 	function minimumReportCollateral() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(MINIMUM_REPORT_COLLATERAL_BINDING_INDEX, BINDING_WORDS);
+		return SecurityPoolBindings.Field.MinimumReportCollateral.word();
 	}
 	function originUniverseId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(ORIGIN_UNIVERSE_ID_BINDING_INDEX, BINDING_WORDS));
+		return uint248(SecurityPoolBindings.Field.UniverseId.word());
 	}
 	function statoblastSecurityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(STATOBLAST_SECURITY_MULTIPLIER_BPS_BINDING_INDEX, BINDING_WORDS);
+		return SecurityPoolBindings.Field.SecurityMultiplierBps.word();
 	}
 	function initialReportPriorityFeeAttoEthPerGas() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(INITIAL_REPORT_PRIORITY_FEE_ATTO_ETH_PER_GAS_BINDING_INDEX, BINDING_WORDS);
+		return SecurityPoolBindings.Field.ReportPriorityFeeAttoEthPerGas.word();
 	}
 	function questionAdmissionPolicy() public view returns (ISecurityPoolQuestionAdmissionPolicy) {
-		return
-			ISecurityPoolQuestionAdmissionPolicy(SecurityPoolBoundClones.boundAddress(QUESTION_ADMISSION_POLICY_BINDING_INDEX, BINDING_WORDS));
+		return ISecurityPoolQuestionAdmissionPolicy(SecurityPoolBindings.Field.QuestionAdmissionPolicy.boundAddress());
 	}
 	function annualFeeBps() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(ANNUAL_FEE_BPS_BINDING_INDEX, BINDING_WORDS);
+		return SecurityPoolBindings.Field.AnnualFeeBps.word();
 	}
 	function minimumPurchaseFeeAttoEth() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(MINIMUM_PURCHASE_FEE_ATTO_ETH_BINDING_INDEX, BINDING_WORDS);
+		return SecurityPoolBindings.Field.MinimumPurchaseFeeAttoEth.word();
 	}
 	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX, BINDING_WORDS);
+		return SecurityPoolBindings.Field.MinimumCommitmentAttoEth.word();
 	}
 	function minimumOutcomeRate() external view returns (uint256) {
-		return SecurityPoolBoundClones.word(MINIMUM_OUTCOME_RATE_BINDING_INDEX, BINDING_WORDS);
+		return SecurityPoolBindings.Field.MinimumOutcomeRate.word();
 	}
 	function purchaseFeePeriod() public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(PURCHASE_FEE_PERIOD_BINDING_INDEX, BINDING_WORDS));
+		return uint48(SecurityPoolBindings.Field.PurchaseFeePeriod.word());
 	}
 	function resolutionFeePeriod() public view returns (uint48) {
-		return uint48(SecurityPoolBoundClones.word(RESOLUTION_FEE_PERIOD_BINDING_INDEX, BINDING_WORDS));
+		return uint48(SecurityPoolBindings.Field.ResolutionFeePeriod.word());
 	}
 
 	/// @notice Validates the bound configuration, creates every module and activates the origin universe.
@@ -178,12 +199,10 @@ contract SecurityPool is ISecurityPool {
 	function initialize() external {
 		require(msg.sender == address(factory), 'Only security pool factory');
 		require(address(settlement) == address(0), 'Security pool initialized');
-		(
-			OriginConfig memory origin,
-			ISecurityPoolQuestionAdmissionPolicy admission,
-			EconomicsConfig memory config
-		) = abi.decode(SecurityPoolBoundClones.words(BINDING_WORDS), (OriginConfig, ISecurityPoolQuestionAdmissionPolicy, EconomicsConfig));
-		_validate(origin, admission, config);
+		SecurityPoolBindings.Config memory configuration = SecurityPoolBindings.configuration();
+		SecurityPoolBindings.OriginConfig memory origin = configuration.origin;
+		SecurityPoolBindings.EconomicsConfig memory config = configuration.economics;
+		_validate(origin, configuration.questionAdmissionPolicy, config);
 		settlement = SecurityPoolSettlement(SecurityPoolBoundClones.create(settlementImplementation, abi.encode(address(this), origin.collateralToken)));
 		reporters = SecurityPoolReporterLedger(SecurityPoolBoundClones.create(reporterLedgerImplementation, abi.encode(address(this), zoltar)));
 		forkController = ISecurityPoolForkCoordinator(SecurityPoolBoundClones.create(forkCoordinatorImplementation, abi.encode(address(this), zoltar, origin.universeId)));
@@ -195,7 +214,7 @@ contract SecurityPool is ISecurityPool {
 		forkController.activateOrigin();
 	}
 
-	function _validate(OriginConfig memory origin, ISecurityPoolQuestionAdmissionPolicy admission, EconomicsConfig memory config) private view {
+	function _validate(SecurityPoolBindings.OriginConfig memory origin, ISecurityPoolQuestionAdmissionPolicy admission, SecurityPoolBindings.EconomicsConfig memory config) private view {
 		require(address(admission).code.length != 0, 'Admission policy has no code');
 		require(config.minimumPurchaseFeeAttoEth <= type(uint128).max, 'Minimum purchase fee exceeds fee stream capacity');
 		require(config.annualFeeBps <= 10_000 && config.minimumCommitmentAttoEth > 0, 'Invalid security pool economics');

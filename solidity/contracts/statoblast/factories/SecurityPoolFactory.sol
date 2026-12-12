@@ -12,7 +12,7 @@ import { EscalationGameFactory } from './EscalationGameFactory.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
 import { QuestionLedger } from '../questions/QuestionLedger.sol';
 import { SecurityPoolUtils } from '../securityPool/SecurityPoolUtils.sol';
-import { SecurityPool } from '../securityPool/SecurityPool.sol';
+import { SecurityPool, SecurityPoolBindings } from '../securityPool/SecurityPool.sol';
 import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 contract SecurityPoolFactory is ISecurityPoolFactory {
@@ -36,7 +36,7 @@ contract SecurityPoolFactory is ISecurityPoolFactory {
 	/// @notice Every security pool is a CREATE2 clone of this implementation, which this constructor deploys
 	/// with the pinned module implementations that each pool clones for its origin and for each fork child.
 	SecurityPool public immutable securityPoolImplementation;
-	uint256 private constant SECURITY_POOL_CONFIGURATION_BYTES = 12 * 32;
+	uint256 private constant SECURITY_POOL_CONFIGURATION_BYTES = SecurityPoolBindings.WORDS * 32;
 	/// @notice Security pools this factory deployed. Only they own a question ledger namespace and shared price feeds.
 	mapping(address => bool) public isSecurityPool;
 	mapping(address => uint256) private securityPoolCreationCount;
