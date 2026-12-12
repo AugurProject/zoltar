@@ -1,4 +1,4 @@
-# QST-01: current creation-clock and scalar-classifier refinements
+# QST-01: current creation-clock and classifier refinements
 
 [Catalogue claim](../../../docs/reference/invariants.html#qst-01) · [Boundary replay](Qst01CreationBoundary.lean)
 
@@ -57,9 +57,30 @@ invalid payload and a reserved bit. They check the unrelated storage sentinel
 and packed tick count after the call. The [extended recursive
 audit](Qst01ClassifierProved.lean) checks all new execution and public selector
 lemmas and fixtures; all earlier fixtures and the INV-45 theorem are unchanged.
-Categorical classification, complete registry history, deployment-clock
-admissibility and full answer-name coherence remain open. This is partial
-QST-01 progress, not an additional completed catalogue claim.
+The [complete classifier theorem](Qst01CompleteClassifier.lean) adds the
+categorical branch. For any valid question and answer words, current storage
+layout, zero call value and a word-sized physical outcome-label count, the
+actual public selector returns the exact scalar rule when that count is zero,
+or `answer > labelCount` otherwise. It preserves storage and requires no
+stored-label contents or per-step execution premise. The count bound is
+explicit; this theorem does not establish a registry history or assume that
+an arbitrary interpreter map contains only valid word values.
+
+The [decoder bridge](Qst01ClassifierCanonical.lean) reconstructs canonical
+Invalid or the encoded scalar tick from a well-formed scalar classification.
+Its bit-layout and reserved-slice proofs use ordinary Lean arithmetic.
+The [zero-tick selector theorem](Qst01ClassifierDecoded.lean) proves that a
+zero-label, zero-tick record accepts only canonical Invalid and rejects every
+nonzero answer word. It assumes neither creation time nor a claimed registry
+status. Eight additional [actual selector fixtures](Qst01CompleteFixtures.lean)
+cover categorical endpoints, out-of-range answers, maximum word answer/count
+and zero-tick controls, preserving the label count and unrelated sentinel.
+The [complete recursive audit](Qst01CompleteProved.lean) covers these theorems
+and fixtures, retaining all prior audits and fixtures.
+
+Complete registry history, deployment-clock admissibility and full answer-name
+coherence remain open. This is partial QST-01 progress, not an additional
+completed catalogue claim.
 
 The source baseline remains main `4e35331bcc`, native solc
 `0.8.39+commit.ce47f2c8`, SolidCore
