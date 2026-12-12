@@ -63,6 +63,18 @@ class ReplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Generated input shadows a proof module'):
             self.stage()
 
+    def test_optional_mint_root_selects_its_own_required_closure(self):
+        self.write('Rep039MintProved', 'import Inv39Base\n', current=True)
+        order = replay.stage(self.models, self.work, self.proofs, self.current, entry='Rep039MintProved')
+        self.assertEqual(order, ['Inv39Generated', 'Inv39Base', 'Rep039MintProved'])
+        self.assertFalse((self.work / 'Rep039BurnProved.lean').exists())
+
+    def test_replay_forwards_requested_root(self):
+        with patch.object(replay, 'stage', return_value=[]) as stage, patch.object(replay.subprocess, 'run') as run:
+            replay.replay(self.models, None, dry_run=True, entry='Rep039MintProved')
+        self.assertEqual(stage.call_args.kwargs['entry'], 'Rep039MintProved')
+        run.assert_not_called()
+
     def test_mutated_model_rejected_before_staging(self):
         self.generated.write_bytes(self.generated.read_bytes() + b' ')
         with self.assertRaisesRegex(ValueError, 'hash mismatch'):

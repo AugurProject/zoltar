@@ -57,3 +57,6 @@ derive its initial ledger from canonical creation and all intervening calls,
 or establish a complete public fork history. Coverage remains **52/74**.
 The historical INV-39 model, public proof, entrypoint, manifest and fixtures
 are unchanged; their obsolete mint-event binding is not used by this replay.
+
+The optional `--with-mint` root adds the [current mint and unused-capacity
+refinement](MINT.md), including the unchanged burn root and all ten burn fixtures.

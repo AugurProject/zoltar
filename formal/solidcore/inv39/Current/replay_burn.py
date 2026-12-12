@@ -1,4 +1,4 @@
-'''Replay the current 0.8.39 REP burn selector without changing historical INV-39 evidence.'''
+'''Replay current 0.8.39 REP burn and optional mint/capacity proofs without changing historical evidence.'''
 
 import argparse
 from graphlib import CycleError, TopologicalSorter
@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 HERE = Path(__file__).resolve().parent
 PROOF_ROOT = HERE.parents[1]
 ENTRY = 'Rep039BurnProved'
+MINT_ENTRY = 'Rep039MintProved'
 SOLIDCORE_REVISION = 'e35dfa436c3855f16a9ed15d251ec5c640dd4399'
 # Namespace-normalized outputs from pinned main 4e35331bcc, solc0.8.39 and Core e35dfa436c.
 MODEL_INPUTS = {
@@ -20,7 +21,7 @@ MODEL_INPUTS = {
                        '8a2a2cb6c5aa1cad7b3a2eb24e38cd7ce6466fc103af4e2a93fedba55b3d5eeb'),
 }
 
-def stage(models, work, proof_root=PROOF_ROOT, current_root=HERE):
+def stage(models, work, proof_root=PROOF_ROOT, current_root=HERE, entry=ENTRY):
     sources = {}
     for path in sorted(proof_root.glob('inv*/*.lean')) + sorted(current_root.glob('Rep039*.lean')):
         sources.setdefault(path.stem, []).append(path)
@@ -58,7 +59,7 @@ def stage(models, work, proof_root=PROOF_ROOT, current_root=HERE):
         for dependency in dependencies:
             visit(dependency)
 
-    visit(ENTRY)
+    visit(entry)
     try:
         order = list(TopologicalSorter({name: imports[name] for name in sorted(contents)}).static_order())
     except CycleError as error:
@@ -71,10 +72,10 @@ def stage(models, work, proof_root=PROOF_ROOT, current_root=HERE):
     print(f'Validated two exact current model inputs; staged {len(order)} required source modules', flush=True)
     return order
 
-def replay(models, solidcore, dry_run=False):
+def replay(models, solidcore, dry_run=False, entry=ENTRY):
     with TemporaryDirectory(prefix='rep039-burn-') as directory:
         work = Path(directory)
-        order = stage(models, work)
+        order = stage(models, work, entry=entry)
         if dry_run:
             print('DRY RUN ONLY: no Lean proof checked', flush=True)
             return
@@ -96,7 +97,8 @@ if __name__ == '__main__':
     parser.add_argument('models', type=Path)
     parser.add_argument('solidcore', nargs='?', type=Path)
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--with-mint', action='store_true', help='Also replay current mint, cap-guard necessity and unused capacity')
     args = parser.parse_args()
     if not args.dry_run and args.solidcore is None:
         parser.error('solidcore is required unless --dry-run is set')
-    replay(args.models.resolve(), args.solidcore.resolve() if args.solidcore else None, args.dry_run)
+    replay(args.models.resolve(), args.solidcore.resolve() if args.solidcore else None, args.dry_run, MINT_ENTRY if args.with_mint else ENTRY)
