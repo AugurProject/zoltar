@@ -1,3 +1,4 @@
+import Qst01CategoricalNameProved
 import Qst01ScalarNameProved
 import Qst01CompleteProved
 import Qst01ClassifierProved

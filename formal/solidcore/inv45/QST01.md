@@ -1,4 +1,4 @@
-# QST-01: current creation-clock, classifier and scalar-name refinements
+# QST-01: current creation-clock, classifier and name refinements
 
 [Catalogue claim](../../../docs/reference/invariants.html#qst-01) · [Boundary replay](Qst01CreationBoundary.lean)
 
@@ -100,9 +100,29 @@ proves a numeric scalar label cannot equal `Malformed`, even with arbitrary
 unit bytes. The [combined recursive audit](Qst01ScalarNameProved.lean) retains
 all earlier theorem statements, premises, pins, audits and fixtures.
 
-Complete registry history, deployment-clock admissibility, categorical name
-coherence and the derivation of the stored-question bounds remain open. This
-is partial QST-01 progress, not an additional completed catalogue claim.
+The [categorical name selector](Qst01CategoricalNameSelectors.lean) now covers
+all valid answer words and nonzero word-sized label counts. It returns
+`Invalid` for zero, `Malformed` above the count, and the actual stored string
+at index `answer - 1` otherwise. The [storage proof](Qst01CategoricalStorage.lean)
+resolves the current dynamic string-array slot and loads the physical bytes;
+no replacement label reader or per-step execution premise is supplied.
+Both actual public selectors agree on `Malformed` when the selected stored
+label excludes that reserved literal. The conditional physical-byte read and
+reserved-name exclusion are explicit initial-state premises, and storage is
+preserved. These paths require no memory-cap or scalar-formatter premise.
+
+Five [creation-backed fixtures](Qst01CategoricalNameFixtures.lean) execute the
+actual public `createQuestion` at timestamp one with `Yes` and `No`, then
+compare both actual selectors for Invalid, each valid index, an out-of-range
+index and the maximum answer word. They retain the label count and registry
+count after the name call. The [categorical recursive
+audit](Qst01CategoricalNameProved.lean) covers physical reads, both complete
+public entrypoints, coherence and fixtures.
+
+Complete registry history, deployment-clock admissibility and the derivation
+of the scalar bounds and categorical label premises from creation histories
+remain open. This is partial QST-01 progress, not an additional completed
+catalogue claim.
 
 The source baseline remains main `4e35331bcc`, native solc
 `0.8.39+commit.ce47f2c8`, SolidCore
