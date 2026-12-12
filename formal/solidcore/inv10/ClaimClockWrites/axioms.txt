@@ -1,0 +1,6 @@
+'Inv10.ClaimClockWrites.unused_position' depends on axioms: [propext, Quot.sound]
+'Inv10.ClaimClockWrites.standalone' depends on axioms: [propext, Quot.sound]
+'Inv10.ClaimClockWrites.standalone_elapsed' depends on axioms: [propext, Quot.sound]
+'Inv10.ClaimClockWrites.matched_after_accept' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv10.ClaimClockWrites.replace_history' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv10.ClaimClockWrites.stale_rekey_then_claim' depends on axioms: [propext, Classical.choice, Quot.sound]

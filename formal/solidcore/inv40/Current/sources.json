@@ -1,0 +1,21 @@
+{
+	"contracts/Constants.sol": "2167c7510ccc9e93fdb6ea6b6fa89007c41a438db00274d99dcb9b37b2d68786",
+	"contracts/DecimalStrings.sol": "cdc518e4c4bfb70f7963996618c6da544c96d852c328f4f107f03bbb1a2d7fa2",
+	"contracts/ERC20.sol": "bbb2d395360502d7badc0a6534d39ff6940e0332f48a3f2c0fc25f840a345a68",
+	"contracts/IERC20.sol": "868a0422c0f1747cc0987ff2263c7a5aafa980033c4f96ec575e40201aa7b012",
+	"contracts/IExternalGenesisReputationToken.sol": "00ea7d8a048cac6c2f4d97f2e06c731546aacff3230cc0ef8bb490d2b392057f",
+	"contracts/Pagination.sol": "ff15423649a6d963b1e65b21223db9f7631b21e2c658e83a43b5b8e37b9a677e",
+	"contracts/ReputationToken.sol": "e8ad3a47aaa8bc269aaaadf30384132287fb6845baa6830682a8787efd157330",
+	"contracts/SafeERC20Ops.sol": "6c45a4061c50b3811d48abb30c1757350d795978e34935902f7ba77b7256634f",
+	"contracts/ScalarOutcomes.sol": "89cf210206f5cd3fa2f288908e4ec00d22a547f0b077d9cbe3b155cd6b975c06",
+	"contracts/UniverseIds.sol": "06b9efa65dadd806fe2dc60bc249edff628927eefdee56f8459502b8c998e931",
+	"contracts/Zoltar.sol": "a10a1efbbf1119d83ba7b4b7203c416e5770a126a0cc49019ce01d5abd98c575",
+	"contracts/ZoltarQuestionData.sol": "5bce6098ecc3dcf914ffdde43b397012448b0cf8af774763305587296cb7a003",
+	"contracts/statoblast/SecurityPoolUtils.sol": "08773fad88d5e3e9dd636009692a9c827ab835e10c87862638a080463f9b9fc6",
+	"contracts/statoblast/openOracle/openzeppelin/contracts/utils/Panic.sol": "4132b91ab02ea72a4b34ce9173fff4404fb2e0907c8c4b2c1cb2cad0e83d7378",
+	"contracts/statoblast/openOracle/openzeppelin/contracts/utils/math/Math.sol": "e3bb32e1dd03ca8b55bdcdf76c8d7521657cd41d9677a7b92e9a7965fb859bbd",
+	"contracts/statoblast/openOracle/openzeppelin/contracts/utils/math/SafeCast.sol": "1a53266434671d0e6b1c1bc1ff49f485950ee30fb35f31ac896050bf0952b7c0",
+	"contracts/vendor/authorization/AuthorizationSignatures.sol": "1ef9b203ef412106d2d2f4c52c78235d752cf796bdfe6c6b365ba4fbd9188676",
+	"contracts/vendor/authorization/ERC20Authorization.sol": "a87d5b1cb29fce06e735026e7d7e8d3084ecd87aea56025fada7c3bc66fa9fdc",
+	"contracts/vendor/authorization/IERC20Authorization.sol": "7de5c703b90bf44ceafc98081a9b39f0eccbd0a74e3d520f6f6697597422481e"
+}

@@ -1,0 +1,61 @@
+'Inv03.FinalityCheckpoint.live_writer_read' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.writer_prefix_return' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.batch_from_history' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.pending_edit_preserves_cut' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.writer_history_model' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.writer_history_prefix' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.child_repeat_checkpoint' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.saved_correspondence' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.saved_batch' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.scheduled_freeze_read' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.scheduled_no_stream' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.scheduled_read_units' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.reached_snapshot_setter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.fresh_question_example' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.selected_index_write' depends on axioms: [propext,
+ Classical.choice,
+ Lean.ofReduceBool,
+ Lean.trustCompiler,
+ Quot.sound]
+'Inv03.FinalityCheckpoint.snapshot_lookup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.selected_snapshot' depends on axioms: [propext, Classical.choice, Quot.sound]

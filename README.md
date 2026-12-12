@@ -12,6 +12,7 @@ It also contains the OpenOracle price feed integration, the Statoblast Trading e
 - [Protocol documentation](https://augurproject.github.io/statoblast/docs/documentation.html): start with the [system overview](https://augurproject.github.io/statoblast/docs/explanation/system-overview.html), then follow the tutorials, how-to guides, explanations, and contract reference. Trading is documented there too.
 - [Protocol glossary](https://augurproject.github.io/statoblast/docs/reference/glossary.html): the canonical definitions of REP, universe, question ledger, fork, and the other protocol terms.
 - [Further reading](https://augurproject.github.io/statoblast/docs/reference/further-reading.html): bot operator guides, the augurScan explorer, the security regression suite, and the design-research repository.
+- [Lean proof maintenance](formal/solidcore/quality/README.md) covers linting, formatting, import cleanup, and profiling.
 - This README covers developer setup, local development, and repository commands.
 
 ## Repository layout

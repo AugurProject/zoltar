@@ -1,0 +1,218 @@
+{
+	"checkpoint_pair_fits": {
+		"native": [],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"created_distinct": {
+		"native": [],
+		"standard": ["propext"]
+	},
+	"getter_iff": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"getter_least": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"getter_monotone": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"getter_reverts": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"ledger_conservation": {
+		"native": [],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"ledger_pair_fits": {
+		"native": [],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"liquidationFits": {
+		"native": [],
+		"standard": ["propext"]
+	},
+	"liquidation_exec": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"priceGate_ok": {
+		"native": [],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"request_funds": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"request_link": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"rounded_eq": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"transfer_effect": {
+		"native": [],
+		"standard": ["Quot.sound", "propext"]
+	},
+	"transfer_exact_balances": {
+		"native": [],
+		"standard": ["Quot.sound", "propext"]
+	}
+}

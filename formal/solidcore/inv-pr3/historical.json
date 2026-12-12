@@ -1,0 +1,15 @@
+{
+	"schema": 1,
+	"entries": [
+		{
+			"path": "formal/solidcore/inv64/SupplyHistory/SupplyHistory.lean",
+			"historical": "3b54bf686a6985f52e519af2442f2d1db26657afa3e10c0add9367f927844922",
+			"current": "ae87f3c22848458b9b5613b279b3882a1c3e41f9f198f8e1101b66b32c060880",
+			"introduced": "934cff67b40c78613064bad8a9ec503fdf62c6b0",
+			"commits": ["8bc0b73790340265c422f46274cbaedb9599e368"],
+			"revisions": ["54f79323fc4810b9b24a6d0e1508f96904d53623", "e7bc73a447afe4be33589ea130c8313536ff07eb", "f5c67d2133ab35c577a0677bf2836e6d10301af3", "c7d3dd029ece204aeb78e2d0f8c35dd3605a4ecc"],
+			"ported": null,
+			"reason": "8bc0b73790 moved the two-account balance bound into shared/BalanceCensus.lean and reproved balanceBudget with it, adding `import BalanceCensus`. The statement of balanceBudget and ChildCheckpoint is unchanged. Replays pinned before that commit (inv58 OpeningReads and GenesisSupply, inv59 ClaimSettlement, inv64 SettlementExecution) compile the self-contained historical proof, whose imports (FactoryHistory, CanonicalRescue, Canonical) are all in their module lists, while the current file must still be exactly the base bytes or their reviewed migration."
+		}
+	]
+}

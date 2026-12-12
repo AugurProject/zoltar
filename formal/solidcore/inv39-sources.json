@@ -1,0 +1,3503 @@
+{
+	"entries": ["Inv39Proved"],
+	"modules": [
+		{
+			"module": "Inv32Generated",
+			"path": null,
+			"model_relative_path": "contracts/trading/test/TwoWayConstantProductMathHarness.sol/TwoWayConstantProductMathHarness.lean",
+			"sha256": "0a1477df4ed513ea75dd46168e43b988174cedfb2ed8a09649e2a483cef0734f",
+			"imports": []
+		},
+		{
+			"module": "Inv39Generated",
+			"path": null,
+			"model_relative_path": "contracts/ReputationToken.sol/ReputationToken.lean",
+			"sha256": "3c28369f6b9044e82bd036de8dcb273391d78e1203581d00d03e450b1047a35c",
+			"imports": []
+		},
+		{
+			"module": "Inv39History",
+			"path": "formal/solidcore/inv39/Inv39History.lean",
+			"model_relative_path": null,
+			"sha256": "0a4bb421b642a4aa92a210f5a12dd783db7f33a702e6895d2daa67eabc900b9d",
+			"imports": []
+		},
+		{
+			"module": "Inv40Thresholds",
+			"path": "formal/solidcore/inv40/Inv40Thresholds.lean",
+			"model_relative_path": null,
+			"sha256": "f54952b7f94bacb69573b300aba1d332bc63976ad48d695f9399ff0cfa8d9622",
+			"imports": []
+		},
+		{
+			"module": "Inv27Generated",
+			"path": null,
+			"model_relative_path": "contracts/test/statoblast/InvariantMathHarness.sol/InvariantMathHarness.lean",
+			"sha256": "32ea02e75462d9c70f384baf12963f3baa6730d83c5b8b0d42c739513ca7fbe7",
+			"imports": []
+		},
+		{
+			"module": "Inv39PrecompileEcho",
+			"path": "formal/solidcore/inv39/Inv39PrecompileEcho.lean",
+			"model_relative_path": null,
+			"sha256": "81ea901a313b3d96697acf03ade1ab37fbad31bae3554de81a3622b2d77332b5",
+			"imports": []
+		},
+		{
+			"module": "Inv45Generated",
+			"path": null,
+			"model_relative_path": "contracts/ZoltarQuestionData.sol/ZoltarQuestionData.lean",
+			"sha256": "99b4ce39c01496f77b0ad2162658dd8139191992e6a5675b3011d2bee35de999",
+			"imports": []
+		},
+		{
+			"module": "Inv08Generated",
+			"path": null,
+			"model_relative_path": "contracts/statoblast/SecurityPoolCapitalFeeStreams.sol/SecurityPoolCapitalFeeStreams.lean",
+			"sha256": "6a32e965f8cce227f0740274eec3ffc31f6b7d66cac781f555c9bf73719e8cf6",
+			"imports": []
+		},
+		{
+			"module": "Inv08Schedule",
+			"path": "formal/solidcore/inv08/Inv08Schedule.lean",
+			"model_relative_path": null,
+			"sha256": "e611aa6f60e95c4975021f4ccc56fedec2a46d397e12afb6b934454e77c9fc16",
+			"imports": []
+		},
+		{
+			"module": "Inv32Loop",
+			"path": "formal/solidcore/inv32/Inv32Loop.lean",
+			"model_relative_path": null,
+			"sha256": "4d328218e2f11bcdceb284e03ca90495fecc6d21777c4f23cde72744887c71e1",
+			"imports": []
+		},
+		{
+			"module": "Inv45FuelMonotonicity",
+			"path": "formal/solidcore/inv39/Inv45FuelMonotonicity.lean",
+			"model_relative_path": null,
+			"sha256": "548d4e93e64aa7fdfa20595298acd60ff7fb277d5440bf99daa2c50f07b3c2bc",
+			"imports": []
+		},
+		{
+			"module": "Inv32Source",
+			"path": "formal/solidcore/inv32/Inv32Source.lean",
+			"model_relative_path": null,
+			"sha256": "a928aa2bf1f914c8edf52f053604ed789b6e42b07cbb82119fcb7dcfa8e33c43",
+			"imports": ["Inv32Generated"]
+		},
+		{
+			"module": "Inv39Model",
+			"path": "formal/solidcore/inv39/Inv39Model.lean",
+			"model_relative_path": null,
+			"sha256": "4cdc7e7ad6d4a432246295fcc6bf7b01390cadb51abe07789b2787e330372ace",
+			"imports": ["Inv39Generated"]
+		},
+		{
+			"module": "Inv39Balances",
+			"path": "formal/solidcore/inv39/Inv39Balances.lean",
+			"model_relative_path": null,
+			"sha256": "d778c5044ff6289447d380f037ec8cc1172acdc7ae42a4422feb4f20117c5f00",
+			"imports": ["Inv39History"]
+		},
+		{
+			"module": "Inv45Model",
+			"path": "formal/solidcore/inv45/Inv45Model.lean",
+			"model_relative_path": null,
+			"sha256": "d578437ee72950f13aec6f407ba103d6b2e4b15ee9649ed097704934308610e0",
+			"imports": ["Inv45Generated"]
+		},
+		{
+			"module": "Inv08Model",
+			"path": "formal/solidcore/inv08/Inv08Model.lean",
+			"model_relative_path": null,
+			"sha256": "8895e34be459d12aba8650e77d4df08e36f32c1248a7ed16952e16dd6b4228fd",
+			"imports": ["Inv08Generated"]
+		},
+		{
+			"module": "Inv08Expired",
+			"path": "formal/solidcore/inv08/Inv08Expired.lean",
+			"model_relative_path": null,
+			"sha256": "cc69e01dec03097c9c6ed2e3d27f35b811c85dd08fd36959de744264f3d646a3",
+			"imports": ["Inv08Schedule"]
+		},
+		{
+			"module": "Inv08Prefix",
+			"path": "formal/solidcore/inv08/Inv08Prefix.lean",
+			"model_relative_path": null,
+			"sha256": "2bdf61ed97fae2ad7e538a93168b428349b3fd1984300c8ece3f850f7b723b59",
+			"imports": ["Inv08Schedule"]
+		},
+		{
+			"module": "Inv32ExecutionBridge",
+			"path": "formal/solidcore/inv32/Inv32ExecutionBridge.lean",
+			"model_relative_path": null,
+			"sha256": "2c087c298053296422f308ec002fb44dda87b89d6d664aedd5fb6c42b1d6794b",
+			"imports": ["Inv32Source"]
+		},
+		{
+			"module": "Inv32Dispatch",
+			"path": "formal/solidcore/inv32/Inv32Dispatch.lean",
+			"model_relative_path": null,
+			"sha256": "289b18692ac7185f32cf72f29b73be1d385cda5c5974e7dd4d1eb439d59c13ca",
+			"imports": ["Inv32Source"]
+		},
+		{
+			"module": "Inv39EventLayout",
+			"path": "formal/solidcore/inv39/Inv39EventLayout.lean",
+			"model_relative_path": null,
+			"sha256": "c71189ad0ec51828f44031967c50ef5b1c8f40df332e0b62c6aa294ccf255500",
+			"imports": ["Inv39Model"]
+		},
+		{
+			"module": "Inv39RawAuthShape",
+			"path": "formal/solidcore/inv39/Inv39RawAuthShape.lean",
+			"model_relative_path": null,
+			"sha256": "0e53d95e9c9c469c5da35c80baa1ab62bded70aa93252d7a47d496adca784142",
+			"imports": ["Inv39Model"]
+		},
+		{
+			"module": "Inv39Coverage",
+			"path": "formal/solidcore/inv39/Inv39Coverage.lean",
+			"model_relative_path": null,
+			"sha256": "d53b30f6a43100f47b803182f13c525c04ff1cb9cc41ef40680a282b17752c03",
+			"imports": ["Inv39Model"]
+		},
+		{
+			"module": "Inv32Division",
+			"path": "formal/solidcore/inv32/Inv32Division.lean",
+			"model_relative_path": null,
+			"sha256": "474b3fae8c9aa9f6c781a5c32f0bcb8a508f08b8e2188b0aa3025667c4de3d5b",
+			"imports": ["Inv32ExecutionBridge"]
+		},
+		{
+			"module": "Inv32Shapes",
+			"path": "formal/solidcore/inv32/Inv32Shapes.lean",
+			"model_relative_path": null,
+			"sha256": "754e665f96dc0018ab71602a6523c2eccea3ee51acecdc1336856c74361d3804",
+			"imports": ["Inv32Dispatch"]
+		},
+		{
+			"module": "Inv32CoreBodies",
+			"path": "formal/solidcore/inv32/Inv32CoreBodies.lean",
+			"model_relative_path": null,
+			"sha256": "c0f1b3b562187c395f32547083e922b2d612d4520e7cc2a99c2b2b8a24a146a2",
+			"imports": ["Inv32Dispatch"]
+		},
+		{
+			"module": "Inv32Rounding",
+			"path": "formal/solidcore/inv32/Inv32Rounding.lean",
+			"model_relative_path": null,
+			"sha256": "27d4bc456988db5b681519645eda858902d4ab1640b879f2b07ed45feacc9e09",
+			"imports": ["Inv32Division"]
+		},
+		{
+			"module": "Inv45Arithmetic",
+			"path": "formal/solidcore/inv45/Inv45Arithmetic.lean",
+			"model_relative_path": null,
+			"sha256": "eece250db23ba63db04475aa2a1249561aa9b22788557d1d33cd83a4e1e05864",
+			"imports": ["Inv32Division"]
+		},
+		{
+			"module": "Inv32ExactMul512",
+			"path": "formal/solidcore/inv32/Inv32ExactMul512.lean",
+			"model_relative_path": null,
+			"sha256": "3b4c6130a8127d186a19b442b073f978828cccae4c47b9da78dbe9aa9ec3e0f4",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactFloor",
+			"path": "formal/solidcore/inv32/Inv32ExactFloor.lean",
+			"model_relative_path": null,
+			"sha256": "e88041f070f750f2711161bc02c28c329cb2062e02906bff1e4afe2e7b4f3fbe",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactCeil",
+			"path": "formal/solidcore/inv32/Inv32ExactCeil.lean",
+			"model_relative_path": null,
+			"sha256": "a8182fab8f7e959564cda547f38ba817f555bbc61e64a72ad48f88a9610a7f1b",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactComparison",
+			"path": "formal/solidcore/inv32/Inv32ExactComparison.lean",
+			"model_relative_path": null,
+			"sha256": "a332ffaea34a60d7a33ebe02fd799f2dd0de4386688ae5f34d49f8ee72e5356b",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactForward",
+			"path": "formal/solidcore/inv32/Inv32ExactForward.lean",
+			"model_relative_path": null,
+			"sha256": "920708f1a1740c5333d2ab2db653eacd83848b9aa0286f6d5e993aa8c4915312",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactInverse",
+			"path": "formal/solidcore/inv32/Inv32ExactInverse.lean",
+			"model_relative_path": null,
+			"sha256": "f0f7428cef6da042064e28e65d0ffb242a848bf8befe305641294a4d49f19ce9",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactRatio",
+			"path": "formal/solidcore/inv32/Inv32ExactRatio.lean",
+			"model_relative_path": null,
+			"sha256": "f5bdac12734c8d168f6ed88fdac8409f7c0cc1c8cef79bf36b302ddc15801380",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactPanic",
+			"path": "formal/solidcore/inv32/Inv32ExactPanic.lean",
+			"model_relative_path": null,
+			"sha256": "297bbae38f9da84fd43032cfcb98f77b040c017f5dce483e5459c00824b9c8a5",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactTernary",
+			"path": "formal/solidcore/inv32/Inv32ExactTernary.lean",
+			"model_relative_path": null,
+			"sha256": "c9776d8c0cf3d779c13af0330ad2ac68fcf0ba363c957af89678a0535034b219",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactRoundsUp",
+			"path": "formal/solidcore/inv32/Inv32ExactRoundsUp.lean",
+			"model_relative_path": null,
+			"sha256": "5d473c670579327090037f771f3db2e21e48b70d860974a34da1357cea791992",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32ExactToUint",
+			"path": "formal/solidcore/inv32/Inv32ExactToUint.lean",
+			"model_relative_path": null,
+			"sha256": "c2fe31d44f99aae34a922b4c9597a04591e703607d80cc678365d2f39f6ff2f1",
+			"imports": ["Inv32Shapes"]
+		},
+		{
+			"module": "Inv32Eval",
+			"path": "formal/solidcore/inv32/Inv32Eval.lean",
+			"model_relative_path": null,
+			"sha256": "83fb672ab276cfe50ab8cf7b3964497109d41b7d9019cfd17e07e32152e32775",
+			"imports": ["Inv32Rounding"]
+		},
+		{
+			"module": "Inv32Guards",
+			"path": "formal/solidcore/inv32/Inv32Guards.lean",
+			"model_relative_path": null,
+			"sha256": "64dcab93d9462e4cd6c54afd95366ffa744c3f632097bc5c4ff95d24c6fd4216",
+			"imports": ["Inv32Eval", "Inv32Dispatch"]
+		},
+		{
+			"module": "Inv39WordField",
+			"path": "formal/solidcore/inv39/Inv39WordField.lean",
+			"model_relative_path": null,
+			"sha256": "d5515fe9511d0c126c6da9963fd151998ed9d2b2afd6fd15436febf91497cd1b",
+			"imports": ["Inv32Guards"]
+		},
+		{
+			"module": "Inv32Scalar",
+			"path": "formal/solidcore/inv32/Inv32Scalar.lean",
+			"model_relative_path": null,
+			"sha256": "73f94c565bd8011786657761f34023455d18b630d637a25733abd42704d03c34",
+			"imports": ["Inv32Guards"]
+		},
+		{
+			"module": "Inv39Slots",
+			"path": "formal/solidcore/inv39/Inv39Slots.lean",
+			"model_relative_path": null,
+			"sha256": "e35584e1e278c3d311cc90e4e31a616198867a243278bbdfef0beccd17a54b59",
+			"imports": ["Inv39WordField"]
+		},
+		{
+			"module": "Inv39SupplyFields",
+			"path": "formal/solidcore/inv39/Inv39SupplyFields.lean",
+			"model_relative_path": null,
+			"sha256": "04d044f1cbeee17847d905f14c6b9894ed502729f2faa37a7e8fbfd0dd25a7c3",
+			"imports": ["Inv39Model", "Inv39History", "Inv39WordField", "Inv32Shapes"]
+		},
+		{
+			"module": "Inv32Writes",
+			"path": "formal/solidcore/inv32/Inv32Writes.lean",
+			"model_relative_path": null,
+			"sha256": "4161e8a20118dd189dfe5cd818d704602e5061d5a0f7c80bd16c0007c5bd3814",
+			"imports": ["Inv32Scalar"]
+		},
+		{
+			"module": "Inv32RoundingHelper",
+			"path": "formal/solidcore/inv32/Inv32RoundingHelper.lean",
+			"model_relative_path": null,
+			"sha256": "46c44383de777a33113f9fb269e40a5c876d6299cb9be26103070be6a17ab626",
+			"imports": ["Inv32Scalar", "Inv32ExactRoundsUp"]
+		},
+		{
+			"module": "Inv39Frame",
+			"path": "formal/solidcore/inv39/Inv39Frame.lean",
+			"model_relative_path": null,
+			"sha256": "6949490b566f6131d1fe59571a462c514c4df75ce043738ffce921879b494298",
+			"imports": ["Inv39Slots"]
+		},
+		{
+			"module": "Inv39StringFrame",
+			"path": "formal/solidcore/inv39/Inv39StringFrame.lean",
+			"model_relative_path": null,
+			"sha256": "6b4734623a506080d2a33ad053d8229b2009b5ad808004ba218f33cd00dcae50",
+			"imports": ["Inv39Slots"]
+		},
+		{
+			"module": "Inv39BalanceSlots",
+			"path": "formal/solidcore/inv39/Inv39BalanceSlots.lean",
+			"model_relative_path": null,
+			"sha256": "825c602f5fd45dc228b2ed51bf86e4ef18a706c77fc24d4ad2ac783d5b2b4475",
+			"imports": ["Inv39Balances", "Inv39Slots"]
+		},
+		{
+			"module": "Inv32Choice",
+			"path": "formal/solidcore/inv32/Inv32Choice.lean",
+			"model_relative_path": null,
+			"sha256": "d6184aca15d1ba3e1d1a21fb4b5e173210de0117461715efee157031f2ade8f3",
+			"imports": ["Inv32Writes"]
+		},
+		{
+			"module": "Inv32Assign",
+			"path": "formal/solidcore/inv32/Inv32Assign.lean",
+			"model_relative_path": null,
+			"sha256": "84146e6b14a6926918b2a9988b31608661e863d2d72aa6e9071cd5864d39c961",
+			"imports": ["Inv32Writes"]
+		},
+		{
+			"module": "Inv39FrameReads",
+			"path": "formal/solidcore/inv39/Inv39FrameReads.lean",
+			"model_relative_path": null,
+			"sha256": "6f95dd5336e451391d682e5d4c1e3ed47787744fd61924cabcd5e3335f32af0d",
+			"imports": ["Inv39Frame"]
+		},
+		{
+			"module": "Inv39ReturnStorage",
+			"path": "formal/solidcore/inv39/Inv39ReturnStorage.lean",
+			"model_relative_path": null,
+			"sha256": "d34f4f9811a31dce6f17bc943613430bff9c99b017ebc81d475a656b3ebeda54",
+			"imports": ["Inv39Frame"]
+		},
+		{
+			"module": "Inv39Fold",
+			"path": "formal/solidcore/inv39/Inv39Fold.lean",
+			"model_relative_path": null,
+			"sha256": "63bffc444e11714d5cf0252ee0bf0aee6d4903c668f7aa72902eef3b127592bd",
+			"imports": ["Inv39PrecompileEcho", "Inv39Frame"]
+		},
+		{
+			"module": "Inv39MappingLayout",
+			"path": "formal/solidcore/inv39/Inv39MappingLayout.lean",
+			"model_relative_path": null,
+			"sha256": "7e93217c0ac6ea8e3789ebbdb2ec6d4a12861268b5507bd4b6d0e5fc59da3aa4",
+			"imports": ["Inv39SupplyFields", "Inv39BalanceSlots"]
+		},
+		{
+			"module": "Inv32Arithmetic",
+			"path": "formal/solidcore/inv32/Inv32Arithmetic.lean",
+			"model_relative_path": null,
+			"sha256": "d779da17f2ad657fc46af24b00a51f253d81ff733708ba9967e5361a9a25d4a3",
+			"imports": ["Inv32Choice"]
+		},
+		{
+			"module": "Inv32Blocks",
+			"path": "formal/solidcore/inv32/Inv32Blocks.lean",
+			"model_relative_path": null,
+			"sha256": "1e479ef43c1846ddd925838c819da7e412061afef30a6a0c044f9642c265f59f",
+			"imports": ["Inv32Choice"]
+		},
+		{
+			"module": "Inv39FrameControl",
+			"path": "formal/solidcore/inv39/Inv39FrameControl.lean",
+			"model_relative_path": null,
+			"sha256": "a1b96e79e5f8be5280baef6ac7128ea7799a8a6cad1bd995d0da251f3275d81c",
+			"imports": ["Inv39FrameReads"]
+		},
+		{
+			"module": "Inv39Mapping",
+			"path": "formal/solidcore/inv39/Inv39Mapping.lean",
+			"model_relative_path": null,
+			"sha256": "7560f01aca3d472a0386f806654803109476ad80f4d829881eca8f12fa24a9f9",
+			"imports": ["Inv39MappingLayout"]
+		},
+		{
+			"module": "Inv32Actions",
+			"path": "formal/solidcore/inv32/Inv32Actions.lean",
+			"model_relative_path": null,
+			"sha256": "9615832ac4628769732fd9060aea63d93a294430efc874edbe80e124c189952b",
+			"imports": ["Inv32Arithmetic", "Inv32Assign"]
+		},
+		{
+			"module": "Inv32BoolHelper",
+			"path": "formal/solidcore/inv32/Inv32BoolHelper.lean",
+			"model_relative_path": null,
+			"sha256": "3e10a60e8c2aedfd30ff6bb065ba51a98c57a16923e635c9b2f6dc4b7c54a04e",
+			"imports": ["Inv32ExactToUint", "Inv32Blocks"]
+		},
+		{
+			"module": "Inv39PlainFrames",
+			"path": "formal/solidcore/inv39/Inv39PlainFrames.lean",
+			"model_relative_path": null,
+			"sha256": "f01848a47e61b8c97de24f391f592077be1a50324bc9512d2ab7a2f5e72838c6",
+			"imports": ["Inv39FrameControl"]
+		},
+		{
+			"module": "Inv39AllowanceLayout",
+			"path": "formal/solidcore/inv39/Inv39AllowanceLayout.lean",
+			"model_relative_path": null,
+			"sha256": "740732e70a17d26e468e12c185e29cf6fec39886dd67f2a0b9c29fdcdcab238d",
+			"imports": ["Inv39Mapping"]
+		},
+		{
+			"module": "Inv32ConditionalAction",
+			"path": "formal/solidcore/inv32/Inv32ConditionalAction.lean",
+			"model_relative_path": null,
+			"sha256": "a68f45f95d0ffa0b38616f33ea5b623dc0ff4e08a21ae1f9e7580f1038bc5e71",
+			"imports": ["Inv32Actions", "Inv32Blocks"]
+		},
+		{
+			"module": "Inv39FrameMemory",
+			"path": "formal/solidcore/inv39/Inv39FrameMemory.lean",
+			"model_relative_path": null,
+			"sha256": "c8878b41b841bc345d380620d7dd7a5fc7030309ea34e1d3a1db7f806a4b5602",
+			"imports": ["Inv39PlainFrames"]
+		},
+		{
+			"module": "Inv39AllowanceSlots",
+			"path": "formal/solidcore/inv39/Inv39AllowanceSlots.lean",
+			"model_relative_path": null,
+			"sha256": "a6b8420d0be173c88826f805ad8a48835b8f05128e2a980486616c407e81771a",
+			"imports": ["Inv39AllowanceLayout"]
+		},
+		{
+			"module": "Inv32Product",
+			"path": "formal/solidcore/inv32/Inv32Product.lean",
+			"model_relative_path": null,
+			"sha256": "74af39274443909f37fbfc0175c80763a66f419eb161c242c1c9c83cb902e31c",
+			"imports": ["Inv32ConditionalAction", "Inv32ExactMul512"]
+		},
+		{
+			"module": "Inv39SafeTemplates",
+			"path": "formal/solidcore/inv39/Inv39SafeTemplates.lean",
+			"model_relative_path": null,
+			"sha256": "06a9ab73dc1bcae077cd2a4b65cf8cdc09b1f7b53d8a5b9620bfa3afbc61196f",
+			"imports": ["Inv39FrameMemory"]
+		},
+		{
+			"module": "Inv39FrameNumeric",
+			"path": "formal/solidcore/inv39/Inv39FrameNumeric.lean",
+			"model_relative_path": null,
+			"sha256": "696ec7a540b4fb1bb662a5cc37d48657b6e3017bd957a332106098f1b415e7e4",
+			"imports": ["Inv39FrameMemory"]
+		},
+		{
+			"module": "Inv39AuthSlots",
+			"path": "formal/solidcore/inv39/Inv39AuthSlots.lean",
+			"model_relative_path": null,
+			"sha256": "186bbd4aac85866bf95f696bd54c2a4cef461fe9f76c3c7048f30319ad96705e",
+			"imports": ["Inv39RawAuthShape", "Inv39AllowanceSlots"]
+		},
+		{
+			"module": "Inv32ProductValues",
+			"path": "formal/solidcore/inv32/Inv32ProductValues.lean",
+			"model_relative_path": null,
+			"sha256": "544b83a10d1636334d0ed2e8c954fe5d225a487b0a84d6708534068f4fd20395",
+			"imports": ["Inv32Product"]
+		},
+		{
+			"module": "Inv39FrameIndex",
+			"path": "formal/solidcore/inv39/Inv39FrameIndex.lean",
+			"model_relative_path": null,
+			"sha256": "2f65dbf1b96d436132a1b10ee1d40611795e594abfddd9b7207ee79ca857c6b7",
+			"imports": ["Inv39FrameNumeric"]
+		},
+		{
+			"module": "Inv32High",
+			"path": "formal/solidcore/inv32/Inv32High.lean",
+			"model_relative_path": null,
+			"sha256": "f44b313048e5532814ed0c64ece8ba0c13b8487943ce3181dab71f9b9b1e0a6d",
+			"imports": ["Inv32ProductValues"]
+		},
+		{
+			"module": "Inv39FrameTyped",
+			"path": "formal/solidcore/inv39/Inv39FrameTyped.lean",
+			"model_relative_path": null,
+			"sha256": "c5bfe708acc518a629f7bbd019c3cb6f517b0e8d2abcb587000008e9e561e579",
+			"imports": ["Inv39FrameIndex"]
+		},
+		{
+			"module": "Inv32Mul512",
+			"path": "formal/solidcore/inv32/Inv32Mul512.lean",
+			"model_relative_path": null,
+			"sha256": "24e926a88f5018a05dcb70f649ed134dcd8712c9a5b35b37dfb5a4fb4c841621",
+			"imports": ["Inv32High"]
+		},
+		{
+			"module": "Inv39FrameAssign",
+			"path": "formal/solidcore/inv39/Inv39FrameAssign.lean",
+			"model_relative_path": null,
+			"sha256": "27f9af289f03a29cf085e2c45a9b9ce21573197916216aa8924c61fbad3ed810",
+			"imports": ["Inv39FrameTyped"]
+		},
+		{
+			"module": "Inv32Internal",
+			"path": "formal/solidcore/inv32/Inv32Internal.lean",
+			"model_relative_path": null,
+			"sha256": "2f8bbcfd4d97d26901a0f846ef552ac3ed54baee05587283f0bb1d91ad0335de",
+			"imports": ["Inv32Mul512"]
+		},
+		{
+			"module": "Inv39FrameStatements",
+			"path": "formal/solidcore/inv39/Inv39FrameStatements.lean",
+			"model_relative_path": null,
+			"sha256": "57d936baf89ea86dd8c24fb1440c062970bbeefb8a064fc3d47c785c416ec917",
+			"imports": ["Inv39FrameAssign"]
+		},
+		{
+			"module": "Inv32ProductCall",
+			"path": "formal/solidcore/inv32/Inv32ProductCall.lean",
+			"model_relative_path": null,
+			"sha256": "a11b66cbde02decf5900485f1af440f501ef06b37d318e0bf9d15289a398fe26",
+			"imports": ["Inv32Internal"]
+		},
+		{
+			"module": "Inv39FrameGrammar",
+			"path": "formal/solidcore/inv39/Inv39FrameGrammar.lean",
+			"model_relative_path": null,
+			"sha256": "9f22e7ae0f749fcb6bed4d7856f05318057e563a8310b9ed75ed1e51d698787e",
+			"imports": ["Inv39FrameStatements"]
+		},
+		{
+			"module": "Inv32Temps",
+			"path": "formal/solidcore/inv32/Inv32Temps.lean",
+			"model_relative_path": null,
+			"sha256": "e5d53bcac55ad24c40e5ba19dc7b75ac889a5387dcbff541873fe508c34f14e4",
+			"imports": ["Inv32ProductCall"]
+		},
+		{
+			"module": "Inv39InputReads",
+			"path": "formal/solidcore/inv39/Inv39InputReads.lean",
+			"model_relative_path": null,
+			"sha256": "42acf725284e13e2f173e261ad6d4bf3fd06eae58c3b0ffa75b8a329efa53ec5",
+			"imports": ["Inv39FrameGrammar"]
+		},
+		{
+			"module": "Inv39DecimalFrame",
+			"path": "formal/solidcore/inv39/Inv39DecimalFrame.lean",
+			"model_relative_path": null,
+			"sha256": "b6bb01aa4a598ddf74e3fafe55e6ec1e34d946a38166291e8b77bec66fa4cf2f",
+			"imports": ["Inv39FrameGrammar", "Inv39Model"]
+		},
+		{
+			"module": "Inv32FloorStart",
+			"path": "formal/solidcore/inv32/Inv32FloorStart.lean",
+			"model_relative_path": null,
+			"sha256": "80a3b4abebb3e871370a5aadeea28936c758c32a9d8431c241cf8a828cc353fe",
+			"imports": ["Inv32Temps", "Inv32ExactFloor"]
+		},
+		{
+			"module": "Inv39DecimalCall",
+			"path": "formal/solidcore/inv39/Inv39DecimalCall.lean",
+			"model_relative_path": null,
+			"sha256": "fac3ada5e4c747a199baed6e76cd75512fefe8480b4322882026215543651506",
+			"imports": ["Inv39DecimalFrame", "Inv39ReturnStorage", "Inv32ProductCall"]
+		},
+		{
+			"module": "Inv32FloorNarrow",
+			"path": "formal/solidcore/inv32/Inv32FloorNarrow.lean",
+			"model_relative_path": null,
+			"sha256": "b2951d116402fa606d883800516369159de55ad5ae47da7f19450281de87523d",
+			"imports": ["Inv32FloorStart"]
+		},
+		{
+			"module": "Inv32FloorFastPath",
+			"path": "formal/solidcore/inv32/Inv32FloorFastPath.lean",
+			"model_relative_path": null,
+			"sha256": "4291a7db5ffbef5539629942c0f0b65ecbebf149a916099b0d5d4e4b39c75793",
+			"imports": ["Inv32FloorNarrow"]
+		},
+		{
+			"module": "Inv32Compound",
+			"path": "formal/solidcore/inv32/Inv32Compound.lean",
+			"model_relative_path": null,
+			"sha256": "66f0582b041c224f596025ead2c144f4506164d4dc91c290761eb46e7122eb67",
+			"imports": ["Inv32FloorFastPath"]
+		},
+		{
+			"module": "Inv32NewtonBody",
+			"path": "formal/solidcore/inv32/Inv32NewtonBody.lean",
+			"model_relative_path": null,
+			"sha256": "ec12a15a9a458e2dc12ba6abb5fa86d2dce9ffd788cf28d7c37323f77af3a3bc",
+			"imports": ["Inv32Compound"]
+		},
+		{
+			"module": "Inv32NewtonSeed",
+			"path": "formal/solidcore/inv32/Inv32NewtonSeed.lean",
+			"model_relative_path": null,
+			"sha256": "d0bfc006e07c4b9f24eb8742c9415acb587bb4b0b313da7e0920388901964a20",
+			"imports": ["Inv32NewtonBody"]
+		},
+		{
+			"module": "Inv32WideWords",
+			"path": "formal/solidcore/inv32/Inv32WideWords.lean",
+			"model_relative_path": null,
+			"sha256": "828c29bea41c3f984a89b0f709eac9bf70ec740d43d04db790b4b7f819482040",
+			"imports": ["Inv32NewtonSeed"]
+		},
+		{
+			"module": "Inv32WideGuards",
+			"path": "formal/solidcore/inv32/Inv32WideGuards.lean",
+			"model_relative_path": null,
+			"sha256": "de5d9e8ce757064854fe490509eaa58c03b22b983db5a6a90178d9a97273a2ae",
+			"imports": ["Inv32WideWords"]
+		},
+		{
+			"module": "Inv32Borrow",
+			"path": "formal/solidcore/inv32/Inv32Borrow.lean",
+			"model_relative_path": null,
+			"sha256": "b69a457040a26eb845c4c8dc18cd621332beb1a76d034de9c271d5aee350c2bd",
+			"imports": ["Inv32WideGuards"]
+		},
+		{
+			"module": "Inv32BorrowRun",
+			"path": "formal/solidcore/inv32/Inv32BorrowRun.lean",
+			"model_relative_path": null,
+			"sha256": "7548db6800cb9fe1b3f3446941710483a22af923d4acaeba006fc5a8bea00531",
+			"imports": ["Inv32Borrow"]
+		},
+		{
+			"module": "Inv32Factor",
+			"path": "formal/solidcore/inv32/Inv32Factor.lean",
+			"model_relative_path": null,
+			"sha256": "ee9ac0cacae8458245e162e9724bb3e960404eda9e1ad0670f705518ac730c5c",
+			"imports": ["Inv32BorrowRun"]
+		},
+		{
+			"module": "Inv32FactorRun",
+			"path": "formal/solidcore/inv32/Inv32FactorRun.lean",
+			"model_relative_path": null,
+			"sha256": "3c3be2a98d7b14d9ea429c4524589bf0ac6e5c4c00e54b3690faeb695d71b455",
+			"imports": ["Inv32Factor"]
+		},
+		{
+			"module": "Inv32WideFinish",
+			"path": "formal/solidcore/inv32/Inv32WideFinish.lean",
+			"model_relative_path": null,
+			"sha256": "b5f0ece48edc546d6a8c04f7ff06937f7e9d267ee4a967594bb6a4f44a4195c3",
+			"imports": ["Inv32FactorRun"]
+		},
+		{
+			"module": "Inv32WideEntry",
+			"path": "formal/solidcore/inv32/Inv32WideEntry.lean",
+			"model_relative_path": null,
+			"sha256": "29d500b14a536f870525455029de7c40e911214ae4858517d2a3469cfdc7078b",
+			"imports": ["Inv32WideFinish"]
+		},
+		{
+			"module": "Inv32MathParts",
+			"path": "formal/solidcore/inv32/Inv32MathParts.lean",
+			"model_relative_path": null,
+			"sha256": "7610916db44fa56c2f8ac138de0077d52c7dbf4e27c1dd014e2a7db1a933176c",
+			"imports": ["Inv32WideEntry"]
+		},
+		{
+			"module": "Inv32WideAdapters",
+			"path": "formal/solidcore/inv32/Inv32WideAdapters.lean",
+			"model_relative_path": null,
+			"sha256": "14d85b967dc9840ad1bd874068b57102e2800c51a10271eff7a458046c09607f",
+			"imports": ["Inv32MathParts"]
+		},
+		{
+			"module": "Inv32WideExecution",
+			"path": "formal/solidcore/inv32/Inv32WideExecution.lean",
+			"model_relative_path": null,
+			"sha256": "d2804c90eaa174a9398bde3f405c2b642ced5828326fdeaa9dfb269a61a12083",
+			"imports": ["Inv32WideAdapters"]
+		},
+		{
+			"module": "Inv32WidePath",
+			"path": "formal/solidcore/inv32/Inv32WidePath.lean",
+			"model_relative_path": null,
+			"sha256": "9217f8641ea8ff7fe74f170e25a2e034758862c7e9287423afc77a3dd46997b1",
+			"imports": ["Inv32WideExecution"]
+		},
+		{
+			"module": "Inv32FloorSuccess",
+			"path": "formal/solidcore/inv32/Inv32FloorSuccess.lean",
+			"model_relative_path": null,
+			"sha256": "b956c611454e244d2376b5d1bcf802ff0aed2a6368a62a7bc560bc5d9aece4da",
+			"imports": ["Inv32WidePath"]
+		},
+		{
+			"module": "Inv32FloorCall",
+			"path": "formal/solidcore/inv32/Inv32FloorCall.lean",
+			"model_relative_path": null,
+			"sha256": "3226924ae044f5eb2784b03888784cdf4edb7e3287c99aa1feb326a6566bcb13",
+			"imports": ["Inv32FloorSuccess"]
+		},
+		{
+			"module": "Inv32Library",
+			"path": "formal/solidcore/inv32/Inv32Library.lean",
+			"model_relative_path": null,
+			"sha256": "af88820f66030caf876e6e8778590c3d73bcc43e79b30d80d948a6aae7a474c4",
+			"imports": ["Inv32FloorCall", "Inv32ExactCeil", "Inv32ExactComparison", "Inv32ExactForward", "Inv32ExactInverse", "Inv32ExactRatio", "Inv32ExactPanic", "Inv32ExactTernary", "Inv32RoundingHelper", "Inv32BoolHelper"]
+		},
+		{
+			"module": "Inv32Revert",
+			"path": "formal/solidcore/inv32/Inv32Revert.lean",
+			"model_relative_path": null,
+			"sha256": "19c4c5dbc0cd59d9d46923668a5d2aceca912955a5af5fb5227f8b485a84d446",
+			"imports": ["Inv32FloorCall", "Inv32ExactPanic"]
+		},
+		{
+			"module": "Inv32RejectionLinks",
+			"path": "formal/solidcore/inv32/Inv32RejectionLinks.lean",
+			"model_relative_path": null,
+			"sha256": "7c40a54b6727e02e9f91481232e6c5982fa517da42c3b2bb4dd03c5dd25594be",
+			"imports": ["Inv32Library"]
+		},
+		{
+			"module": "Inv32FlagCalls",
+			"path": "formal/solidcore/inv32/Inv32FlagCalls.lean",
+			"model_relative_path": null,
+			"sha256": "4384d3d82a4f15fcf8d925d01b85f533688e7bdd90ffd4171a46cde120fec359",
+			"imports": ["Inv32Library"]
+		},
+		{
+			"module": "Inv32PanicChoice",
+			"path": "formal/solidcore/inv32/Inv32PanicChoice.lean",
+			"model_relative_path": null,
+			"sha256": "5b56b8d6560034d8f2501b5d3dc2e485d449189f22551a741ff5d768545e7724",
+			"imports": ["Inv32RejectionLinks", "Inv32FlagCalls", "Inv32Revert"]
+		},
+		{
+			"module": "Inv03SettlementMath",
+			"path": "formal/solidcore/inv03/Inv03SettlementMath.lean",
+			"model_relative_path": null,
+			"sha256": "70d17ad17c4098adbcaaed35030f8f7713fd81bac44dfef5a5997bf718d7444e",
+			"imports": ["Inv27Generated", "Inv32FlagCalls"]
+		},
+		{
+			"module": "Inv32TernaryCall",
+			"path": "formal/solidcore/inv32/Inv32TernaryCall.lean",
+			"model_relative_path": null,
+			"sha256": "c453d21d26af3b884dad55d386c5ab9c46231ee650e5a4816aa73f083ac9f328",
+			"imports": ["Inv32PanicChoice"]
+		},
+		{
+			"module": "Inv32PanicCall",
+			"path": "formal/solidcore/inv32/Inv32PanicCall.lean",
+			"model_relative_path": null,
+			"sha256": "ecb268ecf8a7d1c09694b429ee50612f5f2b004c6430dba1a93c08c0afd8a9b0",
+			"imports": ["Inv32TernaryCall"]
+		},
+		{
+			"module": "Inv32OverflowBody",
+			"path": "formal/solidcore/inv32/Inv32OverflowBody.lean",
+			"model_relative_path": null,
+			"sha256": "da8bb4392d9ea2095f544fd700a4d98ab9aa1fb11ddc3ce18c90992113a57a81",
+			"imports": ["Inv32PanicCall"]
+		},
+		{
+			"module": "Inv32FloorRejection",
+			"path": "formal/solidcore/inv32/Inv32FloorRejection.lean",
+			"model_relative_path": null,
+			"sha256": "eee37f98c7d8f6258a43fcbe3f516190a8a0f95c330b2584feb68a6ac1977d81",
+			"imports": ["Inv32OverflowBody"]
+		},
+		{
+			"module": "Inv32FloorOverflow",
+			"path": "formal/solidcore/inv32/Inv32FloorOverflow.lean",
+			"model_relative_path": null,
+			"sha256": "06b3daed176db63f8d96863a28de60273acb6cac2acfcfbfb0ed87adfe6d60ae",
+			"imports": ["Inv32FloorRejection"]
+		},
+		{
+			"module": "Inv32Hoist",
+			"path": "formal/solidcore/inv32/Inv32Hoist.lean",
+			"model_relative_path": null,
+			"sha256": "3d7548c1f62e3315e0c25384bc15e25a274756624127133df7a3a231c832f011",
+			"imports": ["Inv32FloorOverflow"]
+		},
+		{
+			"module": "Inv32OneArg",
+			"path": "formal/solidcore/inv32/Inv32OneArg.lean",
+			"model_relative_path": null,
+			"sha256": "623e64a6f6fcd28ea402bf6e6a97320786f2d6ec81332f1c01f1d1cfaa066ddc",
+			"imports": ["Inv32Hoist"]
+		},
+		{
+			"module": "Inv32CeilFlags",
+			"path": "formal/solidcore/inv32/Inv32CeilFlags.lean",
+			"model_relative_path": null,
+			"sha256": "8e1720b93a7cd19715b5db2abd92aaf68d8a98b5014314bb385535f8d664eea3",
+			"imports": ["Inv32OneArg"]
+		},
+		{
+			"module": "Inv32FloorHoist",
+			"path": "formal/solidcore/inv32/Inv32FloorHoist.lean",
+			"model_relative_path": null,
+			"sha256": "6d72de59e97805e3c1e117942de681f4a3d0d0b7276be0dacc1cfaa499a66bdb",
+			"imports": ["Inv32CeilFlags"]
+		},
+		{
+			"module": "Inv32CeilAdd",
+			"path": "formal/solidcore/inv32/Inv32CeilAdd.lean",
+			"model_relative_path": null,
+			"sha256": "a28bbeb628d44e9b1873ac805092a2031004f0f8293f6327203719858c457dc7",
+			"imports": ["Inv32FloorHoist"]
+		},
+		{
+			"module": "Inv32Exit",
+			"path": "formal/solidcore/inv32/Inv32Exit.lean",
+			"model_relative_path": null,
+			"sha256": "6348a3f426f4a651186d4e8e05c4293eeb3ba712e55464c9fa9a86f9d75e0722",
+			"imports": ["Inv32CeilAdd"]
+		},
+		{
+			"module": "Inv32CeilBody",
+			"path": "formal/solidcore/inv32/Inv32CeilBody.lean",
+			"model_relative_path": null,
+			"sha256": "7f67310d22cd4feb49a5a350c352fa260509e6117a8e1f612af05946230a3445",
+			"imports": ["Inv32Exit"]
+		},
+		{
+			"module": "Inv32CeilCall",
+			"path": "formal/solidcore/inv32/Inv32CeilCall.lean",
+			"model_relative_path": null,
+			"sha256": "050b7e7f6540c62e34f100144aeb1f127a09283135d8f27c0db08da31352763f",
+			"imports": ["Inv32CeilBody"]
+		},
+		{
+			"module": "Inv32QuoteExpr",
+			"path": "formal/solidcore/inv32/Inv32QuoteExpr.lean",
+			"model_relative_path": null,
+			"sha256": "d438cdc7ab1210779a158b9519cfc33b86d3c46a13d9321b2844a8a6394bbe03",
+			"imports": ["Inv32CeilCall"]
+		},
+		{
+			"module": "Inv32QuoteGuard",
+			"path": "formal/solidcore/inv32/Inv32QuoteGuard.lean",
+			"model_relative_path": null,
+			"sha256": "bb972e333cbbdfe4d32cc32f55ba0f3915f394db51cb04dfe66e45bbc6886410",
+			"imports": ["Inv32QuoteExpr"]
+		},
+		{
+			"module": "Inv32CeilHoist",
+			"path": "formal/solidcore/inv32/Inv32CeilHoist.lean",
+			"model_relative_path": null,
+			"sha256": "bd8cc57a2ab03f8c7a67c7f60b457e2a00209174d2e78fd6524dd3ef118b6467",
+			"imports": ["Inv32QuoteGuard"]
+		},
+		{
+			"module": "Inv32Normal",
+			"path": "formal/solidcore/inv32/Inv32Normal.lean",
+			"model_relative_path": null,
+			"sha256": "0b95148e6848607ccded42275fd7fac7fac305905391bafa3af127d687e918fa",
+			"imports": ["Inv32CeilHoist"]
+		},
+		{
+			"module": "Inv03Bodies",
+			"path": "formal/solidcore/inv03/Inv03Bodies.lean",
+			"model_relative_path": null,
+			"sha256": "33f71af344fe260c5cd702d29b82ae2b1cef0b308bee8f9b9846eeaff50f3f8b",
+			"imports": ["Inv03SettlementMath", "Inv32CeilHoist"]
+		},
+		{
+			"module": "Inv32InverseSteps",
+			"path": "formal/solidcore/inv32/Inv32InverseSteps.lean",
+			"model_relative_path": null,
+			"sha256": "83642bfd76c605b67146c14f3770965d88120765d507ec37aae5c70e07769ae5",
+			"imports": ["Inv32Normal"]
+		},
+		{
+			"module": "Inv45MulShape",
+			"path": "formal/solidcore/inv45/Inv45MulShape.lean",
+			"model_relative_path": null,
+			"sha256": "b9938a75ebf72a2367198f55849b91e8cc6adc8dac53e721aaea810e20d3b701",
+			"imports": ["Inv45Model", "Inv03Bodies"]
+		},
+		{
+			"module": "Inv08SearchBinding",
+			"path": "formal/solidcore/inv08/Inv08SearchBinding.lean",
+			"model_relative_path": null,
+			"sha256": "313886d35d61b488e75ccfa5b74e773027e7918ba84bc052482708370b51bfa4",
+			"imports": ["Inv08Model", "Inv03Bodies"]
+		},
+		{
+			"module": "Inv45AbsoluteShape",
+			"path": "formal/solidcore/inv45/Inv45AbsoluteShape.lean",
+			"model_relative_path": null,
+			"sha256": "3fb419be86e295919dbdb52351eb312a34b2a4d80282a07503222b77f38c8862",
+			"imports": ["Inv45Model", "Inv03Bodies"]
+		},
+		{
+			"module": "Inv32InverseBody",
+			"path": "formal/solidcore/inv32/Inv32InverseBody.lean",
+			"model_relative_path": null,
+			"sha256": "cbfbb90453cbf6b840422477fd556f0da7f1f6ba9feed8ad48c8955d5352f1e2",
+			"imports": ["Inv32InverseSteps"]
+		},
+		{
+			"module": "Inv32InverseCall",
+			"path": "formal/solidcore/inv32/Inv32InverseCall.lean",
+			"model_relative_path": null,
+			"sha256": "1056a95189e712b611202556773948ff1ebc7abc03c47bd20562accebfa9d7a3",
+			"imports": ["Inv32InverseBody"]
+		},
+		{
+			"module": "Inv32Wrapper",
+			"path": "formal/solidcore/inv32/Inv32Wrapper.lean",
+			"model_relative_path": null,
+			"sha256": "f7ad4b4b3348024d39180c0de9bc8df355bb8913f707aa4f4244f2be665ef85f",
+			"imports": ["Inv32InverseCall", "Inv32CoreBodies"]
+		},
+		{
+			"module": "Inv32WrapperExec",
+			"path": "formal/solidcore/inv32/Inv32WrapperExec.lean",
+			"model_relative_path": null,
+			"sha256": "143ab51ea6873a17c9dfb3a53130976132cc54c399776382a98bb5ada9363199",
+			"imports": ["Inv32Wrapper"]
+		},
+		{
+			"module": "Inv32CompareProducts",
+			"path": "formal/solidcore/inv32/Inv32CompareProducts.lean",
+			"model_relative_path": null,
+			"sha256": "0e1425362793b903c2e9491f23ddc1885a50c0edb0edca5facf8caae98613789",
+			"imports": ["Inv32WrapperExec"]
+		},
+		{
+			"module": "Inv32CompareValues",
+			"path": "formal/solidcore/inv32/Inv32CompareValues.lean",
+			"model_relative_path": null,
+			"sha256": "cbb58a44b8c3a01ca1d598aa5cf46bd435e4b24052441630ca2b83af2adebce8",
+			"imports": ["Inv32CompareProducts"]
+		},
+		{
+			"module": "Inv40Evaluation",
+			"path": "formal/solidcore/inv40/Inv40Evaluation.lean",
+			"model_relative_path": null,
+			"sha256": "44381ce2f3bca1a7e216dffd22a692b70bdd145f9e39ef1784dc87ba9219d6dc",
+			"imports": ["Inv40Thresholds", "Inv32CompareValues"]
+		},
+		{
+			"module": "Inv03Expressions",
+			"path": "formal/solidcore/inv03/Inv03Expressions.lean",
+			"model_relative_path": null,
+			"sha256": "5abc0c72ad1e8209f53a8fe131833fce5a52d18a8eba643fbe8ef319c6b3d7b7",
+			"imports": ["Inv03Bodies", "Inv32CompareValues"]
+		},
+		{
+			"module": "Inv32CompareBody",
+			"path": "formal/solidcore/inv32/Inv32CompareBody.lean",
+			"model_relative_path": null,
+			"sha256": "7189736c55747541906ce54edaa2302efcba7b639c6f2cea105b36c0873de77c",
+			"imports": ["Inv32CompareValues"]
+		},
+		{
+			"module": "Inv39SupplyWrites",
+			"path": "formal/solidcore/inv39/Inv39SupplyWrites.lean",
+			"model_relative_path": null,
+			"sha256": "2395ee0140f649ed9d9425dba2b3abe6caefae3b2de1a58d1dd9697098436328",
+			"imports": ["Inv39SupplyFields", "Inv39Slots", "Inv40Evaluation", "Inv32QuoteExpr"]
+		},
+		{
+			"module": "Inv08ReleaseQuote",
+			"path": "formal/solidcore/inv08/Inv08ReleaseQuote.lean",
+			"model_relative_path": null,
+			"sha256": "2270cc6320b342bcf5a1dcef51725cbd143aa668920a0f1d011fd4d00604fe0c",
+			"imports": ["Inv08Model", "Inv03Bodies", "Inv40Evaluation"]
+		},
+		{
+			"module": "Inv32CompareCall",
+			"path": "formal/solidcore/inv32/Inv32CompareCall.lean",
+			"model_relative_path": null,
+			"sha256": "4985ba112c9460f8a8f782e682cf71120e123cd27a6fe6dc8a99a10f3ce37070",
+			"imports": ["Inv32CompareBody"]
+		},
+		{
+			"module": "Inv39Terms",
+			"path": "formal/solidcore/inv39/Inv39Terms.lean",
+			"model_relative_path": null,
+			"sha256": "23a418baa3ae45c01a47ceb84c483bf78751e859cede31538e653cf3c44dbbf5",
+			"imports": ["Inv39SupplyWrites", "Inv32WideGuards"]
+		},
+		{
+			"module": "Inv39Sites",
+			"path": "formal/solidcore/inv39/Inv39Sites.lean",
+			"model_relative_path": null,
+			"sha256": "3046c6a1e4c67b4a310dcf5b70fe3d8f74042a1a1e585933b3da1c3f35dc488a",
+			"imports": ["Inv39SupplyWrites"]
+		},
+		{
+			"module": "Inv39SupplyDelta",
+			"path": "formal/solidcore/inv39/Inv39SupplyDelta.lean",
+			"model_relative_path": null,
+			"sha256": "56b2c4f3c6c6c731e89f5df6dbf5bc44a50599e7ebd2fea8aa31824e0f66ddeb",
+			"imports": ["Inv39SupplyWrites"]
+		},
+		{
+			"module": "Inv08Storage",
+			"path": "formal/solidcore/inv08/Inv08Storage.lean",
+			"model_relative_path": null,
+			"sha256": "300a5ca95c06d3d101d55c6b4c4902180d810cf33cb2a8b7e4d382a65158165c",
+			"imports": ["Inv08ReleaseQuote"]
+		},
+		{
+			"module": "Inv32Midpoint",
+			"path": "formal/solidcore/inv32/Inv32Midpoint.lean",
+			"model_relative_path": null,
+			"sha256": "52be7f06e4a2dd6a2055379ea25304f400bd2f9a7338d09099165a12cb7d94ea",
+			"imports": ["Inv32CompareCall"]
+		},
+		{
+			"module": "Inv39BalanceExecution",
+			"path": "formal/solidcore/inv39/Inv39BalanceExecution.lean",
+			"model_relative_path": null,
+			"sha256": "9b2737fbfdab03fc373dcf77df844a2640c2665d4e554a55f31f95a55c27abfe",
+			"imports": ["Inv39Mapping", "Inv39Terms"]
+		},
+		{
+			"module": "Inv39SupplyEvents",
+			"path": "formal/solidcore/inv39/Inv39SupplyEvents.lean",
+			"model_relative_path": null,
+			"sha256": "7d304d416d08178c621a66f2e58e2ce8e2d359e2ffbe4ffe7639b9b4a799fa19",
+			"imports": ["Inv39EventLayout", "Inv39Terms"]
+		},
+		{
+			"module": "Inv39Authority",
+			"path": "formal/solidcore/inv39/Inv39Authority.lean",
+			"model_relative_path": null,
+			"sha256": "e5e5bc338a9eadc40dd0d8f40030f34a416062de7c638f53c05098ecf3671483",
+			"imports": ["Inv39Terms"]
+		},
+		{
+			"module": "Inv39UpdateBody",
+			"path": "formal/solidcore/inv39/Inv39UpdateBody.lean",
+			"model_relative_path": null,
+			"sha256": "a326141b277033bc3edfbc67196e5ee8eb616c1aa89cd2624c30ca74d2229a6e",
+			"imports": ["Inv39Sites", "Inv03Bodies"]
+		},
+		{
+			"module": "Inv39GetterBinding",
+			"path": "formal/solidcore/inv39/Inv39GetterBinding.lean",
+			"model_relative_path": null,
+			"sha256": "66b40c429cf7c517886ac7f879da8e9c80f2141344ef285d6dd080cdf155b270",
+			"imports": ["Inv39Sites", "Inv03Bodies", "CheckedWordCall"]
+		},
+		{
+			"module": "Inv08StorageUpdate",
+			"path": "formal/solidcore/inv08/Inv08StorageUpdate.lean",
+			"model_relative_path": null,
+			"sha256": "c5f839a3309a7256e8efac1680f678ed5f17537ba0f44ac5fad4d697e8150816",
+			"imports": ["Inv08Storage"]
+		},
+		{
+			"module": "Inv08StoredQuote",
+			"path": "formal/solidcore/inv08/Inv08StoredQuote.lean",
+			"model_relative_path": null,
+			"sha256": "0a1b94e7a7e75dc88d82e0bb8e392e7c66e62d49eb141baa28f9cc3fc29d386d",
+			"imports": ["Inv08Storage"]
+		},
+		{
+			"module": "Inv08Middle",
+			"path": "formal/solidcore/inv08/Inv08Middle.lean",
+			"model_relative_path": null,
+			"sha256": "d2c6a16ef66a15906790e60b1751f26bab866f05929f4645377bbc3b69eed7d7",
+			"imports": ["Inv08SearchBinding", "Inv08Expired", "Inv32Midpoint"]
+		},
+		{
+			"module": "Inv32RatioTest",
+			"path": "formal/solidcore/inv32/Inv32RatioTest.lean",
+			"model_relative_path": null,
+			"sha256": "5fd2aec28962a5546a03c3a35fe8803f3fe05706ac5840e929590ba976d35fde",
+			"imports": ["Inv32Midpoint"]
+		},
+		{
+			"module": "Inv39Debit",
+			"path": "formal/solidcore/inv39/Inv39Debit.lean",
+			"model_relative_path": null,
+			"sha256": "78324b4ccb19cfd14c48ee99d0b08453688e7f764f66794819dd508601c46647",
+			"imports": ["Inv39BalanceExecution"]
+		},
+		{
+			"module": "Inv39Getters",
+			"path": "formal/solidcore/inv39/Inv39Getters.lean",
+			"model_relative_path": null,
+			"sha256": "5c6b4d1e78d2d94a4a2bc8382f3769955662ada53c00343cb037ce73c63b2b6f",
+			"imports": ["Inv39GetterBinding"]
+		},
+		{
+			"module": "Inv08ReleaseWrites",
+			"path": "formal/solidcore/inv08/Inv08ReleaseWrites.lean",
+			"model_relative_path": null,
+			"sha256": "048c4883052ad528b35e50ce9bd4a93b81870e4e69e05529341a984fedb51a41",
+			"imports": ["Inv08StoredQuote"]
+		},
+		{
+			"module": "Inv08SearchBody",
+			"path": "formal/solidcore/inv08/Inv08SearchBody.lean",
+			"model_relative_path": null,
+			"sha256": "30989dd98393cec1a0bf4b955ec10ff25e59d5289548c816064c0a8a5e8f7d90",
+			"imports": ["Inv08Middle"]
+		},
+		{
+			"module": "Inv32RatioStep",
+			"path": "formal/solidcore/inv32/Inv32RatioStep.lean",
+			"model_relative_path": null,
+			"sha256": "48e972d7202721e6c8368af42eeee5f3b8771258e69c41befdf026f96e8755c1",
+			"imports": ["Inv32RatioTest", "Inv32Loop"]
+		},
+		{
+			"module": "Inv39Assignment",
+			"path": "formal/solidcore/inv39/Inv39Assignment.lean",
+			"model_relative_path": null,
+			"sha256": "6deba9f8f3fb818459df65d999d6370b1ce5c48ed8136b90efa249e84ba7222a",
+			"imports": ["Inv39Debit"]
+		},
+		{
+			"module": "Inv08Compound",
+			"path": "formal/solidcore/inv08/Inv08Compound.lean",
+			"model_relative_path": null,
+			"sha256": "8ed9b227e1696ad98bff2e8252e4968a733ad3a8c8ad3a761f8994532927661e",
+			"imports": ["Inv08StorageUpdate", "Inv08ReleaseWrites"]
+		},
+		{
+			"module": "Inv08SearchExpressions",
+			"path": "formal/solidcore/inv08/Inv08SearchExpressions.lean",
+			"model_relative_path": null,
+			"sha256": "36e49d4ffda29eb853271e6752e15828d20ac5af910c182f595eee18259f457d",
+			"imports": ["Inv08SearchBody", "Inv08Storage"]
+		},
+		{
+			"module": "Inv39Branches",
+			"path": "formal/solidcore/inv39/Inv39Branches.lean",
+			"model_relative_path": null,
+			"sha256": "c8fb425c734bfa9ccb1290689551c3f924513a44c95b30bd52f41f4c25a7e6fa",
+			"imports": ["Inv39Assignment", "Inv39UpdateBody"]
+		},
+		{
+			"module": "Inv08CursorExecution",
+			"path": "formal/solidcore/inv08/Inv08CursorExecution.lean",
+			"model_relative_path": null,
+			"sha256": "c18eea980ddb19504310654002cf5909ca4460f4327148de141c7cb050818934",
+			"imports": ["Inv08Compound", "Inv03Expressions"]
+		},
+		{
+			"module": "Inv08LoopStep",
+			"path": "formal/solidcore/inv08/Inv08LoopStep.lean",
+			"model_relative_path": null,
+			"sha256": "c9c5d09d8d388fa2f2f2a4177896d87a67a24885ea7510715ce52cbcfd07807d",
+			"imports": ["Inv08SearchExpressions", "Inv32RatioStep"]
+		},
+		{
+			"module": "Inv39DebitBranch",
+			"path": "formal/solidcore/inv39/Inv39DebitBranch.lean",
+			"model_relative_path": null,
+			"sha256": "84ef0aab90d2684574116db847f3ffb33bfb8d8789f4821344802ce4ff0c9425",
+			"imports": ["Inv39Branches", "Inv39Assignment", "Inv39UpdateBody"]
+		},
+		{
+			"module": "Inv08Integral",
+			"path": "formal/solidcore/inv08/Inv08Integral.lean",
+			"model_relative_path": null,
+			"sha256": "a9e4ec6457c32306eec363cf537582feefbd9295512b3f9fc4db787111f484aa",
+			"imports": ["Inv08CursorExecution", "Inv08Prefix"]
+		},
+		{
+			"module": "Inv08Loop",
+			"path": "formal/solidcore/inv08/Inv08Loop.lean",
+			"model_relative_path": null,
+			"sha256": "c0fe9de7723b391ec79726b3cb1e422ca2053372778b29ecc0dd17d29bf634da",
+			"imports": ["Inv08LoopStep"]
+		},
+		{
+			"module": "Inv39UpdateStores",
+			"path": "formal/solidcore/inv39/Inv39UpdateStores.lean",
+			"model_relative_path": null,
+			"sha256": "3b666b95ec3ae7a9d5fbe75f44af9d044e5d974f60682ac9889db18933c287d4",
+			"imports": ["Inv39DebitBranch"]
+		},
+		{
+			"module": "Inv08Members",
+			"path": "formal/solidcore/inv08/Inv08Members.lean",
+			"model_relative_path": null,
+			"sha256": "f6ea4d68838446f2b582bf0631d2dfa1e0bce7dda523c63724cc7f0524ea63fc",
+			"imports": ["Inv08Integral"]
+		},
+		{
+			"module": "Inv39EventEffect",
+			"path": "formal/solidcore/inv39/Inv39EventEffect.lean",
+			"model_relative_path": null,
+			"sha256": "e8c682773b8b0d1a2ba830213b4c569b4ffef8c2f38c4de6bb3ca4276e8321bb",
+			"imports": ["Inv39UpdateStores"]
+		},
+		{
+			"module": "Inv08ExpiryStorage",
+			"path": "formal/solidcore/inv08/Inv08ExpiryStorage.lean",
+			"model_relative_path": null,
+			"sha256": "fdf66d2f7b1bc6142237e235c38fff1749678940e2f674737138b0638cf4b0b3",
+			"imports": ["Inv08Members"]
+		},
+		{
+			"module": "Inv39Emit",
+			"path": "formal/solidcore/inv39/Inv39Emit.lean",
+			"model_relative_path": null,
+			"sha256": "60124ed10bc371d4449e18ae3c11d5a9ea930ca6380f3d336846d5400371f8ab",
+			"imports": ["Inv39EventEffect", "Inv39EventLayout"]
+		},
+		{
+			"module": "Inv39LogInputs",
+			"path": "formal/solidcore/inv39/Inv39LogInputs.lean",
+			"model_relative_path": null,
+			"sha256": "464e29a799604464bac2c8697e61af73cef89ce86a0394a75800ead982b5b63a",
+			"imports": ["Inv39SupplyEvents", "Inv39EventEffect"]
+		},
+		{
+			"module": "Inv08SearchTable",
+			"path": "formal/solidcore/inv08/Inv08SearchTable.lean",
+			"model_relative_path": null,
+			"sha256": "9f35cfe2e06f8b37e810d04a044401da1f62a69bd597c24d9f96ce61839c60f5",
+			"imports": ["Inv08SearchExpressions", "Inv08ExpiryStorage"]
+		},
+		{
+			"module": "Inv39UpdateExecution",
+			"path": "formal/solidcore/inv39/Inv39UpdateExecution.lean",
+			"model_relative_path": null,
+			"sha256": "a2fc587ed697f39133b760fb52d859b05492048ad9db0aac78927754031477e2",
+			"imports": ["Inv39Emit"]
+		},
+		{
+			"module": "Inv08SearchGuards",
+			"path": "formal/solidcore/inv08/Inv08SearchGuards.lean",
+			"model_relative_path": null,
+			"sha256": "932de711af5b7ee7e4f76e28293901401b6911502e139d8516330c90e1b169d4",
+			"imports": ["Inv08Loop", "Inv08SearchTable"]
+		},
+		{
+			"module": "Inv39EmitSuccess",
+			"path": "formal/solidcore/inv39/Inv39EmitSuccess.lean",
+			"model_relative_path": null,
+			"sha256": "bb04e39e5677117b80d660bbad01f756ac421d0da4648765236c3922d53adb97",
+			"imports": ["Inv39UpdateExecution"]
+		},
+		{
+			"module": "Inv08AuthorityShapes",
+			"path": "formal/solidcore/inv08/Inv08AuthorityShapes.lean",
+			"model_relative_path": null,
+			"sha256": "4fcb07e570f0915c63685f21b73584d42286ff35b8ba5131d5506546149a3686",
+			"imports": ["Inv08CursorExecution", "Inv08SearchGuards"]
+		},
+		{
+			"module": "Inv39UpdateCall",
+			"path": "formal/solidcore/inv39/Inv39UpdateCall.lean",
+			"model_relative_path": null,
+			"sha256": "41c0baf516bc476997cf65cef42373f7e989d6b530f543a336a05380bbc50b41",
+			"imports": ["Inv39EmitSuccess"]
+		},
+		{
+			"module": "Inv39LogEmissions",
+			"path": "formal/solidcore/inv39/Inv39LogEmissions.lean",
+			"model_relative_path": null,
+			"sha256": "320c6bd3ec8bd16885410b8c16f9459b2ddf400f4c70be5c06697d360c93ae11",
+			"imports": ["Inv39LogInputs", "Inv39EmitSuccess"]
+		},
+		{
+			"module": "Inv08AuthorityBytes",
+			"path": "formal/solidcore/inv08/Inv08AuthorityBytes.lean",
+			"model_relative_path": null,
+			"sha256": "b9ac64fdb76214fff7913eef8a99f0e826bc2f2f8bb66d2c480a25f94a9d4b7b",
+			"imports": ["Inv08AuthorityShapes"]
+		},
+		{
+			"module": "Inv39Ledger",
+			"path": "formal/solidcore/inv39/Inv39Ledger.lean",
+			"model_relative_path": null,
+			"sha256": "f9efb3ba1ddfada6fe23129115a57e2e6919199ff64f175fff837e6dbcda1d75",
+			"imports": ["Inv39UpdateCall", "Inv39SupplyDelta"]
+		},
+		{
+			"module": "Inv39SupplyEventSuccess",
+			"path": "formal/solidcore/inv39/Inv39SupplyEventSuccess.lean",
+			"model_relative_path": null,
+			"sha256": "a6756a7f4f657b84bbb2ddf3660d3dfc1fe546c9ee28e4d4c37373ed93b7e00d",
+			"imports": ["Inv39LogEmissions"]
+		},
+		{
+			"module": "Inv08AuthorityMemory",
+			"path": "formal/solidcore/inv08/Inv08AuthorityMemory.lean",
+			"model_relative_path": null,
+			"sha256": "ac8d06d2b1753430edf4c6767df7f368b13234fb25cd8eb4a3dc673b62e4dbba",
+			"imports": ["Inv08AuthorityBytes"]
+		},
+		{
+			"module": "Inv39InitWrites",
+			"path": "formal/solidcore/inv39/Inv39InitWrites.lean",
+			"model_relative_path": null,
+			"sha256": "57c77119ddf9b95f258e74856961fa8cab03e8cd3fd0929e2a4300609421de77",
+			"imports": ["Inv39StringFrame", "Inv39Ledger"]
+		},
+		{
+			"module": "Inv39Movement",
+			"path": "formal/solidcore/inv39/Inv39Movement.lean",
+			"model_relative_path": null,
+			"sha256": "2e23c75c5a2e3189867dbeba7226377cfbb4be787be1d188bd88269a0bae73e7",
+			"imports": ["Inv39UpdateBody", "Inv39Ledger"]
+		},
+		{
+			"module": "Inv08AuthorityExpressions",
+			"path": "formal/solidcore/inv08/Inv08AuthorityExpressions.lean",
+			"model_relative_path": null,
+			"sha256": "48f41fd69e20585afe50b5a5e7d1dc822bf75cdd945524958aa0696bb9d4a176",
+			"imports": ["Inv08AuthorityMemory"]
+		},
+		{
+			"module": "Inv39InitState",
+			"path": "formal/solidcore/inv39/Inv39InitState.lean",
+			"model_relative_path": null,
+			"sha256": "66112d696f835186c7bcccfdc4771b25e6f1f7a2288aac9a3ceed82d9eb00d8b",
+			"imports": ["Inv39SafeTemplates", "Inv39InitWrites"]
+		},
+		{
+			"module": "Inv39InitDescriptors",
+			"path": "formal/solidcore/inv39/Inv39InitDescriptors.lean",
+			"model_relative_path": null,
+			"sha256": "19926aa7e26a1711e779cf9a07a147b8de872f9fbe0b7b5bfe8a8817233a037f",
+			"imports": ["Inv39InitWrites"]
+		},
+		{
+			"module": "Inv39InitBounds",
+			"path": "formal/solidcore/inv39/Inv39InitBounds.lean",
+			"model_relative_path": null,
+			"sha256": "dc7189577887aa9683079b44cb72902391bf05eb0832ef30cdbba271042cca91",
+			"imports": ["Inv39InitWrites"]
+		},
+		{
+			"module": "Inv39MotionArgs",
+			"path": "formal/solidcore/inv39/Inv39MotionArgs.lean",
+			"model_relative_path": null,
+			"sha256": "6bf43f0f730d0c94340a3cc19b0c21db48c547f87800f98aeb066e32aacc69a0",
+			"imports": ["Inv39Movement"]
+		},
+		{
+			"module": "Inv45Signed",
+			"path": "formal/solidcore/inv45/Inv45Signed.lean",
+			"model_relative_path": null,
+			"sha256": "0401c0c764778e7231c020dd50e4577b9ed67c6f2fc38541d9280f95821c850b",
+			"imports": ["Inv45Arithmetic", "Inv08AuthorityExpressions"]
+		},
+		{
+			"module": "Inv39InitMemory",
+			"path": "formal/solidcore/inv39/Inv39InitMemory.lean",
+			"model_relative_path": null,
+			"sha256": "6ed9874152a1f80d270785f3732e596dc4e62b6f4c3ab5f0ef8c1ef930fbd8a4",
+			"imports": ["Inv39InitState", "Inv39ReturnStorage"]
+		},
+		{
+			"module": "Inv39InitLayout",
+			"path": "formal/solidcore/inv39/Inv39InitLayout.lean",
+			"model_relative_path": null,
+			"sha256": "5328ea7493410177ea5097099bff9d7a87fadcb52b6a944fc5bf38c2cafccfa9",
+			"imports": ["Inv39InitDescriptors"]
+		},
+		{
+			"module": "Inv39MotionExecution",
+			"path": "formal/solidcore/inv39/Inv39MotionExecution.lean",
+			"model_relative_path": null,
+			"sha256": "52ffbb529cb40a1114cde5a5e4a7fe8b1a9ef8d60203b7feac6e44f8a7b1d31b",
+			"imports": ["Inv39MotionArgs"]
+		},
+		{
+			"module": "Inv45Comparisons",
+			"path": "formal/solidcore/inv45/Inv45Comparisons.lean",
+			"model_relative_path": null,
+			"sha256": "099f79cd950634d30a39ad29e51b8f4d7e0500051f68e6df02e978114247c90f",
+			"imports": ["Inv45Signed"]
+		},
+		{
+			"module": "Inv39InitControl",
+			"path": "formal/solidcore/inv39/Inv39InitControl.lean",
+			"model_relative_path": null,
+			"sha256": "d6042a0e6938394a784a09d604ada64d0bdf07eeefe72bc272721e57d18d1281",
+			"imports": ["Inv39InitMemory", "Inv39InputReads", "Inv39EventEffect"]
+		},
+		{
+			"module": "Inv39InitStores",
+			"path": "formal/solidcore/inv39/Inv39InitStores.lean",
+			"model_relative_path": null,
+			"sha256": "43597c350cb3fe707c0694c8a93de193e95d77e254400c3a781ceefd1f4fafa5",
+			"imports": ["Inv39InitDescriptors", "Inv39InitMemory", "Inv39InputReads"]
+		},
+		{
+			"module": "Inv39MotionCall",
+			"path": "formal/solidcore/inv39/Inv39MotionCall.lean",
+			"model_relative_path": null,
+			"sha256": "fb48e1ce485ff1ffc9389d5748cf609750928e3426588eac101603abd8bb2728",
+			"imports": ["Inv39MotionExecution"]
+		},
+		{
+			"module": "Inv39ZeroGuard",
+			"path": "formal/solidcore/inv39/Inv39ZeroGuard.lean",
+			"model_relative_path": null,
+			"sha256": "c921081bcafc275f29055bb7189566c703e7e917fc13c8db0348135544ffe5bc",
+			"imports": ["Inv39MotionExecution", "Inv32Revert"]
+		},
+		{
+			"module": "Inv45WordOps",
+			"path": "formal/solidcore/inv45/Inv45WordOps.lean",
+			"model_relative_path": null,
+			"sha256": "df0bd081ddf1651815c0eb4bdee10a76b2905c262227bf3c41bc2796c4db3a4e",
+			"imports": ["Inv45Comparisons", "Inv32CompareValues"]
+		},
+		{
+			"module": "Inv39InitLocal",
+			"path": "formal/solidcore/inv39/Inv39InitLocal.lean",
+			"model_relative_path": null,
+			"sha256": "c5a772805bf1e8fbac40fb92b138ecd95169182722af302e5af62f8a2a578c12",
+			"imports": ["Inv39InitControl"]
+		},
+		{
+			"module": "Inv39ChildBody",
+			"path": "formal/solidcore/inv39/Inv39ChildBody.lean",
+			"model_relative_path": null,
+			"sha256": "1c85aa7ef068d7d24cff319bd92c4f1402800800699ff002e54a4f09082d3fa4",
+			"imports": ["Inv39MotionCall", "Inv39GetterBinding", "Inv39SupplyEvents"]
+		},
+		{
+			"module": "Inv39ZeroCall",
+			"path": "formal/solidcore/inv39/Inv39ZeroCall.lean",
+			"model_relative_path": null,
+			"sha256": "3876d45f6187e1ba42650adb52d333e8c4c7edd312a1b698976aa97275b0f6f7",
+			"imports": ["Inv39MotionCall", "Inv39ZeroGuard"]
+		},
+		{
+			"module": "Inv45Expressions",
+			"path": "formal/solidcore/inv45/Inv45Expressions.lean",
+			"model_relative_path": null,
+			"sha256": "63d1fc46e2ad18d1e47351d86d3f98d2ef0ec3e518dad23e5d525af86cc486a4",
+			"imports": ["Inv45WordOps", "Inv45AbsoluteShape"]
+		},
+		{
+			"module": "Inv39InitDeclarations",
+			"path": "formal/solidcore/inv39/Inv39InitDeclarations.lean",
+			"model_relative_path": null,
+			"sha256": "dee06a4f15e7c197931759f05d81a26e96fc0b4c6098735bab7534af5a9561cb",
+			"imports": ["Inv39InitLocal", "Inv39InitStores", "Inv39InitLayout"]
+		},
+		{
+			"module": "Inv39ChildGo",
+			"path": "formal/solidcore/inv39/Inv39ChildGo.lean",
+			"model_relative_path": null,
+			"sha256": "7fce49113319117d4750fb4fef5999c3ae74b2c630c81588ef3ed7c08a3521e0",
+			"imports": ["Inv39ChildBody"]
+		},
+		{
+			"module": "Inv39GuardNumbers",
+			"path": "formal/solidcore/inv39/Inv39GuardNumbers.lean",
+			"model_relative_path": null,
+			"sha256": "6fd3ab947ce633616f9af5aa7ac8840b9590be8c2769687c0d06072d8bed7643",
+			"imports": ["Inv39ChildBody", "Inv40Evaluation"]
+		},
+		{
+			"module": "Inv39TransferBinding",
+			"path": "formal/solidcore/inv39/Inv39TransferBinding.lean",
+			"model_relative_path": null,
+			"sha256": "d3bba4cdb2bbe7574df43d52c29a1a4c3e51b745a8e5990b9d7c07df4545911c",
+			"imports": ["Inv39ChildBody"]
+		},
+		{
+			"module": "Inv39GuardBinding",
+			"path": "formal/solidcore/inv39/Inv39GuardBinding.lean",
+			"model_relative_path": null,
+			"sha256": "fc55d6921f45c4e17a6f9addd8b32210afc8f65da8934fb86ea392a106e586f8",
+			"imports": ["Inv39ChildBody", "Inv39Getters"]
+		},
+		{
+			"module": "Inv45MulExpressions",
+			"path": "formal/solidcore/inv45/Inv45MulExpressions.lean",
+			"model_relative_path": null,
+			"sha256": "931c7be1a47a45aaa656128d707b59eaab6941f419325d48f551fb0ce691893f",
+			"imports": ["Inv45MulShape", "Inv45Expressions"]
+		},
+		{
+			"module": "Inv45AbsExpressions",
+			"path": "formal/solidcore/inv45/Inv45AbsExpressions.lean",
+			"model_relative_path": null,
+			"sha256": "26cb736f3dfd9445888440be553447c6fa704f986a3fc8799f1b303fa7960eab",
+			"imports": ["Inv45Expressions"]
+		},
+		{
+			"module": "Inv39InitDecimal",
+			"path": "formal/solidcore/inv39/Inv39InitDecimal.lean",
+			"model_relative_path": null,
+			"sha256": "c03dccb787e8b80758f9b5a38748efe0c9a9de1e77762301bbbf968b68545de1",
+			"imports": ["Inv39InitDeclarations", "Inv39DecimalCall"]
+		},
+		{
+			"module": "Inv39ChildWrapper",
+			"path": "formal/solidcore/inv39/Inv39ChildWrapper.lean",
+			"model_relative_path": null,
+			"sha256": "8b81fdb249444e61b5c82c532c5e0365b6b3b4eb9f7dd889397fdedcb3f32b8e",
+			"imports": ["Inv39ChildGo", "Inv39Authority"]
+		},
+		{
+			"module": "Inv39BurnEffect",
+			"path": "formal/solidcore/inv39/Inv39BurnEffect.lean",
+			"model_relative_path": null,
+			"sha256": "92be24e41c404c695bdd33f79c614e3593087dcaaef54d094e4e94850c2131b2",
+			"imports": ["Inv39ChildGo", "Inv39SupplyEventSuccess"]
+		},
+		{
+			"module": "Inv39AllowanceRead",
+			"path": "formal/solidcore/inv39/Inv39AllowanceRead.lean",
+			"model_relative_path": null,
+			"sha256": "3a75213c2bb1358167008f3b8d215c4fd80c1c25fbf9d158bafdc0a9950a681a",
+			"imports": ["Inv39AllowanceSlots", "Inv39GuardNumbers", "Inv39BalanceExecution"]
+		},
+		{
+			"module": "Inv39Shortage",
+			"path": "formal/solidcore/inv39/Inv39Shortage.lean",
+			"model_relative_path": null,
+			"sha256": "41183864b6f8c644f15ab4a3de1abb705d6acdcdc736bcf590b838b308e793d7",
+			"imports": ["Inv39UpdateExecution", "Inv39GuardNumbers"]
+		},
+		{
+			"module": "Inv39AllowanceTerms",
+			"path": "formal/solidcore/inv39/Inv39AllowanceTerms.lean",
+			"model_relative_path": null,
+			"sha256": "caf9bc2fd2ca81c2ee25587bdc0b8ab2f1a20286ef07487041570b82fd5daeb6",
+			"imports": ["Inv39MotionCall", "Inv39TransferBinding"]
+		},
+		{
+			"module": "Inv39Fetch",
+			"path": "formal/solidcore/inv39/Inv39Fetch.lean",
+			"model_relative_path": null,
+			"sha256": "159a236564426f2bb728936e5e02a50680e3478fd9c0e5a9e9bac234210b62db",
+			"imports": ["Inv39GuardBinding"]
+		},
+		{
+			"module": "Inv45Product",
+			"path": "formal/solidcore/inv45/Inv45Product.lean",
+			"model_relative_path": null,
+			"sha256": "01d1652b2ade98a393567dd047787c81aad5007b18e8e93575006c1eef969e02",
+			"imports": ["Inv45MulExpressions"]
+		},
+		{
+			"module": "Inv45Absolute",
+			"path": "formal/solidcore/inv45/Inv45Absolute.lean",
+			"model_relative_path": null,
+			"sha256": "d5b323d5336d99236560a5e45b00da9604116075e629e5a07ad30d3735582a61",
+			"imports": ["Inv45AbsExpressions"]
+		},
+		{
+			"module": "Inv39InitHoist",
+			"path": "formal/solidcore/inv39/Inv39InitHoist.lean",
+			"model_relative_path": null,
+			"sha256": "d18d60bc77c1672b91b67d7a722e5d0955938fca92b2de55c79e0dec385e3395",
+			"imports": ["Inv39InitDecimal"]
+		},
+		{
+			"module": "Inv39Public",
+			"path": "formal/solidcore/inv39/Inv39Public.lean",
+			"model_relative_path": null,
+			"sha256": "fb8098793aa79daa9928c6ea4380b3d52bdf8bb9396ef77b1134a3851565700c",
+			"imports": ["Inv39ChildWrapper", "Inv39BurnEffect"]
+		},
+		{
+			"module": "Inv39FailedUpdate",
+			"path": "formal/solidcore/inv39/Inv39FailedUpdate.lean",
+			"model_relative_path": null,
+			"sha256": "9eee766994f95c0b43e4cc7d5327a3ef1a197583be3890bc9ada016d6ff37497",
+			"imports": ["Inv39UpdateCall", "Inv39Shortage"]
+		},
+		{
+			"module": "Inv39ApprovalEvent",
+			"path": "formal/solidcore/inv39/Inv39ApprovalEvent.lean",
+			"model_relative_path": null,
+			"sha256": "e41fdf222b9bad9f6708d104fa2cc863fc64d9bb0d1a7483dd4e8edb0d1ed4d9",
+			"imports": ["Inv39EmitSuccess", "Inv39AllowanceTerms"]
+		},
+		{
+			"module": "Inv39AllowanceBindings",
+			"path": "formal/solidcore/inv39/Inv39AllowanceBindings.lean",
+			"model_relative_path": null,
+			"sha256": "b95a4188a3ccf51b18c6de1375c486389b9864fd5491065964ae73ab999699c2",
+			"imports": ["Inv39AllowanceTerms"]
+		},
+		{
+			"module": "Inv39SpendShape",
+			"path": "formal/solidcore/inv39/Inv39SpendShape.lean",
+			"model_relative_path": null,
+			"sha256": "b53b4d739bc3cf063118bc03508fe7c3161eb12129170e26aab84cc58ee6f824",
+			"imports": ["Inv39AllowanceTerms"]
+		},
+		{
+			"module": "Inv39Sender",
+			"path": "formal/solidcore/inv39/Inv39Sender.lean",
+			"model_relative_path": null,
+			"sha256": "023df7884d7b4cc6b884ffddd7409b080e9d29550d82d744b8af3c2072f1defb",
+			"imports": ["Inv39TransferBinding", "Inv39Fetch"]
+		},
+		{
+			"module": "Inv39Guard",
+			"path": "formal/solidcore/inv39/Inv39Guard.lean",
+			"model_relative_path": null,
+			"sha256": "d3c679f8e2eccfa97238937d2fd54112869417c659b39ec300436491d6be4718",
+			"imports": ["Inv39Fetch", "Inv39GuardNumbers"]
+		},
+		{
+			"module": "Inv45DivisionState",
+			"path": "formal/solidcore/inv45/Inv45DivisionState.lean",
+			"model_relative_path": null,
+			"sha256": "d903f9435266084deec043b4a882f44652ecd834f4e65273c6a6b785c7839553",
+			"imports": ["Inv45Product"]
+		},
+		{
+			"module": "Inv39InitSyntax",
+			"path": "formal/solidcore/inv39/Inv39InitSyntax.lean",
+			"model_relative_path": null,
+			"sha256": "524efbda2c76f42bf2ed707517b85d3353af85f5164023efd35bb0263c5370c9",
+			"imports": ["Inv39InitHoist"]
+		},
+		{
+			"module": "Inv39RawAuth",
+			"path": "formal/solidcore/inv39/Inv39RawAuth.lean",
+			"model_relative_path": null,
+			"sha256": "83109307c9a254390b246afc5a75bc82c078bd1c7fd8ffb2562edaf5646e439a",
+			"imports": ["Inv39RawAuthShape", "Inv39Public"]
+		},
+		{
+			"module": "Inv39DenyEntry",
+			"path": "formal/solidcore/inv39/Inv39DenyEntry.lean",
+			"model_relative_path": null,
+			"sha256": "abd4ba370559dae0af252a44e03223e25fa2cfe1f1717a90e7425c08e13b232e",
+			"imports": ["Inv39Public"]
+		},
+		{
+			"module": "Inv39FailedMotionArgs",
+			"path": "formal/solidcore/inv39/Inv39FailedMotionArgs.lean",
+			"model_relative_path": null,
+			"sha256": "268feb12b53d3b3c33ec2781a9ebfd70cec65fb6598b479736a13f66b70d8a62",
+			"imports": ["Inv39MotionArgs", "Inv39FailedUpdate"]
+		},
+		{
+			"module": "Inv39ApproveBody",
+			"path": "formal/solidcore/inv39/Inv39ApproveBody.lean",
+			"model_relative_path": null,
+			"sha256": "367a9ff87cb5ab6571a8d8939c811b7af50eb30104a15f9c33b3f4888cd9b008",
+			"imports": ["Inv39ApprovalEvent", "Inv39AllowanceRead", "Inv39ZeroGuard"]
+		},
+		{
+			"module": "Inv39SpendMath",
+			"path": "formal/solidcore/inv39/Inv39SpendMath.lean",
+			"model_relative_path": null,
+			"sha256": "6ff205c43eb8fa7bf096cd17a0d54475f20f0cdb59ebe07af25766deaed306d7",
+			"imports": ["Inv39SpendShape", "Inv39GuardNumbers"]
+		},
+		{
+			"module": "Inv39ApprovalShape",
+			"path": "formal/solidcore/inv39/Inv39ApprovalShape.lean",
+			"model_relative_path": null,
+			"sha256": "f4bcabf7bf341e48f13b349dceab4b113f9de60e4905e15b8e3d53030416d24f",
+			"imports": ["Inv39SpendShape", "Inv39AllowanceBindings"]
+		},
+		{
+			"module": "Inv39AllowanceGetter",
+			"path": "formal/solidcore/inv39/Inv39AllowanceGetter.lean",
+			"model_relative_path": null,
+			"sha256": "2892f00213bb3985d80e7d73581cfdf64f27ab77a78efb34599a8169ad51cbc1",
+			"imports": ["Inv39AllowanceRead", "Inv39AllowanceBindings", "Inv39Sender"]
+		},
+		{
+			"module": "Inv39PublicMint",
+			"path": "formal/solidcore/inv39/Inv39PublicMint.lean",
+			"model_relative_path": null,
+			"sha256": "c56a460d5b94aef8e7660117370403ceeb4c7233ed2994360ce2c43ce0af9cc1",
+			"imports": ["Inv39Guard", "Inv39Public"]
+		},
+		{
+			"module": "Inv39GuardReject",
+			"path": "formal/solidcore/inv39/Inv39GuardReject.lean",
+			"model_relative_path": null,
+			"sha256": "09575a29aca7be623a7beac3cd310d5a24d6a04a2bb19d960a3c7ef86b117099",
+			"imports": ["Inv39Guard"]
+		},
+		{
+			"module": "Inv45Factor",
+			"path": "formal/solidcore/inv45/Inv45Factor.lean",
+			"model_relative_path": null,
+			"sha256": "c705ff87f36969f4a0c1b2f8ba37125d902d063aed5a2c2fb406eb055c5e74cf",
+			"imports": ["Inv45DivisionState"]
+		},
+		{
+			"module": "Inv39EntryWrites",
+			"path": "formal/solidcore/inv39/Inv39EntryWrites.lean",
+			"model_relative_path": null,
+			"sha256": "0737bdb34f1e2e571f22a697d34d1230d23918b1e7bb4b20fc4ee0ba1d68cbc9",
+			"imports": ["Inv39InitSyntax", "Inv39Public"]
+		},
+		{
+			"module": "Inv39InitBinding",
+			"path": "formal/solidcore/inv39/Inv39InitBinding.lean",
+			"model_relative_path": null,
+			"sha256": "31a9121ddf0a197700d2f82d2c6f224ffc21ffba963ec4f8f23d1cc111cc2e5c",
+			"imports": ["Inv39InitSyntax"]
+		},
+		{
+			"module": "Inv39AuthReads",
+			"path": "formal/solidcore/inv39/Inv39AuthReads.lean",
+			"model_relative_path": null,
+			"sha256": "18c4f3395e9626f2a9f55dc0b943d096e323f66d6381179104abc6042c343230",
+			"imports": ["Inv39InitSyntax"]
+		},
+		{
+			"module": "Inv39AuthResolve",
+			"path": "formal/solidcore/inv39/Inv39AuthResolve.lean",
+			"model_relative_path": null,
+			"sha256": "3f59d228014656dad413a0dc9d7634110db6f4aa2adb4bf905fad79565ead754",
+			"imports": ["Inv39AuthSlots", "Inv39AllowanceRead", "Inv39RawAuth"]
+		},
+		{
+			"module": "Inv39AuthScopes",
+			"path": "formal/solidcore/inv39/Inv39AuthScopes.lean",
+			"model_relative_path": null,
+			"sha256": "9927a5afd62dcd62106543978dbd8bc7dd2a2591b79ec9186b12ad64d92ecef3",
+			"imports": ["Inv39InitMemory", "Inv39RawAuth"]
+		},
+		{
+			"module": "Inv39MotionRejected",
+			"path": "formal/solidcore/inv39/Inv39MotionRejected.lean",
+			"model_relative_path": null,
+			"sha256": "f807f2b1eda36f689d910fea3af8ba85aeb7839aae1dd3ed45dd29d75f6151d1",
+			"imports": ["Inv39MotionExecution", "Inv39FailedMotionArgs"]
+		},
+		{
+			"module": "Inv39ApproveCall",
+			"path": "formal/solidcore/inv39/Inv39ApproveCall.lean",
+			"model_relative_path": null,
+			"sha256": "f14c6288d240a599518cfeadac2f835b0cc5332761a1759d08da713fae034231",
+			"imports": ["Inv39ApproveBody", "Inv39AllowanceBindings"]
+		},
+		{
+			"module": "Inv39SpendFetch",
+			"path": "formal/solidcore/inv39/Inv39SpendFetch.lean",
+			"model_relative_path": null,
+			"sha256": "1a23ff8c8883dc9aee1c6459a748e3a43eaa15ba080a9bb81aaf97ea8a944c79",
+			"imports": ["Inv39SpendShape", "Inv39AllowanceGetter"]
+		},
+		{
+			"module": "Inv39TransferCore",
+			"path": "formal/solidcore/inv39/Inv39TransferCore.lean",
+			"model_relative_path": null,
+			"sha256": "7d3e3df955b766858c2323b9e6f7df96ae90bc37a8146bfeb2de3a2c486ae0b7",
+			"imports": ["Inv39PublicMint"]
+		},
+		{
+			"module": "Inv39GuardOverflow",
+			"path": "formal/solidcore/inv39/Inv39GuardOverflow.lean",
+			"model_relative_path": null,
+			"sha256": "6c12f6633cf5dd07b138d65543315b47dd1a76aef7708c4e2a914bd69333749b",
+			"imports": ["Inv39GuardReject"]
+		},
+		{
+			"module": "Inv45DivideTwos",
+			"path": "formal/solidcore/inv45/Inv45DivideTwos.lean",
+			"model_relative_path": null,
+			"sha256": "ecf3c3c61f974b8b55e079ae150880f730fb64e92d346a23886150e36db32a2c",
+			"imports": ["Inv45Factor"]
+		},
+		{
+			"module": "Inv39RecoverExpr",
+			"path": "formal/solidcore/inv39/Inv39RecoverExpr.lean",
+			"model_relative_path": null,
+			"sha256": "1f1ee40887d1fde22d35c6d92d88f07272dc9b1a279aea8e137551b20e121a62",
+			"imports": ["Inv39AuthReads", "Inv39Fold"]
+		},
+		{
+			"module": "Inv39AuthLocals",
+			"path": "formal/solidcore/inv39/Inv39AuthLocals.lean",
+			"model_relative_path": null,
+			"sha256": "060d9430109554200c672d10cc59822d863e33efc003af6ff69c9103ec76fcb3",
+			"imports": ["Inv39AuthScopes", "Inv39Fold"]
+		},
+		{
+			"module": "Inv39ScalarTemplates",
+			"path": "formal/solidcore/inv39/Inv39ScalarTemplates.lean",
+			"model_relative_path": null,
+			"sha256": "2404aa45d82336561e27c0797efadd940269ac0debb53f683d759ec3dc5274f5",
+			"imports": ["Inv39AuthScopes"]
+		},
+		{
+			"module": "Inv39RejectedCall",
+			"path": "formal/solidcore/inv39/Inv39RejectedCall.lean",
+			"model_relative_path": null,
+			"sha256": "fd15fc7b33a5ce2fb19d16e81fb6a34ff9d4c75e6006c10f2681997c65b608e7",
+			"imports": ["Inv39MotionCall", "Inv39MotionRejected"]
+		},
+		{
+			"module": "Inv39ApprovalHoist",
+			"path": "formal/solidcore/inv39/Inv39ApprovalHoist.lean",
+			"model_relative_path": null,
+			"sha256": "20ff7bb85154153be6bf3ebde7eb0759deeddb87cb52a70ae27f01695c3307d4",
+			"imports": ["Inv39ApproveCall", "Inv39SpendShape"]
+		},
+		{
+			"module": "Inv39ApproveDenied",
+			"path": "formal/solidcore/inv39/Inv39ApproveDenied.lean",
+			"model_relative_path": null,
+			"sha256": "ad49ae71f399ab4ac8c84221bf5ab60b53be97ebe44e1c4f86c50821a770ae96",
+			"imports": ["Inv39ApproveCall"]
+		},
+		{
+			"module": "Inv39TransferBody",
+			"path": "formal/solidcore/inv39/Inv39TransferBody.lean",
+			"model_relative_path": null,
+			"sha256": "4a9b2abaaaa118709825acfacd45a61c8d198e9cedb56e3ef8479bb95023b09f",
+			"imports": ["Inv39Sender", "Inv39TransferCore"]
+		},
+		{
+			"module": "Inv39CapNecessity",
+			"path": "formal/solidcore/inv39/Inv39CapNecessity.lean",
+			"model_relative_path": null,
+			"sha256": "fad083e1fc09a05b851b99fbed97d2774a739f42462b88717cca8b335959abee",
+			"imports": ["Inv39GuardOverflow", "Inv39Public", "Inv39Authority"]
+		},
+		{
+			"module": "Inv45Newton",
+			"path": "formal/solidcore/inv45/Inv45Newton.lean",
+			"model_relative_path": null,
+			"sha256": "7112374ab139efea340b0bb92dc395df12bf324b13d1141d1b3e439b3710bacd",
+			"imports": ["Inv45DivideTwos"]
+		},
+		{
+			"module": "Inv39GuardControl",
+			"path": "formal/solidcore/inv39/Inv39GuardControl.lean",
+			"model_relative_path": null,
+			"sha256": "871e377607dbada401f1690058b2886cafb81fef712303644deee826ef1e6660",
+			"imports": ["Inv39AuthLocals"]
+		},
+		{
+			"module": "Inv39SpendBranch",
+			"path": "formal/solidcore/inv39/Inv39SpendBranch.lean",
+			"model_relative_path": null,
+			"sha256": "ba3590c35ac0e93045fad741f8750dd2bec97b14cc188f9e81c862a88e8d2e91",
+			"imports": ["Inv39ApprovalHoist", "Inv39SpendMath"]
+		},
+		{
+			"module": "Inv39DeniedHoist",
+			"path": "formal/solidcore/inv39/Inv39DeniedHoist.lean",
+			"model_relative_path": null,
+			"sha256": "512f7d383aa6a3b97fb57c06a874976375b9d37e9da86088afa94b0ab2c99c4a",
+			"imports": ["Inv39ApproveDenied", "Inv39SpendShape"]
+		},
+		{
+			"module": "Inv39PublicTransfer",
+			"path": "formal/solidcore/inv39/Inv39PublicTransfer.lean",
+			"model_relative_path": null,
+			"sha256": "05eb548d1b5af9ef5cf3cc4124c4e1952dbfe9daecca13f477195617b39a29a1",
+			"imports": ["Inv39TransferBody"]
+		},
+		{
+			"module": "Inv39BurnRejected",
+			"path": "formal/solidcore/inv39/Inv39BurnRejected.lean",
+			"model_relative_path": null,
+			"sha256": "72865c87c5300bd880cfbaa69aed7731ae1f87e3b06a8482c959913a96a8fc25",
+			"imports": ["Inv39RejectedCall", "Inv39ZeroCall", "Inv39CapNecessity"]
+		},
+		{
+			"module": "Inv39Denial",
+			"path": "formal/solidcore/inv39/Inv39Denial.lean",
+			"model_relative_path": null,
+			"sha256": "7ef65ce41508e0a3f37592126dc49e5bf4243524d20c6176de75fdcc9b3704ec",
+			"imports": ["Inv39Authority", "Inv39CapNecessity"]
+		},
+		{
+			"module": "Inv45Wide",
+			"path": "formal/solidcore/inv45/Inv45Wide.lean",
+			"model_relative_path": null,
+			"sha256": "7716bd5b044a98224a1516a3ca1136af197d34d9b2b139165469bc411026511b",
+			"imports": ["Inv45Newton"]
+		},
+		{
+			"module": "Inv39GuardDecl",
+			"path": "formal/solidcore/inv39/Inv39GuardDecl.lean",
+			"model_relative_path": null,
+			"sha256": "c76633655928750b2a11fe18dccdea657e5be997ad5689c9d8d779da586a4b64",
+			"imports": ["Inv39GuardControl", "Inv39ScalarTemplates", "Inv39AuthReads"]
+		},
+		{
+			"module": "Inv39SpendBody",
+			"path": "formal/solidcore/inv39/Inv39SpendBody.lean",
+			"model_relative_path": null,
+			"sha256": "623a780daf6465c3cef96d0f87cdb993abdf3cebf4f760c7c97e0fd31b1c447c",
+			"imports": ["Inv39SpendBranch", "Inv39SpendFetch"]
+		},
+		{
+			"module": "Inv39DelegatedBooks",
+			"path": "formal/solidcore/inv39/Inv39DelegatedBooks.lean",
+			"model_relative_path": null,
+			"sha256": "5f20b491e54cd9956151ea84f890ef04e24c443e8f389adc2889cdbbb32a32f8",
+			"imports": ["Inv39SpendBranch", "Inv39Ledger"]
+		},
+		{
+			"module": "Inv39SpendDenied",
+			"path": "formal/solidcore/inv39/Inv39SpendDenied.lean",
+			"model_relative_path": null,
+			"sha256": "ff2b14e3d6057a9fb2174f7cc97a775806b888d415c9b7be180ede1d181a14a6",
+			"imports": ["Inv39DeniedHoist", "Inv39SpendMath"]
+		},
+		{
+			"module": "Inv39TransferRejected",
+			"path": "formal/solidcore/inv39/Inv39TransferRejected.lean",
+			"model_relative_path": null,
+			"sha256": "1be94a9fcb95332aafd5439f50dba3a15eb84f4c1380510d4b95d89f8d849d2d",
+			"imports": ["Inv39RejectedCall", "Inv39ZeroCall", "Inv39PublicTransfer"]
+		},
+		{
+			"module": "Inv45MulExecution",
+			"path": "formal/solidcore/inv45/Inv45MulExecution.lean",
+			"model_relative_path": null,
+			"sha256": "5948fbd6ddec714593d3d2078d835147388309d90a61def9d055e53021c0c0e9",
+			"imports": ["Inv45Wide"]
+		},
+		{
+			"module": "Inv39GuardWrite",
+			"path": "formal/solidcore/inv39/Inv39GuardWrite.lean",
+			"model_relative_path": null,
+			"sha256": "b4e5ec4f18b193fea670bd91527e5d028d8a90b0fe8f1b0cbe2f039a81a9aacb",
+			"imports": ["Inv39GuardDecl", "Inv39RecoverExpr"]
+		},
+		{
+			"module": "Inv39SpendCall",
+			"path": "formal/solidcore/inv39/Inv39SpendCall.lean",
+			"model_relative_path": null,
+			"sha256": "8223d65670072298f71e647e66fee8fbabc1f20d4f994f1729c16b3a50dd22b0",
+			"imports": ["Inv39SpendBody", "Inv39AllowanceBindings"]
+		},
+		{
+			"module": "Inv39DirectApproveBody",
+			"path": "formal/solidcore/inv39/Inv39DirectApproveBody.lean",
+			"model_relative_path": null,
+			"sha256": "5fe24c3c397f11cf5d23f6adabd7c12361faa311565a13fad7286be0b41a1404",
+			"imports": ["Inv39ApprovalShape", "Inv39ApprovalHoist", "Inv39DeniedHoist", "Inv39SpendBody"]
+		},
+		{
+			"module": "Inv39DeniedSpendBody",
+			"path": "formal/solidcore/inv39/Inv39DeniedSpendBody.lean",
+			"model_relative_path": null,
+			"sha256": "546c30833b0dc7b67a836d4eb11e83f4ba122fbcf54731dfff46ef9bea1afcc1",
+			"imports": ["Inv39SpendDenied", "Inv39SpendBody", "Inv39SpendFetch"]
+		},
+		{
+			"module": "Inv45Calls",
+			"path": "formal/solidcore/inv45/Inv45Calls.lean",
+			"model_relative_path": null,
+			"sha256": "6dd0ce84bdf14612e20c06a55caf2ed3beeeb8d4645f23075312924d1892bf2f",
+			"imports": ["Inv45MulExecution", "Inv45Absolute"]
+		},
+		{
+			"module": "Inv39GuardAssign",
+			"path": "formal/solidcore/inv39/Inv39GuardAssign.lean",
+			"model_relative_path": null,
+			"sha256": "ae233f642ae16ad31674ac52aa8dc2603b5cd3c5a36622bb435132a8344b0df9",
+			"imports": ["Inv39GuardWrite"]
+		},
+		{
+			"module": "Inv39SpendPrep",
+			"path": "formal/solidcore/inv39/Inv39SpendPrep.lean",
+			"model_relative_path": null,
+			"sha256": "51bcb13b03e217e89725a99ff1f3d99f5b2dd751b163e74b4defe79aa5bdcd59",
+			"imports": ["Inv39SpendCall", "Inv39TransferCore"]
+		},
+		{
+			"module": "Inv39DirectApproveCall",
+			"path": "formal/solidcore/inv39/Inv39DirectApproveCall.lean",
+			"model_relative_path": null,
+			"sha256": "3845410b7d8f649eeff300b4c80134fc1dbc1d3a5831f5017c776b0a795c77c1",
+			"imports": ["Inv39SpendCall", "Inv39DirectApproveBody", "Inv39AllowanceBindings"]
+		},
+		{
+			"module": "Inv39DeniedSpendCall",
+			"path": "formal/solidcore/inv39/Inv39DeniedSpendCall.lean",
+			"model_relative_path": null,
+			"sha256": "f73d5c1c8591481f334e11bb2804362f4ed29f24106fccc75df5fa60540a4858",
+			"imports": ["Inv39SpendCall", "Inv39DeniedSpendBody", "Inv39AllowanceBindings"]
+		},
+		{
+			"module": "Inv45AddShape",
+			"path": "formal/solidcore/inv45/Inv45AddShape.lean",
+			"model_relative_path": null,
+			"sha256": "abee75cbae621e0688cf34f8b08207180a4c7aaba84a9ed4fbdfea1735e6dcc5",
+			"imports": ["Inv45Calls"]
+		},
+		{
+			"module": "Inv39GuardReturn",
+			"path": "formal/solidcore/inv39/Inv39GuardReturn.lean",
+			"model_relative_path": null,
+			"sha256": "d12bf8902843165e1cc20b059c2bcace3b51342785eb11f35461c2243e3dec09",
+			"imports": ["Inv39GuardAssign"]
+		},
+		{
+			"module": "Inv39DelegateBody",
+			"path": "formal/solidcore/inv39/Inv39DelegateBody.lean",
+			"model_relative_path": null,
+			"sha256": "d78a28e5807153d92df0bd525c957b7eb80689b1c9739849452454d9b633306f",
+			"imports": ["Inv39SpendPrep", "Inv39DelegatedBooks", "Inv39PublicTransfer"]
+		},
+		{
+			"module": "Inv39DeniedPrep",
+			"path": "formal/solidcore/inv39/Inv39DeniedPrep.lean",
+			"model_relative_path": null,
+			"sha256": "e6a45e9ac65cd021b9857c7ca6266f1af6f05799b1e4131dd13ff89383d69910",
+			"imports": ["Inv39DeniedSpendCall", "Inv39SpendPrep", "Inv39TransferCore"]
+		},
+		{
+			"module": "Inv45AddReads",
+			"path": "formal/solidcore/inv45/Inv45AddReads.lean",
+			"model_relative_path": null,
+			"sha256": "db18ca4d3da1d326fee507d7b01bd056bca0414c6bf922faba11c1abfbd583b1",
+			"imports": ["Inv45AddShape"]
+		},
+		{
+			"module": "Inv39GuardLocalize",
+			"path": "formal/solidcore/inv39/Inv39GuardLocalize.lean",
+			"model_relative_path": null,
+			"sha256": "b53d349e14ae982d58b67c1032cb74900d3c7daf027a24c0e4c9202e95756d8f",
+			"imports": ["Inv39GuardReturn"]
+		},
+		{
+			"module": "Inv39PublicDelegate",
+			"path": "formal/solidcore/inv39/Inv39PublicDelegate.lean",
+			"model_relative_path": null,
+			"sha256": "f6959441945080a4da294282ff65fd968c49626f411bd6c238700e045f3f2464",
+			"imports": ["Inv39DelegateBody"]
+		},
+		{
+			"module": "Inv39DirectApprove",
+			"path": "formal/solidcore/inv39/Inv39DirectApprove.lean",
+			"model_relative_path": null,
+			"sha256": "e23477a61bd4041d20421102308882dd21153ab2be44b024da80831801ab02cc",
+			"imports": ["Inv39DirectApproveCall", "Inv39DeniedPrep", "Inv39PublicTransfer"]
+		},
+		{
+			"module": "Inv39DelegateFailure",
+			"path": "formal/solidcore/inv39/Inv39DelegateFailure.lean",
+			"model_relative_path": null,
+			"sha256": "dc8e105ba048f1bad7b9d7fd8f6b9b62561d34d82585adab93f15f3e4226e2f5",
+			"imports": ["Inv39DeniedPrep", "Inv39DelegateBody", "Inv39TransferRejected"]
+		},
+		{
+			"module": "Inv45Declarations",
+			"path": "formal/solidcore/inv45/Inv45Declarations.lean",
+			"model_relative_path": null,
+			"sha256": "8fffff042d4b067b9aed95cb334159c7507c3e35865d4ea74faeb059167997ac",
+			"imports": ["Inv45AddReads"]
+		},
+		{
+			"module": "Inv39GuardSyntax",
+			"path": "formal/solidcore/inv39/Inv39GuardSyntax.lean",
+			"model_relative_path": null,
+			"sha256": "c625063238203a016a508e7ceaf1f17a027893e54a5b72e393355ddd17b433a2",
+			"imports": ["Inv39GuardLocalize"]
+		},
+		{
+			"module": "Inv39PublicApprove",
+			"path": "formal/solidcore/inv39/Inv39PublicApprove.lean",
+			"model_relative_path": null,
+			"sha256": "30b0511f5d0ddc5ce87c940bc111dba308c1d8e40060bf59b65f1f552e556b89",
+			"imports": ["Inv39DirectApprove", "Inv39DenyEntry"]
+		},
+		{
+			"module": "Inv39DelegateDenied",
+			"path": "formal/solidcore/inv39/Inv39DelegateDenied.lean",
+			"model_relative_path": null,
+			"sha256": "d4c55831316f32ccc4183a0220f59e09df3c4e51d4cdb4b11e42b74695b9476c",
+			"imports": ["Inv39DelegateFailure", "Inv39PublicDelegate", "Inv39DenyEntry"]
+		},
+		{
+			"module": "Inv45AddPositive",
+			"path": "formal/solidcore/inv45/Inv45AddPositive.lean",
+			"model_relative_path": null,
+			"sha256": "4a33f2e55d86fe87c119ef4cf1f5dc62e72bbc6f9ac95b32da0dc850a18b01e8",
+			"imports": ["Inv45Declarations"]
+		},
+		{
+			"module": "Inv39SigArguments",
+			"path": "formal/solidcore/inv39/Inv39SigArguments.lean",
+			"model_relative_path": null,
+			"sha256": "9ac95787fc0fe1b013ffca02158fa0eaec62c3097276c4d3dbdd3fcce4de6941",
+			"imports": ["Inv39GuardSyntax"]
+		},
+		{
+			"module": "Inv39SigLeaves",
+			"path": "formal/solidcore/inv39/Inv39SigLeaves.lean",
+			"model_relative_path": null,
+			"sha256": "27f102ab990062bafba6af78f6d44da779e863ae068c34cc870e979b1c4bb47d",
+			"imports": ["Inv39GuardSyntax"]
+		},
+		{
+			"module": "Inv39DelegateSuccess",
+			"path": "formal/solidcore/inv39/Inv39DelegateSuccess.lean",
+			"model_relative_path": null,
+			"sha256": "f0a6e25ad780250ce68b4d0fe1d4c7253d8fa1876cf1b4d4cf57b2f72e9af05c",
+			"imports": ["Inv39DelegateDenied"]
+		},
+		{
+			"module": "Inv45Magnitude",
+			"path": "formal/solidcore/inv45/Inv45Magnitude.lean",
+			"model_relative_path": null,
+			"sha256": "87e5bc9edaad265403ab1c6f51a0d342949e0daf6131c79e4e82cda1582c5e92",
+			"imports": ["Inv45AddPositive"]
+		},
+		{
+			"module": "Inv39SigEnter",
+			"path": "formal/solidcore/inv39/Inv39SigEnter.lean",
+			"model_relative_path": null,
+			"sha256": "137d126ca580973c4d29a1f165abc3ceb5d7724d66c5b3eecdd058ff6d61d3e7",
+			"imports": ["Inv39SigArguments"]
+		},
+		{
+			"module": "Inv45AddCross",
+			"path": "formal/solidcore/inv45/Inv45AddCross.lean",
+			"model_relative_path": null,
+			"sha256": "2ea75cd92797e5404104c3c2cf49e9c9980f586ef3f79a7ac272bc2d5579f8ec",
+			"imports": ["Inv45Magnitude"]
+		},
+		{
+			"module": "Inv39SigFinish",
+			"path": "formal/solidcore/inv39/Inv39SigFinish.lean",
+			"model_relative_path": null,
+			"sha256": "e456a2f9996ed8a1b57fee736df88be6dd9804fab338bdcb443f0a8454c7f3a8",
+			"imports": ["Inv39SigEnter"]
+		},
+		{
+			"module": "Inv45AddHoist",
+			"path": "formal/solidcore/inv45/Inv45AddHoist.lean",
+			"model_relative_path": null,
+			"sha256": "8ee41b5c1d8117c01c1f58ec2114708210cfd07634585c887460dbed24d4c9e0",
+			"imports": ["Inv45AddCross"]
+		},
+		{
+			"module": "Inv39SafeCall",
+			"path": "formal/solidcore/inv39/Inv39SafeCall.lean",
+			"model_relative_path": null,
+			"sha256": "862331b0c342df72259a56221e6fe33f31e6a3b3d8a451efb0ffc2fa4de7db05",
+			"imports": ["Inv39SigFinish"]
+		},
+		{
+			"module": "Inv45AddBranches",
+			"path": "formal/solidcore/inv45/Inv45AddBranches.lean",
+			"model_relative_path": null,
+			"sha256": "4d762fad253d3bcb86be8d9056624504fe92d74e489125d1cda76924ccd2ff6c",
+			"imports": ["Inv45AddHoist"]
+		},
+		{
+			"module": "Inv39SigCalls",
+			"path": "formal/solidcore/inv39/Inv39SigCalls.lean",
+			"model_relative_path": null,
+			"sha256": "fe58fbe9ec38b9789b89b8ddb068cd7fb2c4aabc98eec4014ef6245c2ec46067",
+			"imports": ["Inv39SafeCall", "Inv39SigLeaves"]
+		},
+		{
+			"module": "Inv45AddExecution",
+			"path": "formal/solidcore/inv45/Inv45AddExecution.lean",
+			"model_relative_path": null,
+			"sha256": "54516e52f83e29bd8e454129db8826778423148f5863de87062bb32aeb805b6d",
+			"imports": ["Inv45AddBranches"]
+		},
+		{
+			"module": "Inv39SigDomain",
+			"path": "formal/solidcore/inv39/Inv39SigDomain.lean",
+			"model_relative_path": null,
+			"sha256": "12398d3b10938f975a24025c6f0fd219721e3310c2fef1cbadf08dd907e2f064",
+			"imports": ["Inv39SigCalls"]
+		},
+		{
+			"module": "Inv45Interpolation",
+			"path": "formal/solidcore/inv45/Inv45Interpolation.lean",
+			"model_relative_path": null,
+			"sha256": "02d091a444e1f42b0a2606de9ef0e254adbd9c920fcc9949429b04d46297ca00",
+			"imports": ["Inv45AddExecution"]
+		},
+		{
+			"module": "Inv39AuthFlag",
+			"path": "formal/solidcore/inv39/Inv39AuthFlag.lean",
+			"model_relative_path": null,
+			"sha256": "e81e7f14fa43fb32acd180e64928876294d5736bcdc9e4ab7c275b66b97f4406",
+			"imports": ["Inv39AuthResolve", "Inv39SigDomain"]
+		},
+		{
+			"module": "Inv45Decimal",
+			"path": "formal/solidcore/inv45/Inv45Decimal.lean",
+			"model_relative_path": null,
+			"sha256": "23005130664e9748e247f8cdf821ade093740f4f6fe0bcfe632c176fa81c6a4e",
+			"imports": ["Inv45Interpolation"]
+		},
+		{
+			"module": "Inv39AuthWorld",
+			"path": "formal/solidcore/inv39/Inv39AuthWorld.lean",
+			"model_relative_path": null,
+			"sha256": "e9b62efdb987cd220d75c1f86a64a509984c24e68b1286c0bfdf5d07a49b6d78",
+			"imports": ["Inv39AuthFlag", "Inv39InitBounds"]
+		},
+		{
+			"module": "Inv45DecimalShape",
+			"path": "formal/solidcore/inv45/Inv45DecimalShape.lean",
+			"model_relative_path": null,
+			"sha256": "f57b45e9a08bc313ced8b198fa3840f8ab69ba0cb6b06a997b3cea6aac0cab78",
+			"imports": ["Inv45Decimal"]
+		},
+		{
+			"module": "Inv39AuthBind",
+			"path": "formal/solidcore/inv39/Inv39AuthBind.lean",
+			"model_relative_path": null,
+			"sha256": "9dc15d7b8114c37f2484f61e378e2a881f476ca124e3cc8c85f826ebd3514291",
+			"imports": ["Inv39AuthWorld"]
+		},
+		{
+			"module": "Inv45DecimalActions",
+			"path": "formal/solidcore/inv45/Inv45DecimalActions.lean",
+			"model_relative_path": null,
+			"sha256": "bec4dad5112ec4dc857f2f38b4b64dda964d7ee49fdf161c445135a5be776e94",
+			"imports": ["Inv45DecimalShape"]
+		},
+		{
+			"module": "Inv39AuthSeq",
+			"path": "formal/solidcore/inv39/Inv39AuthSeq.lean",
+			"model_relative_path": null,
+			"sha256": "0302a75bd507140c1d12e0c872e78e2ef3674d91c0342df03ffc9385088f9334",
+			"imports": ["Inv39AuthBind"]
+		},
+		{
+			"module": "Inv45ByteRead",
+			"path": "formal/solidcore/inv45/Inv45ByteRead.lean",
+			"model_relative_path": null,
+			"sha256": "63746d27a117a5901c2a631294df7ce365099a119b54d8c34e79c41525472b49",
+			"imports": ["Inv45DecimalActions"]
+		},
+		{
+			"module": "Inv39UnusedAuth",
+			"path": "formal/solidcore/inv39/Inv39UnusedAuth.lean",
+			"model_relative_path": null,
+			"sha256": "7d54873fef955a65662dcf5f38d87b66d1c143925c2e749b911989b79cea3d93",
+			"imports": ["Inv39AuthSeq"]
+		},
+		{
+			"module": "Inv39ObservedEntry",
+			"path": "formal/solidcore/inv39/Inv39ObservedEntry.lean",
+			"model_relative_path": null,
+			"sha256": "0c60d9647c45a51fb1da4323f773268cac8efa644640bc7ffd57eb5a71ba226e",
+			"imports": ["Inv39AuthSeq", "Inv39EntryWrites"]
+		},
+		{
+			"module": "Inv39AuthNonce",
+			"path": "formal/solidcore/inv39/Inv39AuthNonce.lean",
+			"model_relative_path": null,
+			"sha256": "975c6967a1481b0e3f0a25ed51095a6d928221fb02c651839d7ddaea7689e41b",
+			"imports": ["Inv39AuthSeq"]
+		},
+		{
+			"module": "Inv39CleanParameters",
+			"path": "formal/solidcore/inv39/Inv39CleanParameters.lean",
+			"model_relative_path": null,
+			"sha256": "9b886e09edffcd3a0bd663a0454e1cf7995b1afc04431ca0038d6e4446f3a12c",
+			"imports": ["Inv39AuthSeq"]
+		},
+		{
+			"module": "Inv45ByteStore",
+			"path": "formal/solidcore/inv45/Inv45ByteStore.lean",
+			"model_relative_path": null,
+			"sha256": "29502ebf67c4bd8038a3bd9ad2844f4665d522869731de661de918388d9ac59b",
+			"imports": ["Inv45ByteRead"]
+		},
+		{
+			"module": "Inv39CancelTerms",
+			"path": "formal/solidcore/inv39/Inv39CancelTerms.lean",
+			"model_relative_path": null,
+			"sha256": "8815d05010183045f5a61b80d187e911b17494337db38e2395da1c8970e7ff12",
+			"imports": ["Inv39UnusedAuth"]
+		},
+		{
+			"module": "Inv45DigitScan",
+			"path": "formal/solidcore/inv45/Inv45DigitScan.lean",
+			"model_relative_path": null,
+			"sha256": "26b7dd83abc2b0068a322f6ab32729978765c36fc3dcd225c272d2296bdfe5fb",
+			"imports": ["Inv45ByteStore"]
+		},
+		{
+			"module": "Inv45Allocation",
+			"path": "formal/solidcore/inv45/Inv45Allocation.lean",
+			"model_relative_path": null,
+			"sha256": "99abb8cf600f27a6a10d9ca0a5b7f7d8fc467ccff67aa01b747bb9cc188a7dbc",
+			"imports": ["Inv45ByteStore"]
+		},
+		{
+			"module": "Inv39UseFlag",
+			"path": "formal/solidcore/inv39/Inv39UseFlag.lean",
+			"model_relative_path": null,
+			"sha256": "e8d16bc17d83ac6ee6d2bb880455a04f88c4a11ce31c39290eca82370eade0eb",
+			"imports": ["Inv39CancelTerms"]
+		},
+		{
+			"module": "Inv39CancelEvidence",
+			"path": "formal/solidcore/inv39/Inv39CancelEvidence.lean",
+			"model_relative_path": null,
+			"sha256": "b1fb71bc74fdecba7f26b785ee08f07feef02debc3310b2bdcb5cfda332a776b",
+			"imports": ["Inv39CancelTerms"]
+		},
+		{
+			"module": "Inv39PermitTerms",
+			"path": "formal/solidcore/inv39/Inv39PermitTerms.lean",
+			"model_relative_path": null,
+			"sha256": "e695d9b791aa418e1e039a12e2ad94c6f5d3155ae776bf7f6fe901ec80e23b21",
+			"imports": ["Inv39AuthNonce", "Inv39CleanParameters", "Inv39CancelTerms", "Inv39DirectApprove"]
+		},
+		{
+			"module": "Inv45DecimalRun",
+			"path": "formal/solidcore/inv45/Inv45DecimalRun.lean",
+			"model_relative_path": null,
+			"sha256": "8b09b08e7bee90a64111ca51d2ad70d068729d32184b8ccfbf17dc376093a7e7",
+			"imports": ["Inv45DigitScan", "Inv45Allocation"]
+		},
+		{
+			"module": "Inv39DecimalBoundAlloc",
+			"path": "formal/solidcore/inv39/Inv39DecimalBoundAlloc.lean",
+			"model_relative_path": null,
+			"sha256": "69962a0daac0bba3a93f60bb905bde56f87b5013de7fa240f9af9894b25aef82",
+			"imports": ["Inv45Allocation", "Inv45ByteStore"]
+		},
+		{
+			"module": "Inv39CancelBody",
+			"path": "formal/solidcore/inv39/Inv39CancelBody.lean",
+			"model_relative_path": null,
+			"sha256": "9a7d6ac020c57cdd511aaf91a252d07dd3c071ad0790bbc858b01d26d798d803",
+			"imports": ["Inv39UseFlag"]
+		},
+		{
+			"module": "Inv39CancelShape",
+			"path": "formal/solidcore/inv39/Inv39CancelShape.lean",
+			"model_relative_path": null,
+			"sha256": "8a3d8c4f462887a5ef6c987c6d10e22e97e43403f9dde29c32a27bff61c700a2",
+			"imports": ["Inv39CancelEvidence"]
+		},
+		{
+			"module": "Inv39Grant",
+			"path": "formal/solidcore/inv39/Inv39Grant.lean",
+			"model_relative_path": null,
+			"sha256": "47c2f033b21ae81de287410343861409a94548a3591746091a5d4ef80abd302a",
+			"imports": ["Inv39PermitTerms"]
+		},
+		{
+			"module": "Inv39PermitEvidence",
+			"path": "formal/solidcore/inv39/Inv39PermitEvidence.lean",
+			"model_relative_path": null,
+			"sha256": "a368176bfe4c27fde48c61243ea221eadb861f3971c6669e1a4ec85bdfa144fe",
+			"imports": ["Inv39PermitTerms"]
+		},
+		{
+			"module": "Inv45DecimalCall",
+			"path": "formal/solidcore/inv45/Inv45DecimalCall.lean",
+			"model_relative_path": null,
+			"sha256": "96f00820d7deeaa7aa6e2991a1d0af2e36cc07ecdac1aa9d77e0090ad3de115a",
+			"imports": ["Inv45DecimalRun"]
+		},
+		{
+			"module": "Inv39PublicCancel",
+			"path": "formal/solidcore/inv39/Inv39PublicCancel.lean",
+			"model_relative_path": null,
+			"sha256": "66fe30b9b9a8bcefddc940679d939498db2ad27a720d1fa2c63003d26c6536f6",
+			"imports": ["Inv39CancelBody", "Inv39CancelShape", "Inv39ObservedEntry"]
+		},
+		{
+			"module": "Inv39PermitBody",
+			"path": "formal/solidcore/inv39/Inv39PermitBody.lean",
+			"model_relative_path": null,
+			"sha256": "a25ecc20b9afed9cb5c0ad746b52ffef4708541be221535aafb9a4f9908ac778",
+			"imports": ["Inv39Grant"]
+		},
+		{
+			"module": "Inv39PermitLink",
+			"path": "formal/solidcore/inv39/Inv39PermitLink.lean",
+			"model_relative_path": null,
+			"sha256": "ff977f7d2549d71704fad7e2d1a97fef348f17fb12eed861bbc15f0f9ccd4ac8",
+			"imports": ["Inv39PermitEvidence"]
+		},
+		{
+			"module": "Inv39DecimalBoundRun",
+			"path": "formal/solidcore/inv39/Inv39DecimalBoundRun.lean",
+			"model_relative_path": null,
+			"sha256": "1d28c8f3cc4729cbcfe69b01a2fa6e4e643a9bf15679d960a7121074d1c3210a",
+			"imports": ["Inv45DecimalCall", "Inv39Model", "Inv45DigitScan", "Inv45Allocation", "Inv39DecimalBoundAlloc"]
+		},
+		{
+			"module": "Inv39PublicPermit",
+			"path": "formal/solidcore/inv39/Inv39PublicPermit.lean",
+			"model_relative_path": null,
+			"sha256": "85f8fb01b1a634ebd7c12faeda14d67d5b769a4ba63105ba69e8412ba3382740",
+			"imports": ["Inv39PermitBody", "Inv39PermitLink", "Inv39ObservedEntry"]
+		},
+		{
+			"module": "Inv39DecimalBoundExec",
+			"path": "formal/solidcore/inv39/Inv39DecimalBoundExec.lean",
+			"model_relative_path": null,
+			"sha256": "5edeb00a6c93d81ff6555c67db226713a98da0197feeeeb18a57b38a50a956a0",
+			"imports": ["Inv39DecimalBoundRun", "Inv39DecimalFrame"]
+		},
+		{
+			"module": "Inv39SignedBooks",
+			"path": "formal/solidcore/inv39/Inv39SignedBooks.lean",
+			"model_relative_path": null,
+			"sha256": "9e3eb1f815d77ca38d794d03519269cd1cb4ec66ecde78bd5a2fe1895f4fa315",
+			"imports": ["Inv39PublicCancel", "Inv39PublicPermit", "Inv39DelegatedBooks"]
+		},
+		{
+			"module": "Inv39SignedMovement",
+			"path": "formal/solidcore/inv39/Inv39SignedMovement.lean",
+			"model_relative_path": null,
+			"sha256": "b3b117dcda6c390161d816bd476bc045458ebefe6fcdd6a92ad4ab04735e8dda",
+			"imports": ["Inv39SignedBooks", "Inv39TransferRejected", "Inv39DeniedPrep"]
+		},
+		{
+			"module": "Inv39SignedTerms",
+			"path": "formal/solidcore/inv39/Inv39SignedTerms.lean",
+			"model_relative_path": null,
+			"sha256": "77e611e10e91438590392db709791f406e67d43b72931e6c5d3868b5cb1febd0",
+			"imports": ["Inv39SignedMovement", "Inv39CleanParameters"]
+		},
+		{
+			"module": "Inv39SignedTemps",
+			"path": "formal/solidcore/inv39/Inv39SignedTemps.lean",
+			"model_relative_path": null,
+			"sha256": "64b3b9bdf8e01b2b2b92dfb6615e1476e7201c3d4970a53cd0a467ead903611c",
+			"imports": ["Inv39SignedTerms"]
+		},
+		{
+			"module": "Inv39SignedBody",
+			"path": "formal/solidcore/inv39/Inv39SignedBody.lean",
+			"model_relative_path": null,
+			"sha256": "a0848d48aa21218f37292535bcc049a13efe48a1eb7f0b333bd67a34b028f213",
+			"imports": ["Inv39SignedTerms", "Inv39Grant"]
+		},
+		{
+			"module": "Inv39SignedEvidence",
+			"path": "formal/solidcore/inv39/Inv39SignedEvidence.lean",
+			"model_relative_path": null,
+			"sha256": "96acab500aa0da47ebcc318afbc76fd2e996ec96bd0bea126936cf9988d0e61f",
+			"imports": ["Inv39SignedTerms"]
+		},
+		{
+			"module": "Inv39WrapperTerms",
+			"path": "formal/solidcore/inv39/Inv39WrapperTerms.lean",
+			"model_relative_path": null,
+			"sha256": "51a7d6586013282ed0036115ca1adf7ac2ede731b72cd8507b0c922df85e58ae",
+			"imports": ["Inv39SignedTemps"]
+		},
+		{
+			"module": "Inv39SignedLink",
+			"path": "formal/solidcore/inv39/Inv39SignedLink.lean",
+			"model_relative_path": null,
+			"sha256": "8313b7cc3db5c68d8af62590d957ee457c621747a57bd4226ed774e8a0dec10a",
+			"imports": ["Inv39SignedEvidence"]
+		},
+		{
+			"module": "Inv39SignedInputs",
+			"path": "formal/solidcore/inv39/Inv39SignedInputs.lean",
+			"model_relative_path": null,
+			"sha256": "d996696b429a783f3998942c2e3a9e6d152fc870d4ba8e9353c9267830bfad2d",
+			"imports": ["Inv39WrapperTerms"]
+		},
+		{
+			"module": "Inv39LoadTemps",
+			"path": "formal/solidcore/inv39/Inv39LoadTemps.lean",
+			"model_relative_path": null,
+			"sha256": "8316420f7b69ce93a083c985670aa2d1141795eec851d3f6d1da680802658ce2",
+			"imports": ["Inv39WrapperTerms"]
+		},
+		{
+			"module": "Inv39WrapperEvidence",
+			"path": "formal/solidcore/inv39/Inv39WrapperEvidence.lean",
+			"model_relative_path": null,
+			"sha256": "6412598b49099163621e2c12f374c59ede186c8c5bd6cca605869963d0e98acf",
+			"imports": ["Inv39WrapperTerms"]
+		},
+		{
+			"module": "Inv39SignedCall",
+			"path": "formal/solidcore/inv39/Inv39SignedCall.lean",
+			"model_relative_path": null,
+			"sha256": "62b88ea58dcf4610eba694ffbc2e8892857b6ab12be4205727ba18e5b5c5c6f2",
+			"imports": ["Inv39SignedInputs", "Inv39SignedBody", "Inv39SignedLink"]
+		},
+		{
+			"module": "Inv39WrapperLink",
+			"path": "formal/solidcore/inv39/Inv39WrapperLink.lean",
+			"model_relative_path": null,
+			"sha256": "e6e6f75e7a71f7afc0af6060bc42d7d2819eb59b9ce4f5ada3650d157b19c95a",
+			"imports": ["Inv39WrapperEvidence"]
+		},
+		{
+			"module": "Inv39SignedEntry",
+			"path": "formal/solidcore/inv39/Inv39SignedEntry.lean",
+			"model_relative_path": null,
+			"sha256": "b043bf4f875d1653a97e51525c11c731e175424c19b08376ead4fd6727ee4a98",
+			"imports": ["Inv39SignedCall", "Inv39LoadTemps", "Inv39WrapperLink", "Inv39ObservedEntry"]
+		},
+		{
+			"module": "Inv39CheckedHistory",
+			"path": "formal/solidcore/inv39/Inv39CheckedHistory.lean",
+			"model_relative_path": null,
+			"sha256": "f91cfaee8ddea273d29ff5471a707b1762c74a65ad0a85fa901f18aca228d935",
+			"imports": ["Inv39SignedEntry", "Inv39SignedBooks", "Inv39DelegateSuccess", "Inv39PublicApprove", "Inv39TransferRejected", "Inv39BurnRejected", "Inv39Denial"]
+		},
+		{
+			"module": "Inv39Initialize",
+			"path": "formal/solidcore/inv39/Inv39Initialize.lean",
+			"model_relative_path": null,
+			"sha256": "56c0127511d42ba94190d999222a3cd102977ba000386f66b105cff2671a4152",
+			"imports": ["Inv39EntryWrites", "Inv39InitBinding", "Inv39InitBounds", "Inv39CheckedHistory"]
+		},
+		{
+			"module": "Inv39RepeatBinding",
+			"path": "formal/solidcore/inv39/Inv39RepeatBinding.lean",
+			"model_relative_path": null,
+			"sha256": "0684f87685256a2b40a065b74567c7f0f6bf5171fc8ebf2a919e7a4c635dfcc1",
+			"imports": ["Inv39Initialize", "Inv39GuardSyntax"]
+		},
+		{
+			"module": "Inv39FullPublicBounds",
+			"path": "formal/solidcore/inv39/Inv39FullPublicBounds.lean",
+			"model_relative_path": null,
+			"sha256": "9a060d8e84709c49fb0caf7d0dad25b0b64d3bd54037eb6ad7e31f9d028983c1",
+			"imports": ["Inv39Initialize"]
+		},
+		{
+			"module": "Inv39RepeatMarker",
+			"path": "formal/solidcore/inv39/Inv39RepeatMarker.lean",
+			"model_relative_path": null,
+			"sha256": "48a935c43361fb04b7754d8cf7fdaa13e589fbc75aaabc1328d582440c0c54c4",
+			"imports": ["Inv39RepeatBinding"]
+		},
+		{
+			"module": "Inv39RepeatPrefix",
+			"path": "formal/solidcore/inv39/Inv39RepeatPrefix.lean",
+			"model_relative_path": null,
+			"sha256": "b43c5c7981769865b39c5bba6b62f4606edd7e427f3e663387ab79d66d0ee88d",
+			"imports": ["Inv39RepeatMarker"]
+		},
+		{
+			"module": "Inv39RepeatExclusion",
+			"path": "formal/solidcore/inv39/Inv39RepeatExclusion.lean",
+			"model_relative_path": null,
+			"sha256": "9d7af9071046e2c256f78b2d291a5aacea71e0a01ae6321f7155a334b965a1d1",
+			"imports": ["Inv39RepeatPrefix"]
+		},
+		{
+			"module": "Inv39MarkerSeparation",
+			"path": "formal/solidcore/inv39/Inv39MarkerSeparation.lean",
+			"model_relative_path": null,
+			"sha256": "e1a0add1c977a33ed5a7a3f66f9ca54986699a43d3bb4e13bd0939095028f433",
+			"imports": ["Inv39RepeatExclusion"]
+		},
+		{
+			"module": "Inv39MarkerHistory",
+			"path": "formal/solidcore/inv39/Inv39MarkerHistory.lean",
+			"model_relative_path": null,
+			"sha256": "bb2c60db4807bc6705df6abae2f3f24a662cba13bbb7ab55d3365bf0def33762",
+			"imports": ["Inv39CheckedHistory", "Inv39RepeatExclusion"]
+		},
+		{
+			"module": "Inv39MarkerSteps",
+			"path": "formal/solidcore/inv39/Inv39MarkerSteps.lean",
+			"model_relative_path": null,
+			"sha256": "3b27bcc526774b4af3861fc31d9a8dc2df858635286cffa3afd9e6d633ccd52f",
+			"imports": ["Inv39MarkerSeparation", "Inv39CleanParameters"]
+		},
+		{
+			"module": "Inv39MarkerBounds",
+			"path": "formal/solidcore/inv39/Inv39MarkerBounds.lean",
+			"model_relative_path": null,
+			"sha256": "8af694ee34c3594e46ae368f5ff7786c91f742704cc236b7d32cad6edc8cc000",
+			"imports": ["Inv39MarkerSeparation"]
+		},
+		{
+			"module": "Inv39MarkerHistoryReads",
+			"path": "formal/solidcore/inv39/Inv39MarkerHistoryReads.lean",
+			"model_relative_path": null,
+			"sha256": "4bee125cbd3481c6999e614e8a57e65bde722b59b9b9fb78d200694cc873b7e5",
+			"imports": ["Inv39MarkerHistory", "Inv39Getters"]
+		},
+		{
+			"module": "Inv39MovementMarkerCore",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerCore.lean",
+			"model_relative_path": null,
+			"sha256": "932398625249f1b90c09f1aee11a66da4986d180ed8ad72dcca5fd310f93b001",
+			"imports": ["Inv39MarkerHistory", "Inv39TransferCore"]
+		},
+		{
+			"module": "Inv39MarkerBinding",
+			"path": "formal/solidcore/inv39/Inv39MarkerBinding.lean",
+			"model_relative_path": null,
+			"sha256": "25cf0d495ff3f816645b8bc5ad38f3938138db3cd32ec35b81938904d22af2c6",
+			"imports": ["Inv39MarkerSteps"]
+		},
+		{
+			"module": "Inv39MarkerTail",
+			"path": "formal/solidcore/inv39/Inv39MarkerTail.lean",
+			"model_relative_path": null,
+			"sha256": "3342b0df60040558d67433b3ce03d9904bf1d28e2f2bff91a0947f3e5c7d3276",
+			"imports": ["Inv39MarkerBounds", "Inv39MarkerSteps"]
+		},
+		{
+			"module": "Inv39MovementMarkerMint",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerMint.lean",
+			"model_relative_path": null,
+			"sha256": "c8553171a03f17b4695e6300543790ff16ad298261426fbbfdf040bc3c1871d3",
+			"imports": ["Inv39MovementMarkerCore", "Inv39PublicMint"]
+		},
+		{
+			"module": "Inv39MovementMarkerBurnBody",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerBurnBody.lean",
+			"model_relative_path": null,
+			"sha256": "b6c25b9bbbb0feb7d5aee8576cb77ee7d08cd113bb1c741926cb24dc44bb4d56",
+			"imports": ["Inv39MovementMarkerCore", "Inv39BurnEffect"]
+		},
+		{
+			"module": "Inv39MovementMarkerTransferBody",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerTransferBody.lean",
+			"model_relative_path": null,
+			"sha256": "1725eab0a4f09f3c8724fef62383886284bc565d014fef16fb64f666d00f8f54",
+			"imports": ["Inv39MovementMarkerCore", "Inv39TransferBody"]
+		},
+		{
+			"module": "Inv39MovementMarkerSignedMovement",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerSignedMovement.lean",
+			"model_relative_path": null,
+			"sha256": "487e5a2ec8e59b2376c2dd777c9f8ed426579a0dc76d2176b83297e3ac02fa8a",
+			"imports": ["Inv39MovementMarkerCore", "Inv39SignedMovement"]
+		},
+		{
+			"module": "Inv39MarkerPublic",
+			"path": "formal/solidcore/inv39/Inv39MarkerPublic.lean",
+			"model_relative_path": null,
+			"sha256": "5fb51bd91216801417fc59a51aae07b3408d7f4ba456b3826e3c7939fa938fe1",
+			"imports": ["Inv39MarkerBinding", "Inv39MarkerTail"]
+		},
+		{
+			"module": "Inv39DecimalBoundReject",
+			"path": "formal/solidcore/inv39/Inv39DecimalBoundReject.lean",
+			"model_relative_path": null,
+			"sha256": "7ec1b7c6ed6818db6a23798631ed5c7aff5f2ee426fae5a43cf787fc2bec4d84",
+			"imports": ["Inv39DecimalBoundExec", "Inv45FuelMonotonicity", "Inv39MarkerTail"]
+		},
+		{
+			"module": "Inv39MovementMarkerBurn",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerBurn.lean",
+			"model_relative_path": null,
+			"sha256": "21b9e12edf93b5a0a3bce3085e3964b7c2565e439f2f458bc8e994887ca0f14f",
+			"imports": ["Inv39MovementMarkerBurnBody"]
+		},
+		{
+			"module": "Inv39MovementMarkerTransfer",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerTransfer.lean",
+			"model_relative_path": null,
+			"sha256": "b7227c6917ce30a0bd0c7c1cdbf3cd1b445ad68257f1eb9cf38bac5d5d45a3f0",
+			"imports": ["Inv39MovementMarkerTransferBody"]
+		},
+		{
+			"module": "Inv39MovementMarkerSignedBody",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerSignedBody.lean",
+			"model_relative_path": null,
+			"sha256": "de0340df4398480dc63b842d19b5c7861aace8e6a5186860e5c23c6a885f35e6",
+			"imports": ["Inv39MovementMarkerSignedMovement", "Inv39SignedBody"]
+		},
+		{
+			"module": "Inv39MarkerPublicEntry",
+			"path": "formal/solidcore/inv39/Inv39MarkerPublicEntry.lean",
+			"model_relative_path": null,
+			"sha256": "d9b80970b4f389ce8473b86de4f585f90d6ec65a99562a91d161ecdbdb5060c0",
+			"imports": ["Inv39MarkerPublic"]
+		},
+		{
+			"module": "Inv39DecimalBound",
+			"path": "formal/solidcore/inv39/Inv39DecimalBound.lean",
+			"model_relative_path": null,
+			"sha256": "86008c318e39f3e1ecab6ba8046df245b8323bd7ec5bdd5e0fa4781d94170ad0",
+			"imports": ["Inv39DecimalBoundReject", "Inv39InitDecimal"]
+		},
+		{
+			"module": "Inv39MovementMarkerDelegateBody",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerDelegateBody.lean",
+			"model_relative_path": null,
+			"sha256": "8541e4f783c7f84bb5d68904d842f2157f2c8d506a77ca3db9e899caf1fe6abc",
+			"imports": ["Inv39MovementMarkerTransfer", "Inv39DelegateBody"]
+		},
+		{
+			"module": "Inv39MovementMarkerSignedCall",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerSignedCall.lean",
+			"model_relative_path": null,
+			"sha256": "d672c69efbe7d6d091431f008c6773e0584c7f15a13b8dedc835264be6921496",
+			"imports": ["Inv39MovementMarkerSignedBody", "Inv39SignedCall"]
+		},
+		{
+			"module": "Inv39MarkerExecution",
+			"path": "formal/solidcore/inv39/Inv39MarkerExecution.lean",
+			"model_relative_path": null,
+			"sha256": "07f858a6d19aa1e2499f2453d64a37821f59a6282aaaa9d78ac9cf299aa23768",
+			"imports": ["Inv39MarkerPublicEntry", "Inv39DecimalBound"]
+		},
+		{
+			"module": "Inv39MovementMarkerDelegate",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerDelegate.lean",
+			"model_relative_path": null,
+			"sha256": "2251aa94758a22dfc0dd5eb4f50557da0bd6473251b5076adfaf9efd98f53531",
+			"imports": ["Inv39MovementMarkerDelegateBody", "Inv39PublicDelegate"]
+		},
+		{
+			"module": "Inv39MovementMarkerSignedEntry",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerSignedEntry.lean",
+			"model_relative_path": null,
+			"sha256": "922c2b0349c686b14a597273f5cedaac794ea583a5163f6f0f59f5cbc29f6b4d",
+			"imports": ["Inv39MovementMarkerSignedCall", "Inv39SignedEntry"]
+		},
+		{
+			"module": "Inv39PublicViewFrame",
+			"path": "formal/solidcore/inv39/Inv39PublicViewFrame.lean",
+			"model_relative_path": null,
+			"sha256": "4edcebe8847d1fa47234ae3f9bb3f4b5474f86f7d17b33f81e43efe2a9fdc7bc",
+			"imports": ["Inv39MarkerExecution"]
+		},
+		{
+			"module": "Inv39MarkerPrefixTools",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefixTools.lean",
+			"model_relative_path": null,
+			"sha256": "45c41f3f16d0c48e9df4ccfff9c658ceac6de8e2c7462273d140ffd3dc3ebc69",
+			"imports": ["Inv39MarkerExecution"]
+		},
+		{
+			"module": "Inv39MarkerSuffixCertificate",
+			"path": "formal/solidcore/inv39/Inv39MarkerSuffixCertificate.lean",
+			"model_relative_path": null,
+			"sha256": "69b2cc02268217322540b00bf6a70b4ca5ab33fa2ea34a6777e0ac8747461710",
+			"imports": ["Inv39MarkerExecution"]
+		},
+		{
+			"module": "Inv39MarkerObserved",
+			"path": "formal/solidcore/inv39/Inv39MarkerObserved.lean",
+			"model_relative_path": null,
+			"sha256": "742175edc9c3e229c45f54e704d3517932cbac3cb6fd4ee69e22cc70fabf0729",
+			"imports": ["Inv39MarkerExecution"]
+		},
+		{
+			"module": "Inv39MovementMarkerDelegateActual",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerDelegateActual.lean",
+			"model_relative_path": null,
+			"sha256": "906911c29920f28931145ab002b343d9bf2371f13959d8abecc0f3f86ad78f3f",
+			"imports": ["Inv39MovementMarkerDelegate", "Inv39DelegateSuccess"]
+		},
+		{
+			"module": "Inv39ReadPaths",
+			"path": "formal/solidcore/inv39/Inv39ReadPaths.lean",
+			"model_relative_path": null,
+			"sha256": "61ce7a5862e8202657470d9dd09ad8aec81475c902c96f162cfdb0eb6f4fc5ac",
+			"imports": ["Inv39PublicViewFrame", "Inv39MarkerHistoryReads", "Inv39AuthReads", "Inv39ReturnStorage"]
+		},
+		{
+			"module": "Inv39MarkerPrefixLocals",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefixLocals.lean",
+			"model_relative_path": null,
+			"sha256": "2fb5ceaa4778536c2ef27c299238dc6f720f572c4a5b54d6e5a7a9bd086235bf",
+			"imports": ["Inv39MarkerPrefixTools"]
+		},
+		{
+			"module": "Inv39MarkerSuffixSyntax",
+			"path": "formal/solidcore/inv39/Inv39MarkerSuffixSyntax.lean",
+			"model_relative_path": null,
+			"sha256": "d852a4f1d162074f9ba07d747c9b6ecab9a24f242c1dce66fc825322a145a96b",
+			"imports": ["Inv39MarkerSuffixCertificate"]
+		},
+		{
+			"module": "Inv39MovementMarkerChecked",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerChecked.lean",
+			"model_relative_path": null,
+			"sha256": "e84dff384abfa52feee98ce8ba28918e5faac977cc512135211d3ef4c858102a",
+			"imports": ["Inv39MovementMarkerMint", "Inv39MovementMarkerBurn", "Inv39MovementMarkerTransfer", "Inv39MovementMarkerDelegateActual", "Inv39MovementMarkerSignedEntry"]
+		},
+		{
+			"module": "Inv39ReadStorage",
+			"path": "formal/solidcore/inv39/Inv39ReadStorage.lean",
+			"model_relative_path": null,
+			"sha256": "7e1372fb7b4a615f04f0b45d1f99da4964276e9fd8c555730de2dbeedf2943ca",
+			"imports": ["Inv39ReadPaths", "Inv39RawAuth"]
+		},
+		{
+			"module": "Inv39MarkerPrefixBody",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefixBody.lean",
+			"model_relative_path": null,
+			"sha256": "272456824089be0a729a5711494642641b90cca46737d370b040dfa45e4083e8",
+			"imports": ["Inv39MarkerPrefixLocals"]
+		},
+		{
+			"module": "Inv39MarkerPrefixCertificate",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefixCertificate.lean",
+			"model_relative_path": null,
+			"sha256": "a5577302d97c69eae543617ef1cab1f73bc8e8a3a3fb5e44e8894781c6ddfaf3",
+			"imports": ["Inv39MarkerPrefixLocals"]
+		},
+		{
+			"module": "Inv39MarkerSuffixConversion",
+			"path": "formal/solidcore/inv39/Inv39MarkerSuffixConversion.lean",
+			"model_relative_path": null,
+			"sha256": "33f1d2ac442b46a7e35b96fc0ede29bccbee73fda775d88283109e3738628807",
+			"imports": ["Inv39MarkerSuffixSyntax"]
+		},
+		{
+			"module": "Inv39MarkerSuffixEffects",
+			"path": "formal/solidcore/inv39/Inv39MarkerSuffixEffects.lean",
+			"model_relative_path": null,
+			"sha256": "ab5061defdc6f5183794c48e39531fb9ecae5b892aa2985a2988b2959c5529ae",
+			"imports": ["Inv39MarkerSuffixSyntax"]
+		},
+		{
+			"module": "Inv39MovementMarkerLocal",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerLocal.lean",
+			"model_relative_path": null,
+			"sha256": "0eb0c2361a4cab3018105f58f58efe78abc167fa03e6bd1ca59046c343c4b527",
+			"imports": ["Inv39MovementMarkerChecked"]
+		},
+		{
+			"module": "Inv39ReadDomainRegion",
+			"path": "formal/solidcore/inv39/Inv39ReadDomainRegion.lean",
+			"model_relative_path": null,
+			"sha256": "171ef4530e8e05a72dd5e847bb2bccd075ccde6a286b445bcad7182bde90f25b",
+			"imports": ["Inv39ReadStorage", "Inv39SigDomain"]
+		},
+		{
+			"module": "Inv39MarkerPrefixCleanup",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefixCleanup.lean",
+			"model_relative_path": null,
+			"sha256": "a2e338ded85c93763084f218232995d9f45f201593680ebccbfd4ae66e6fe8eb",
+			"imports": ["Inv39MarkerPrefixBody"]
+		},
+		{
+			"module": "Inv39MarkerPrefixSyntax",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefixSyntax.lean",
+			"model_relative_path": null,
+			"sha256": "83752583212a76efad03bd784ff65ad88ac9ccb569142868b5d55ae4890ec38a",
+			"imports": ["Inv39MarkerPrefixCertificate"]
+		},
+		{
+			"module": "Inv39MarkerSuffix",
+			"path": "formal/solidcore/inv39/Inv39MarkerSuffix.lean",
+			"model_relative_path": null,
+			"sha256": "940440517554d009d6564ba00196692121f7e6e064edc740fce5880cd548309d",
+			"imports": ["Inv39MarkerSuffixConversion", "Inv39MarkerSuffixEffects"]
+		},
+		{
+			"module": "Inv39MovementMarkerLocalHistory",
+			"path": "formal/solidcore/inv39/Inv39MovementMarkerLocalHistory.lean",
+			"model_relative_path": null,
+			"sha256": "eb7a49c1b5a79e07c11386f9b42039d292c96e1c93fa6b26d37f3d1359d7edba",
+			"imports": ["Inv39MovementMarkerLocal"]
+		},
+		{
+			"module": "Inv39ReadDomain",
+			"path": "formal/solidcore/inv39/Inv39ReadDomain.lean",
+			"model_relative_path": null,
+			"sha256": "5e881127f04458240db1044378f8ff869a96dcd600129696cc9a5ec5e82f6ae1",
+			"imports": ["Inv39ReadDomainRegion"]
+		},
+		{
+			"module": "Inv39MarkerPrefixStore",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefixStore.lean",
+			"model_relative_path": null,
+			"sha256": "9b7f9c837380e8bfbd97e9eec6fa4b8db660edb4942ba76ad58969d7c9b25176",
+			"imports": ["Inv39MarkerPrefixSyntax"]
+		},
+		{
+			"module": "Inv39ReadDomainCalls",
+			"path": "formal/solidcore/inv39/Inv39ReadDomainCalls.lean",
+			"model_relative_path": null,
+			"sha256": "561410a3746becde220643377f0ffe8f5ea33de88c9c3dc0ee93c0a55555855e",
+			"imports": ["Inv39ReadDomain"]
+		},
+		{
+			"module": "Inv39MarkerPrefix",
+			"path": "formal/solidcore/inv39/Inv39MarkerPrefix.lean",
+			"model_relative_path": null,
+			"sha256": "dfdbab98e52c28f78421bdd5acd46c5364194a34b6c6a88a41a7186b5df6cc45",
+			"imports": ["Inv39MarkerPrefixCleanup", "Inv39MarkerPrefixStore"]
+		},
+		{
+			"module": "Inv39ReadCertificates",
+			"path": "formal/solidcore/inv39/Inv39ReadCertificates.lean",
+			"model_relative_path": null,
+			"sha256": "59b57be0e477a5a33ee122576d249be2ca73d62fd3c69c20e6963f05fc54d07d",
+			"imports": ["Inv39ReadDomainCalls", "Inv39Coverage"]
+		},
+		{
+			"module": "Inv39InstalledMarker",
+			"path": "formal/solidcore/inv39/Inv39InstalledMarker.lean",
+			"model_relative_path": null,
+			"sha256": "d791fe2c62c566232c2ef0d96d4e385ae3769d4033e047b760c04def2c847108",
+			"imports": ["Inv39MarkerPrefix", "Inv39MarkerSuffix", "Inv39MarkerObserved", "Inv39RepeatExclusion"]
+		},
+		{
+			"module": "Inv39PublicReads",
+			"path": "formal/solidcore/inv39/Inv39PublicReads.lean",
+			"model_relative_path": null,
+			"sha256": "0da080a30bdf90b7cd9e639bb990959b067f442e0698e0b9315a20f26e153d11",
+			"imports": ["Inv39ReadCertificates"]
+		},
+		{
+			"module": "Inv39FullPublicRollback",
+			"path": "formal/solidcore/inv39/Inv39FullPublicRollback.lean",
+			"model_relative_path": null,
+			"sha256": "e6e5d3d9306c842b9806c37adce056a811feb51792ff4fd5d66c262d9add203e",
+			"imports": ["Inv39InstalledMarker", "Inv39MovementMarkerLocalHistory", "Inv39MarkerHistoryReads", "Inv39Coverage"]
+		},
+		{
+			"module": "Inv39FullPublicHistory",
+			"path": "formal/solidcore/inv39/Inv39FullPublicHistory.lean",
+			"model_relative_path": null,
+			"sha256": "0b20a2b877777fd6c867b819cca48aef2955feb1ca5f73d2ac2d9c517ae68bae",
+			"imports": ["Inv39PublicReads", "Inv39FullPublicRollback"]
+		},
+		{
+			"module": "Inv39TraceEmbedding",
+			"path": "formal/solidcore/inv39/Inv39TraceEmbedding.lean",
+			"model_relative_path": null,
+			"sha256": "c97b3cf76c5f5e2e894b200ce9e26de2bec4b3806747f627679a4a3123d14cb2",
+			"imports": ["Inv39FullPublicHistory", "Inv39Coverage"]
+		},
+		{
+			"module": "Inv39FullPublicInitialized",
+			"path": "formal/solidcore/inv39/Inv39FullPublicInitialized.lean",
+			"model_relative_path": null,
+			"sha256": "83c74ac4c709b9f40d7a03c44cc3c707ef273b9dcd412c9e9703fee7027bbe60",
+			"imports": ["Inv39FullPublicHistory", "Inv39FullPublicBounds"]
+		},
+		{
+			"module": "Inv39FullPublicBefore",
+			"path": "formal/solidcore/inv39/Inv39FullPublicBefore.lean",
+			"model_relative_path": null,
+			"sha256": "5906b3715b9ff460a218e6beba6c32b4d1176fe9b43b849bbb3e1fe69044581a",
+			"imports": ["Inv39PublicReads", "Inv39FullPublicInitialized"]
+		},
+		{
+			"module": "Inv39FullPublicReachable",
+			"path": "formal/solidcore/inv39/Inv39FullPublicReachable.lean",
+			"model_relative_path": null,
+			"sha256": "51e55d0f37c0074829ce3deba9b880fdd928992ec78f7f936bc5d5eedecf36a1",
+			"imports": ["Inv39FullPublicBefore"]
+		},
+		{
+			"module": "Inv39CommittedMints",
+			"path": "formal/solidcore/inv39/Inv39CommittedMints.lean",
+			"model_relative_path": null,
+			"sha256": "fd8c4f9045c5f8386a1f169717d4dcc1d0cda1aafa721ab821f6e36d82685c9d",
+			"imports": ["Inv39TraceEmbedding", "Inv39FullPublicReachable"]
+		},
+		{
+			"module": "Inv39UniversalGenesisCore",
+			"path": "formal/solidcore/inv39/Inv39UniversalGenesisCore.lean",
+			"model_relative_path": null,
+			"sha256": "6f79ef22c0f2a527ff4354cd6782e7a2b9655088554abb7686fa4785318a60ce",
+			"imports": ["Inv39FullPublicReachable"]
+		},
+		{
+			"module": "Inv39UniversalGenesisFacts",
+			"path": "formal/solidcore/inv39/Inv39UniversalGenesisFacts.lean",
+			"model_relative_path": null,
+			"sha256": "87ab259ca1c207a4dca32e98fd252e7ade2d305e8f7d14013f97b9e48eb26fe7",
+			"imports": ["Inv39FullPublicReachable"]
+		},
+		{
+			"module": "Inv39UniversalGenesisBody",
+			"path": "formal/solidcore/inv39/Inv39UniversalGenesisBody.lean",
+			"model_relative_path": null,
+			"sha256": "27e5a1b9f31f9fbc40312210f7e5e9c53d1f74da693d886e51efbd97d4c862a6",
+			"imports": ["Inv39UniversalGenesisFacts"]
+		},
+		{
+			"module": "Inv39UniversalGenesisShort",
+			"path": "formal/solidcore/inv39/Inv39UniversalGenesisShort.lean",
+			"model_relative_path": null,
+			"sha256": "300e7458ba23bcc34459bdd58761112bcf5e04c38bff9b02b5bde9905481f2bc",
+			"imports": ["Inv39UniversalGenesisFacts"]
+		},
+		{
+			"module": "Inv39UniversalGenesisStorage",
+			"path": "formal/solidcore/inv39/Inv39UniversalGenesisStorage.lean",
+			"model_relative_path": null,
+			"sha256": "415d9048610ab433ba7930c6d6384580c454055d313b146ca21841f65706ecc1",
+			"imports": ["Inv39UniversalGenesisBody", "Inv39UniversalGenesisShort"]
+		},
+		{
+			"module": "Inv39UniversalGenesisExecution",
+			"path": "formal/solidcore/inv39/Inv39UniversalGenesisExecution.lean",
+			"model_relative_path": null,
+			"sha256": "e098a26fa833056b118dedae25711dd0ae91bc6900c66d24eab88714bad512d1",
+			"imports": ["Inv39UniversalGenesisCore", "Inv39UniversalGenesisStorage"]
+		},
+		{
+			"module": "Inv39ChildMintSupply",
+			"path": "formal/solidcore/inv39/Inv39ChildMintSupply.lean",
+			"model_relative_path": null,
+			"sha256": "014758e15e5e0f8b3fdfec9a27763cdefe5e3e2c26ff75df9c0ac9a05a59f717",
+			"imports": ["Inv39TraceEmbedding", "Inv39CommittedMints", "Inv39UniversalGenesisExecution"]
+		},
+		{
+			"module": "Inv39Proved",
+			"path": "formal/solidcore/inv39/Inv39Proved.lean",
+			"model_relative_path": null,
+			"sha256": "f8fe4978eee75624967fe33d7cbbd8185e9d2bb948b574926c5ef2293def0773",
+			"imports": ["Inv39ChildMintSupply", "Inv39PublicMint"]
+		},
+		{
+			"module": "CheckedWordCall",
+			"path": "formal/solidcore/inv32/CheckedWordCall.lean",
+			"model_relative_path": null,
+			"sha256": "4832ba54e1e684722de9554e86f901c9d529d047fcfd02d0ef695823a24f0d4d",
+			"imports": ["Inv32Internal"]
+		}
+	],
+	"topological_order": [
+		"Inv32Generated",
+		"Inv39Generated",
+		"Inv39History",
+		"Inv40Thresholds",
+		"Inv27Generated",
+		"Inv39PrecompileEcho",
+		"Inv45Generated",
+		"Inv08Generated",
+		"Inv08Schedule",
+		"Inv32Loop",
+		"Inv45FuelMonotonicity",
+		"Inv32Source",
+		"Inv39Model",
+		"Inv39Balances",
+		"Inv45Model",
+		"Inv08Model",
+		"Inv08Expired",
+		"Inv08Prefix",
+		"Inv32ExecutionBridge",
+		"Inv32Dispatch",
+		"Inv39EventLayout",
+		"Inv39RawAuthShape",
+		"Inv39Coverage",
+		"Inv32Division",
+		"Inv32Shapes",
+		"Inv32CoreBodies",
+		"Inv32Rounding",
+		"Inv45Arithmetic",
+		"Inv32ExactMul512",
+		"Inv32ExactFloor",
+		"Inv32ExactCeil",
+		"Inv32ExactComparison",
+		"Inv32ExactForward",
+		"Inv32ExactInverse",
+		"Inv32ExactRatio",
+		"Inv32ExactPanic",
+		"Inv32ExactTernary",
+		"Inv32ExactRoundsUp",
+		"Inv32ExactToUint",
+		"Inv32Eval",
+		"Inv32Guards",
+		"Inv39WordField",
+		"Inv32Scalar",
+		"Inv39Slots",
+		"Inv39SupplyFields",
+		"Inv32Writes",
+		"Inv32RoundingHelper",
+		"Inv39Frame",
+		"Inv39StringFrame",
+		"Inv39BalanceSlots",
+		"Inv32Choice",
+		"Inv32Assign",
+		"Inv39FrameReads",
+		"Inv39ReturnStorage",
+		"Inv39Fold",
+		"Inv39MappingLayout",
+		"Inv32Arithmetic",
+		"Inv32Blocks",
+		"Inv39FrameControl",
+		"Inv39Mapping",
+		"Inv32Actions",
+		"Inv32BoolHelper",
+		"Inv39PlainFrames",
+		"Inv39AllowanceLayout",
+		"Inv32ConditionalAction",
+		"Inv39FrameMemory",
+		"Inv39AllowanceSlots",
+		"Inv32Product",
+		"Inv39SafeTemplates",
+		"Inv39FrameNumeric",
+		"Inv39AuthSlots",
+		"Inv32ProductValues",
+		"Inv39FrameIndex",
+		"Inv32High",
+		"Inv39FrameTyped",
+		"Inv32Mul512",
+		"Inv39FrameAssign",
+		"Inv32Internal",
+		"Inv39FrameStatements",
+		"Inv32ProductCall",
+		"CheckedWordCall",
+		"Inv39FrameGrammar",
+		"Inv32Temps",
+		"Inv39InputReads",
+		"Inv39DecimalFrame",
+		"Inv32FloorStart",
+		"Inv39DecimalCall",
+		"Inv32FloorNarrow",
+		"Inv32FloorFastPath",
+		"Inv32Compound",
+		"Inv32NewtonBody",
+		"Inv32NewtonSeed",
+		"Inv32WideWords",
+		"Inv32WideGuards",
+		"Inv32Borrow",
+		"Inv32BorrowRun",
+		"Inv32Factor",
+		"Inv32FactorRun",
+		"Inv32WideFinish",
+		"Inv32WideEntry",
+		"Inv32MathParts",
+		"Inv32WideAdapters",
+		"Inv32WideExecution",
+		"Inv32WidePath",
+		"Inv32FloorSuccess",
+		"Inv32FloorCall",
+		"Inv32Library",
+		"Inv32Revert",
+		"Inv32RejectionLinks",
+		"Inv32FlagCalls",
+		"Inv32PanicChoice",
+		"Inv03SettlementMath",
+		"Inv32TernaryCall",
+		"Inv32PanicCall",
+		"Inv32OverflowBody",
+		"Inv32FloorRejection",
+		"Inv32FloorOverflow",
+		"Inv32Hoist",
+		"Inv32OneArg",
+		"Inv32CeilFlags",
+		"Inv32FloorHoist",
+		"Inv32CeilAdd",
+		"Inv32Exit",
+		"Inv32CeilBody",
+		"Inv32CeilCall",
+		"Inv32QuoteExpr",
+		"Inv32QuoteGuard",
+		"Inv32CeilHoist",
+		"Inv32Normal",
+		"Inv03Bodies",
+		"Inv32InverseSteps",
+		"Inv45MulShape",
+		"Inv08SearchBinding",
+		"Inv45AbsoluteShape",
+		"Inv32InverseBody",
+		"Inv32InverseCall",
+		"Inv32Wrapper",
+		"Inv32WrapperExec",
+		"Inv32CompareProducts",
+		"Inv32CompareValues",
+		"Inv40Evaluation",
+		"Inv03Expressions",
+		"Inv32CompareBody",
+		"Inv39SupplyWrites",
+		"Inv08ReleaseQuote",
+		"Inv32CompareCall",
+		"Inv39Terms",
+		"Inv39Sites",
+		"Inv39SupplyDelta",
+		"Inv08Storage",
+		"Inv32Midpoint",
+		"Inv39BalanceExecution",
+		"Inv39SupplyEvents",
+		"Inv39Authority",
+		"Inv39UpdateBody",
+		"Inv39GetterBinding",
+		"Inv08StorageUpdate",
+		"Inv08StoredQuote",
+		"Inv08Middle",
+		"Inv32RatioTest",
+		"Inv39Debit",
+		"Inv39Getters",
+		"Inv08ReleaseWrites",
+		"Inv08SearchBody",
+		"Inv32RatioStep",
+		"Inv39Assignment",
+		"Inv08Compound",
+		"Inv08SearchExpressions",
+		"Inv39Branches",
+		"Inv08CursorExecution",
+		"Inv08LoopStep",
+		"Inv39DebitBranch",
+		"Inv08Integral",
+		"Inv08Loop",
+		"Inv39UpdateStores",
+		"Inv08Members",
+		"Inv39EventEffect",
+		"Inv08ExpiryStorage",
+		"Inv39Emit",
+		"Inv39LogInputs",
+		"Inv08SearchTable",
+		"Inv39UpdateExecution",
+		"Inv08SearchGuards",
+		"Inv39EmitSuccess",
+		"Inv08AuthorityShapes",
+		"Inv39UpdateCall",
+		"Inv39LogEmissions",
+		"Inv08AuthorityBytes",
+		"Inv39Ledger",
+		"Inv39SupplyEventSuccess",
+		"Inv08AuthorityMemory",
+		"Inv39InitWrites",
+		"Inv39Movement",
+		"Inv08AuthorityExpressions",
+		"Inv39InitState",
+		"Inv39InitDescriptors",
+		"Inv39InitBounds",
+		"Inv39MotionArgs",
+		"Inv45Signed",
+		"Inv39InitMemory",
+		"Inv39InitLayout",
+		"Inv39MotionExecution",
+		"Inv45Comparisons",
+		"Inv39InitControl",
+		"Inv39InitStores",
+		"Inv39MotionCall",
+		"Inv39ZeroGuard",
+		"Inv45WordOps",
+		"Inv39InitLocal",
+		"Inv39ChildBody",
+		"Inv39ZeroCall",
+		"Inv45Expressions",
+		"Inv39InitDeclarations",
+		"Inv39ChildGo",
+		"Inv39GuardNumbers",
+		"Inv39TransferBinding",
+		"Inv39GuardBinding",
+		"Inv45MulExpressions",
+		"Inv45AbsExpressions",
+		"Inv39InitDecimal",
+		"Inv39ChildWrapper",
+		"Inv39BurnEffect",
+		"Inv39AllowanceRead",
+		"Inv39Shortage",
+		"Inv39AllowanceTerms",
+		"Inv39Fetch",
+		"Inv45Product",
+		"Inv45Absolute",
+		"Inv39InitHoist",
+		"Inv39Public",
+		"Inv39FailedUpdate",
+		"Inv39ApprovalEvent",
+		"Inv39AllowanceBindings",
+		"Inv39SpendShape",
+		"Inv39Sender",
+		"Inv39Guard",
+		"Inv45DivisionState",
+		"Inv39InitSyntax",
+		"Inv39RawAuth",
+		"Inv39DenyEntry",
+		"Inv39FailedMotionArgs",
+		"Inv39ApproveBody",
+		"Inv39SpendMath",
+		"Inv39ApprovalShape",
+		"Inv39AllowanceGetter",
+		"Inv39PublicMint",
+		"Inv39GuardReject",
+		"Inv45Factor",
+		"Inv39EntryWrites",
+		"Inv39InitBinding",
+		"Inv39AuthReads",
+		"Inv39AuthResolve",
+		"Inv39AuthScopes",
+		"Inv39MotionRejected",
+		"Inv39ApproveCall",
+		"Inv39SpendFetch",
+		"Inv39TransferCore",
+		"Inv39GuardOverflow",
+		"Inv45DivideTwos",
+		"Inv39RecoverExpr",
+		"Inv39AuthLocals",
+		"Inv39ScalarTemplates",
+		"Inv39RejectedCall",
+		"Inv39ApprovalHoist",
+		"Inv39ApproveDenied",
+		"Inv39TransferBody",
+		"Inv39CapNecessity",
+		"Inv45Newton",
+		"Inv39GuardControl",
+		"Inv39SpendBranch",
+		"Inv39DeniedHoist",
+		"Inv39PublicTransfer",
+		"Inv39BurnRejected",
+		"Inv39Denial",
+		"Inv45Wide",
+		"Inv39GuardDecl",
+		"Inv39SpendBody",
+		"Inv39DelegatedBooks",
+		"Inv39SpendDenied",
+		"Inv39TransferRejected",
+		"Inv45MulExecution",
+		"Inv39GuardWrite",
+		"Inv39SpendCall",
+		"Inv39DirectApproveBody",
+		"Inv39DeniedSpendBody",
+		"Inv45Calls",
+		"Inv39GuardAssign",
+		"Inv39SpendPrep",
+		"Inv39DirectApproveCall",
+		"Inv39DeniedSpendCall",
+		"Inv45AddShape",
+		"Inv39GuardReturn",
+		"Inv39DelegateBody",
+		"Inv39DeniedPrep",
+		"Inv45AddReads",
+		"Inv39GuardLocalize",
+		"Inv39PublicDelegate",
+		"Inv39DirectApprove",
+		"Inv39DelegateFailure",
+		"Inv45Declarations",
+		"Inv39GuardSyntax",
+		"Inv39PublicApprove",
+		"Inv39DelegateDenied",
+		"Inv45AddPositive",
+		"Inv39SigArguments",
+		"Inv39SigLeaves",
+		"Inv39DelegateSuccess",
+		"Inv45Magnitude",
+		"Inv39SigEnter",
+		"Inv45AddCross",
+		"Inv39SigFinish",
+		"Inv45AddHoist",
+		"Inv39SafeCall",
+		"Inv45AddBranches",
+		"Inv39SigCalls",
+		"Inv45AddExecution",
+		"Inv39SigDomain",
+		"Inv45Interpolation",
+		"Inv39AuthFlag",
+		"Inv45Decimal",
+		"Inv39AuthWorld",
+		"Inv45DecimalShape",
+		"Inv39AuthBind",
+		"Inv45DecimalActions",
+		"Inv39AuthSeq",
+		"Inv45ByteRead",
+		"Inv39UnusedAuth",
+		"Inv39ObservedEntry",
+		"Inv39AuthNonce",
+		"Inv39CleanParameters",
+		"Inv45ByteStore",
+		"Inv39CancelTerms",
+		"Inv45DigitScan",
+		"Inv45Allocation",
+		"Inv39UseFlag",
+		"Inv39CancelEvidence",
+		"Inv39PermitTerms",
+		"Inv45DecimalRun",
+		"Inv39DecimalBoundAlloc",
+		"Inv39CancelBody",
+		"Inv39CancelShape",
+		"Inv39Grant",
+		"Inv39PermitEvidence",
+		"Inv45DecimalCall",
+		"Inv39PublicCancel",
+		"Inv39PermitBody",
+		"Inv39PermitLink",
+		"Inv39DecimalBoundRun",
+		"Inv39PublicPermit",
+		"Inv39DecimalBoundExec",
+		"Inv39SignedBooks",
+		"Inv39SignedMovement",
+		"Inv39SignedTerms",
+		"Inv39SignedTemps",
+		"Inv39SignedBody",
+		"Inv39SignedEvidence",
+		"Inv39WrapperTerms",
+		"Inv39SignedLink",
+		"Inv39SignedInputs",
+		"Inv39LoadTemps",
+		"Inv39WrapperEvidence",
+		"Inv39SignedCall",
+		"Inv39WrapperLink",
+		"Inv39SignedEntry",
+		"Inv39CheckedHistory",
+		"Inv39Initialize",
+		"Inv39RepeatBinding",
+		"Inv39FullPublicBounds",
+		"Inv39RepeatMarker",
+		"Inv39RepeatPrefix",
+		"Inv39RepeatExclusion",
+		"Inv39MarkerSeparation",
+		"Inv39MarkerHistory",
+		"Inv39MarkerSteps",
+		"Inv39MarkerBounds",
+		"Inv39MarkerHistoryReads",
+		"Inv39MovementMarkerCore",
+		"Inv39MarkerBinding",
+		"Inv39MarkerTail",
+		"Inv39MovementMarkerMint",
+		"Inv39MovementMarkerBurnBody",
+		"Inv39MovementMarkerTransferBody",
+		"Inv39MovementMarkerSignedMovement",
+		"Inv39MarkerPublic",
+		"Inv39DecimalBoundReject",
+		"Inv39MovementMarkerBurn",
+		"Inv39MovementMarkerTransfer",
+		"Inv39MovementMarkerSignedBody",
+		"Inv39MarkerPublicEntry",
+		"Inv39DecimalBound",
+		"Inv39MovementMarkerDelegateBody",
+		"Inv39MovementMarkerSignedCall",
+		"Inv39MarkerExecution",
+		"Inv39MovementMarkerDelegate",
+		"Inv39MovementMarkerSignedEntry",
+		"Inv39PublicViewFrame",
+		"Inv39MarkerPrefixTools",
+		"Inv39MarkerSuffixCertificate",
+		"Inv39MarkerObserved",
+		"Inv39MovementMarkerDelegateActual",
+		"Inv39ReadPaths",
+		"Inv39MarkerPrefixLocals",
+		"Inv39MarkerSuffixSyntax",
+		"Inv39MovementMarkerChecked",
+		"Inv39ReadStorage",
+		"Inv39MarkerPrefixBody",
+		"Inv39MarkerPrefixCertificate",
+		"Inv39MarkerSuffixConversion",
+		"Inv39MarkerSuffixEffects",
+		"Inv39MovementMarkerLocal",
+		"Inv39ReadDomainRegion",
+		"Inv39MarkerPrefixCleanup",
+		"Inv39MarkerPrefixSyntax",
+		"Inv39MarkerSuffix",
+		"Inv39MovementMarkerLocalHistory",
+		"Inv39ReadDomain",
+		"Inv39MarkerPrefixStore",
+		"Inv39ReadDomainCalls",
+		"Inv39MarkerPrefix",
+		"Inv39ReadCertificates",
+		"Inv39InstalledMarker",
+		"Inv39PublicReads",
+		"Inv39FullPublicRollback",
+		"Inv39FullPublicHistory",
+		"Inv39TraceEmbedding",
+		"Inv39FullPublicInitialized",
+		"Inv39FullPublicBefore",
+		"Inv39FullPublicReachable",
+		"Inv39CommittedMints",
+		"Inv39UniversalGenesisCore",
+		"Inv39UniversalGenesisFacts",
+		"Inv39UniversalGenesisBody",
+		"Inv39UniversalGenesisShort",
+		"Inv39UniversalGenesisStorage",
+		"Inv39UniversalGenesisExecution",
+		"Inv39ChildMintSupply",
+		"Inv39Proved"
+	]
+}

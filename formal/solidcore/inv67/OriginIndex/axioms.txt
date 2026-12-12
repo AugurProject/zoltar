@@ -1,0 +1,2 @@
+'Inv67.OriginIndex.reachable_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.OriginIndex.passive_cut_exact' depends on axioms: [propext, Classical.choice, Quot.sound]

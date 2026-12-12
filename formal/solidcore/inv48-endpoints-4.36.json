@@ -1,0 +1,3234 @@
+{
+	"Inv48.FinalObservedTransfer.actualChildTransfer": {
+		"native": [
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "_private.Inv39Model.0.Inv39.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Model",
+				"owner": "_private.Inv39Model.0.Inv39.present",
+				"ownerUses": true,
+				"type": "3190335731"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.FinalObservedTransfer.atSharedInvocation": {
+		"native": [
+			{
+				"axiom": "GuardRecovery.checked_library_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationGuardLibraryShape",
+				"owner": "GuardRecovery.checked_library_body",
+				"ownerUses": true,
+				"type": "4237577021"
+			},
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.CollateralMinimum.aggregateCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CollateralMinimumCore",
+				"owner": "Inv48.CollateralMinimum.aggregateCertified",
+				"ownerUses": true,
+				"type": "4087466304"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "249163743"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "3852983667"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "2250775785"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "4182328927"
+			},
+			{
+				"axiom": "Inv48.QuoteMinimumJoin.getterBinding._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteMinimumObservedSyntax",
+				"owner": "Inv48.QuoteMinimumJoin.getterBinding",
+				"ownerUses": true,
+				"type": "3572393145"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedPrep._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedPrep",
+				"ownerUses": true,
+				"type": "442549909"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedSuffix._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedSuffix",
+				"ownerUses": true,
+				"type": "1633791312"
+			},
+			{
+				"axiom": "Inv48.RequestPrologue.quoteMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestPrologueShape",
+				"owner": "Inv48.RequestPrologue.quoteMetadata",
+				"ownerUses": true,
+				"type": "840125281"
+			},
+			{
+				"axiom": "Inv48.RequestQuote.checkedCall._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestQuoteShape",
+				"owner": "Inv48.RequestQuote.checkedCall",
+				"ownerUses": true,
+				"type": "2453334343"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "Inv48.WholeQuote.bodyCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteShape",
+				"owner": "Inv48.WholeQuote.bodyCertified",
+				"ownerUses": true,
+				"type": "3810870602"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorFits._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorFits",
+				"ownerUses": true,
+				"type": "1995345711"
+			},
+			{
+				"axiom": "LiquidationBody.hoistEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedWholeEval",
+				"owner": "LiquidationBody.hoistEval",
+				"ownerUses": true,
+				"type": "3319708312"
+			},
+			{
+				"axiom": "LiquidationBody.signatureChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedLibrarySignature",
+				"owner": "LiquidationBody.signatureChecked",
+				"ownerUses": true,
+				"type": "3869222875"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.floor._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.floor",
+				"ownerUses": true,
+				"type": "2181594847"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.product._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.product",
+				"ownerUses": true,
+				"type": "542027860"
+			},
+			{
+				"axiom": "LiquidationLibrary.uncertaintyEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedUncertainty",
+				"owner": "LiquidationLibrary.uncertaintyEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32RoundingHelper",
+				"owner": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation",
+				"ownerUses": true,
+				"type": "3361026754"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.FinalObservedTransfer.fundingOfRecovered": {
+		"native": [
+			{
+				"axiom": "GuardRecovery.checked_library_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationGuardLibraryShape",
+				"owner": "GuardRecovery.checked_library_body",
+				"ownerUses": true,
+				"type": "4237577021"
+			},
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv39.Allowance.bound._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39AllowanceLayout",
+				"owner": "Inv39.Allowance.bound",
+				"ownerUses": true,
+				"type": "552694128"
+			},
+			{
+				"axiom": "Inv39.Allowance.checked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39AllowanceTerms",
+				"owner": "Inv39.Allowance.checked",
+				"ownerUses": true,
+				"type": "4131758039"
+			},
+			{
+				"axiom": "Inv39.Allowance.declaration._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39ApprovalEvent",
+				"owner": "Inv39.Allowance.declaration",
+				"ownerUses": true,
+				"type": "477272866"
+			},
+			{
+				"axiom": "Inv39.Allowance.spendChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39SpendShape",
+				"owner": "Inv39.Allowance.spendChecked",
+				"ownerUses": true,
+				"type": "3169928736"
+			},
+			{
+				"axiom": "Inv39.ERC20.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39UpdateBody",
+				"owner": "Inv39.ERC20.linked",
+				"ownerUses": true,
+				"type": "4260574854"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "3310675971"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "2969502244"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_3",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "1514634417"
+			},
+			{
+				"axiom": "Inv39.balanceLayout._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39MappingLayout",
+				"owner": "Inv39.balanceLayout",
+				"ownerUses": true,
+				"type": "2562052351"
+			},
+			{
+				"axiom": "Inv39.transferEventDecl._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39EventLayout",
+				"owner": "Inv39.transferEventDecl",
+				"ownerUses": true,
+				"type": "4126178718"
+			},
+			{
+				"axiom": "Inv48.BountyGuardFrame.checked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48BountyGuardFrameSource",
+				"owner": "Inv48.BountyGuardFrame.checked",
+				"ownerUses": true,
+				"type": "669307110"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.escrowBodyFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionNormal",
+				"owner": "Inv48.ChildExtraction.escrowBodyFree",
+				"ownerUses": true,
+				"type": "402973351"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.modelTableFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionNormal",
+				"owner": "Inv48.ChildExtraction.modelTableFree",
+				"ownerUses": true,
+				"type": "845302747"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.safeSelected._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionSelection",
+				"owner": "Inv48.ChildExtraction.safeSelected",
+				"ownerUses": true,
+				"type": "3378377338"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.selectorAgreement._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionSelection",
+				"owner": "Inv48.ChildExtraction.selectorAgreement",
+				"ownerUses": true,
+				"type": "892284371"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.CollateralMinimum.aggregateCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CollateralMinimumCore",
+				"owner": "Inv48.CollateralMinimum.aggregateCertified",
+				"ownerUses": true,
+				"type": "4087466304"
+			},
+			{
+				"axiom": "Inv48.EscrowDecode.cleanupCertificate._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowDecodeCore",
+				"owner": "Inv48.EscrowDecode.cleanupCertificate",
+				"ownerUses": true,
+				"type": "193055066"
+			},
+			{
+				"axiom": "Inv48.EscrowEntry.checkedPair._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowEntryCertificate",
+				"owner": "Inv48.EscrowEntry.checkedPair",
+				"ownerUses": true,
+				"type": "3270660387"
+			},
+			{
+				"axiom": "Inv48.EscrowJoin.actualPair._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowJoinShape",
+				"owner": "Inv48.EscrowJoin.actualPair",
+				"ownerUses": true,
+				"type": "190410355"
+			},
+			{
+				"axiom": "Inv48.EscrowPrefix.actualCreation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowPrefixShape",
+				"owner": "Inv48.EscrowPrefix.actualCreation",
+				"ownerUses": true,
+				"type": "1491078186"
+			},
+			{
+				"axiom": "Inv48.EscrowTrace.actualTransfer._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowTraceShape",
+				"owner": "Inv48.EscrowTrace.actualTransfer",
+				"ownerUses": true,
+				"type": "1949530210"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.FundingFallthrough.checkedCertificate._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48FundingFallthroughCertificate",
+				"owner": "Inv48.FundingFallthrough.checkedCertificate",
+				"ownerUses": true,
+				"type": "3283391944"
+			},
+			{
+				"axiom": "Inv48.GuardArgsFrame.checkedGuards._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48GuardArgsFramePrefix",
+				"owner": "Inv48.GuardArgsFrame.checkedGuards",
+				"ownerUses": true,
+				"type": "1076734298"
+			},
+			{
+				"axiom": "Inv48.GuardArgsFrame.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48GuardArgsFrameCore",
+				"owner": "Inv48.GuardArgsFrame.checkedSource",
+				"ownerUses": true,
+				"type": "180931568"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.MinimumFullTrace.pureCertificateChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimumFullTracePieces",
+				"owner": "Inv48.MinimumFullTrace.pureCertificateChecked",
+				"ownerUses": true,
+				"type": "2014827664"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "249163743"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "3852983667"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "2250775785"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "4182328927"
+			},
+			{
+				"axiom": "Inv48.QuoteFundingFields.registeredNoReturn._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteFundingFieldsNormal",
+				"owner": "Inv48.QuoteFundingFields.registeredNoReturn",
+				"ownerUses": true,
+				"type": "2459069944"
+			},
+			{
+				"axiom": "Inv48.QuoteFundingFields.registeredOrdinary._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteFundingFieldsNormal",
+				"owner": "Inv48.QuoteFundingFields.registeredOrdinary",
+				"ownerUses": true,
+				"type": "1879727850"
+			},
+			{
+				"axiom": "Inv48.QuoteMinimumJoin.getterBinding._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteMinimumObservedSyntax",
+				"owner": "Inv48.QuoteMinimumJoin.getterBinding",
+				"ownerUses": true,
+				"type": "3572393145"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedPrep._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedPrep",
+				"ownerUses": true,
+				"type": "442549909"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedSuffix._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedSuffix",
+				"ownerUses": true,
+				"type": "1633791312"
+			},
+			{
+				"axiom": "Inv48.ReportingGuardFrame.actualGuard._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ReportingGuardFrameSource",
+				"owner": "Inv48.ReportingGuardFrame.actualGuard",
+				"ownerUses": true,
+				"type": "3442515506"
+			},
+			{
+				"axiom": "Inv48.RequestPrologue.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestPrologueCertificate",
+				"owner": "Inv48.RequestPrologue.checkedSource",
+				"ownerUses": true,
+				"type": "3112318953"
+			},
+			{
+				"axiom": "Inv48.RequestPrologue.quoteMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestPrologueShape",
+				"owner": "Inv48.RequestPrologue.quoteMetadata",
+				"ownerUses": true,
+				"type": "840125281"
+			},
+			{
+				"axiom": "Inv48.RequestQuote.checkedCall._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestQuoteShape",
+				"owner": "Inv48.RequestQuote.checkedCall",
+				"ownerUses": true,
+				"type": "2453334343"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "Inv48.WholeQuote.bodyCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteShape",
+				"owner": "Inv48.WholeQuote.bodyCertified",
+				"ownerUses": true,
+				"type": "3810870602"
+			},
+			{
+				"axiom": "Inv48.WholeQuoteEvents.silenceChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteEventsCuts",
+				"owner": "Inv48.WholeQuoteEvents.silenceChecked",
+				"ownerUses": true,
+				"type": "3729618123"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorFits._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorFits",
+				"ownerUses": true,
+				"type": "1995345711"
+			},
+			{
+				"axiom": "LiquidationBody.hoistEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedWholeEval",
+				"owner": "LiquidationBody.hoistEval",
+				"ownerUses": true,
+				"type": "3319708312"
+			},
+			{
+				"axiom": "LiquidationBody.signatureChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedLibrarySignature",
+				"owner": "LiquidationBody.signatureChecked",
+				"ownerUses": true,
+				"type": "3869222875"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.floor._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.floor",
+				"ownerUses": true,
+				"type": "2181594847"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.product._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.product",
+				"ownerUses": true,
+				"type": "542027860"
+			},
+			{
+				"axiom": "LiquidationLibrary.uncertaintyEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedUncertainty",
+				"owner": "LiquidationLibrary.uncertaintyEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32RoundingHelper",
+				"owner": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation",
+				"ownerUses": true,
+				"type": "3361026754"
+			},
+			{
+				"axiom": "_private.Inv39Model.0.Inv39.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Model",
+				"owner": "_private.Inv39Model.0.Inv39.present",
+				"ownerUses": true,
+				"type": "3190335731"
+			},
+			{
+				"axiom": "_private.Inv39SupplyFields.0.Inv39.layoutPass._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39SupplyFields",
+				"owner": "_private.Inv39SupplyFields.0.Inv39.layoutPass",
+				"ownerUses": true,
+				"type": "3501126904"
+			},
+			{
+				"axiom": "_private.Inv39TransferBinding.0.Inv39.Transfer.verified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39TransferBinding",
+				"owner": "_private.Inv39TransferBinding.0.Inv39.Transfer.verified",
+				"ownerUses": true,
+				"type": "1283810796"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.FinalObservedTransfer.operationsRaw": {
+		"native": [
+			{
+				"axiom": "GuardRecovery.checked_library_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationGuardLibraryShape",
+				"owner": "GuardRecovery.checked_library_body",
+				"ownerUses": true,
+				"type": "4237577021"
+			},
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv39.Allowance.bound._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39AllowanceLayout",
+				"owner": "Inv39.Allowance.bound",
+				"ownerUses": true,
+				"type": "552694128"
+			},
+			{
+				"axiom": "Inv39.Allowance.checked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39AllowanceTerms",
+				"owner": "Inv39.Allowance.checked",
+				"ownerUses": true,
+				"type": "4131758039"
+			},
+			{
+				"axiom": "Inv39.Allowance.declaration._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39ApprovalEvent",
+				"owner": "Inv39.Allowance.declaration",
+				"ownerUses": true,
+				"type": "477272866"
+			},
+			{
+				"axiom": "Inv39.Allowance.spendChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39SpendShape",
+				"owner": "Inv39.Allowance.spendChecked",
+				"ownerUses": true,
+				"type": "3169928736"
+			},
+			{
+				"axiom": "Inv39.ERC20.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39UpdateBody",
+				"owner": "Inv39.ERC20.linked",
+				"ownerUses": true,
+				"type": "4260574854"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "3310675971"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "2969502244"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_3",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "1514634417"
+			},
+			{
+				"axiom": "Inv39.balanceLayout._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39MappingLayout",
+				"owner": "Inv39.balanceLayout",
+				"ownerUses": true,
+				"type": "2562052351"
+			},
+			{
+				"axiom": "Inv39.transferEventDecl._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39EventLayout",
+				"owner": "Inv39.transferEventDecl",
+				"ownerUses": true,
+				"type": "4126178718"
+			},
+			{
+				"axiom": "Inv48.BatchLoopClosure.checkedMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48BatchLoopClosureMetadata",
+				"owner": "Inv48.BatchLoopClosure.checkedMetadata",
+				"ownerUses": true,
+				"type": "3083859993"
+			},
+			{
+				"axiom": "Inv48.BatchPointer.checkedPointer._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48BatchPointer",
+				"owner": "Inv48.BatchPointer.checkedPointer",
+				"ownerUses": true,
+				"type": "3919477079"
+			},
+			{
+				"axiom": "Inv48.BountyGuardFrame.checked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48BountyGuardFrameSource",
+				"owner": "Inv48.BountyGuardFrame.checked",
+				"ownerUses": true,
+				"type": "669307110"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.escrowBodyFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionNormal",
+				"owner": "Inv48.ChildExtraction.escrowBodyFree",
+				"ownerUses": true,
+				"type": "402973351"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.modelTableFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionNormal",
+				"owner": "Inv48.ChildExtraction.modelTableFree",
+				"ownerUses": true,
+				"type": "845302747"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.safeSelected._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionSelection",
+				"owner": "Inv48.ChildExtraction.safeSelected",
+				"ownerUses": true,
+				"type": "3378377338"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.selectorAgreement._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionSelection",
+				"owner": "Inv48.ChildExtraction.selectorAgreement",
+				"ownerUses": true,
+				"type": "892284371"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.CollateralMinimum.aggregateCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CollateralMinimumCore",
+				"owner": "Inv48.CollateralMinimum.aggregateCertified",
+				"ownerUses": true,
+				"type": "4087466304"
+			},
+			{
+				"axiom": "Inv48.EscrowDecode.cleanupCertificate._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowDecodeCore",
+				"owner": "Inv48.EscrowDecode.cleanupCertificate",
+				"ownerUses": true,
+				"type": "193055066"
+			},
+			{
+				"axiom": "Inv48.EscrowEntry.checkedPair._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowEntryCertificate",
+				"owner": "Inv48.EscrowEntry.checkedPair",
+				"ownerUses": true,
+				"type": "3270660387"
+			},
+			{
+				"axiom": "Inv48.EscrowJoin.actualPair._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowJoinShape",
+				"owner": "Inv48.EscrowJoin.actualPair",
+				"ownerUses": true,
+				"type": "190410355"
+			},
+			{
+				"axiom": "Inv48.EscrowPrefix.actualCreation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowPrefixShape",
+				"owner": "Inv48.EscrowPrefix.actualCreation",
+				"ownerUses": true,
+				"type": "1491078186"
+			},
+			{
+				"axiom": "Inv48.EscrowTrace.actualTransfer._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowTraceShape",
+				"owner": "Inv48.EscrowTrace.actualTransfer",
+				"ownerUses": true,
+				"type": "1949530210"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.FundingFallthrough.checkedCertificate._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48FundingFallthroughCertificate",
+				"owner": "Inv48.FundingFallthrough.checkedCertificate",
+				"ownerUses": true,
+				"type": "3283391944"
+			},
+			{
+				"axiom": "Inv48.GuardArgsFrame.checkedGuards._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48GuardArgsFramePrefix",
+				"owner": "Inv48.GuardArgsFrame.checkedGuards",
+				"ownerUses": true,
+				"type": "1076734298"
+			},
+			{
+				"axiom": "Inv48.GuardArgsFrame.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48GuardArgsFrameCore",
+				"owner": "Inv48.GuardArgsFrame.checkedSource",
+				"ownerUses": true,
+				"type": "180931568"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.MinimumFullTrace.pureCertificateChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimumFullTracePieces",
+				"owner": "Inv48.MinimumFullTrace.pureCertificateChecked",
+				"ownerUses": true,
+				"type": "2014827664"
+			},
+			{
+				"axiom": "Inv48.ModelNoRaw.functionsFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ModelNoRaw",
+				"owner": "Inv48.ModelNoRaw.functionsFree",
+				"ownerUses": true,
+				"type": "402973351"
+			},
+			{
+				"axiom": "Inv48.ModelNoRaw.tableFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ModelNoRaw",
+				"owner": "Inv48.ModelNoRaw.tableFree",
+				"ownerUses": true,
+				"type": "845302747"
+			},
+			{
+				"axiom": "Inv48.OperationsPublicEntry.checkedPrefixes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48OperationsPublicEntrySource",
+				"owner": "Inv48.OperationsPublicEntry.checkedPrefixes",
+				"ownerUses": true,
+				"type": "1280981466"
+			},
+			{
+				"axiom": "Inv48.OperationsPublicEntry.validationSafe._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48OperationsPublicEntrySource",
+				"owner": "Inv48.OperationsPublicEntry.validationSafe",
+				"ownerUses": true,
+				"type": "4131452422"
+			},
+			{
+				"axiom": "Inv48.OperationsWrapperArgs.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48OperationsWrapperArgsSource",
+				"owner": "Inv48.OperationsWrapperArgs.checkedSource",
+				"ownerUses": true,
+				"type": "599332227"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "249163743"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "3852983667"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "2250775785"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "4182328927"
+			},
+			{
+				"axiom": "Inv48.PostLoopJoin.checkedSuffix._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PostLoopJoinSource",
+				"owner": "Inv48.PostLoopJoin.checkedSuffix",
+				"ownerUses": true,
+				"type": "3137985908"
+			},
+			{
+				"axiom": "Inv48.PreLoopJoin.checkedDecodeMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PreLoopJoinCertificate",
+				"owner": "Inv48.PreLoopJoin.checkedDecodeMetadata",
+				"ownerUses": true,
+				"type": "12890524"
+			},
+			{
+				"axiom": "Inv48.PreLoopJoin.checkedPrefixes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PreLoopJoinSourceCertificate",
+				"owner": "Inv48.PreLoopJoin.checkedPrefixes",
+				"ownerUses": true,
+				"type": "1511691226"
+			},
+			{
+				"axiom": "Inv48.QuoteFundingFields.registeredNoReturn._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteFundingFieldsNormal",
+				"owner": "Inv48.QuoteFundingFields.registeredNoReturn",
+				"ownerUses": true,
+				"type": "2459069944"
+			},
+			{
+				"axiom": "Inv48.QuoteFundingFields.registeredOrdinary._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteFundingFieldsNormal",
+				"owner": "Inv48.QuoteFundingFields.registeredOrdinary",
+				"ownerUses": true,
+				"type": "1879727850"
+			},
+			{
+				"axiom": "Inv48.QuoteMinimumJoin.getterBinding._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteMinimumObservedSyntax",
+				"owner": "Inv48.QuoteMinimumJoin.getterBinding",
+				"ownerUses": true,
+				"type": "3572393145"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedPrep._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedPrep",
+				"ownerUses": true,
+				"type": "442549909"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedSuffix._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedSuffix",
+				"ownerUses": true,
+				"type": "1633791312"
+			},
+			{
+				"axiom": "Inv48.ReportingGuardFrame.actualGuard._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ReportingGuardFrameSource",
+				"owner": "Inv48.ReportingGuardFrame.actualGuard",
+				"ownerUses": true,
+				"type": "3442515506"
+			},
+			{
+				"axiom": "Inv48.RequestPrologue.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestPrologueCertificate",
+				"owner": "Inv48.RequestPrologue.checkedSource",
+				"ownerUses": true,
+				"type": "3112318953"
+			},
+			{
+				"axiom": "Inv48.RequestPrologue.quoteMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestPrologueShape",
+				"owner": "Inv48.RequestPrologue.quoteMetadata",
+				"ownerUses": true,
+				"type": "840125281"
+			},
+			{
+				"axiom": "Inv48.RequestQuote.checkedCall._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestQuoteShape",
+				"owner": "Inv48.RequestQuote.checkedCall",
+				"ownerUses": true,
+				"type": "2453334343"
+			},
+			{
+				"axiom": "Inv48.SimpleWrapperArgs.checkedGetter._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48SimpleWrapperArgsCore",
+				"owner": "Inv48.SimpleWrapperArgs.checkedGetter",
+				"ownerUses": true,
+				"type": "1934631765"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "Inv48.WholeQuote.bodyCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteShape",
+				"owner": "Inv48.WholeQuote.bodyCertified",
+				"ownerUses": true,
+				"type": "3810870602"
+			},
+			{
+				"axiom": "Inv48.WholeQuoteEvents.silenceChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteEventsCuts",
+				"owner": "Inv48.WholeQuoteEvents.silenceChecked",
+				"ownerUses": true,
+				"type": "3729618123"
+			},
+			{
+				"axiom": "Inv48.WrapperArgs.checkedMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WrapperArgsDecode",
+				"owner": "Inv48.WrapperArgs.checkedMetadata",
+				"ownerUses": true,
+				"type": "1966795029"
+			},
+			{
+				"axiom": "Inv48.WrapperTraversal.bothMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WrapperTraversalMetadata",
+				"owner": "Inv48.WrapperTraversal.bothMetadata",
+				"ownerUses": true,
+				"type": "1302395634"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorFits._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorFits",
+				"ownerUses": true,
+				"type": "1995345711"
+			},
+			{
+				"axiom": "LiquidationBody.hoistEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedWholeEval",
+				"owner": "LiquidationBody.hoistEval",
+				"ownerUses": true,
+				"type": "3319708312"
+			},
+			{
+				"axiom": "LiquidationBody.signatureChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedLibrarySignature",
+				"owner": "LiquidationBody.signatureChecked",
+				"ownerUses": true,
+				"type": "3869222875"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.floor._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.floor",
+				"ownerUses": true,
+				"type": "2181594847"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.product._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.product",
+				"ownerUses": true,
+				"type": "542027860"
+			},
+			{
+				"axiom": "LiquidationLibrary.uncertaintyEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedUncertainty",
+				"owner": "LiquidationLibrary.uncertaintyEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32RoundingHelper",
+				"owner": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation",
+				"ownerUses": true,
+				"type": "3361026754"
+			},
+			{
+				"axiom": "_private.Inv39Model.0.Inv39.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Model",
+				"owner": "_private.Inv39Model.0.Inv39.present",
+				"ownerUses": true,
+				"type": "3190335731"
+			},
+			{
+				"axiom": "_private.Inv39SupplyFields.0.Inv39.layoutPass._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39SupplyFields",
+				"owner": "_private.Inv39SupplyFields.0.Inv39.layoutPass",
+				"ownerUses": true,
+				"type": "3501126904"
+			},
+			{
+				"axiom": "_private.Inv39TransferBinding.0.Inv39.Transfer.verified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39TransferBinding",
+				"owner": "_private.Inv39TransferBinding.0.Inv39.Transfer.verified",
+				"ownerUses": true,
+				"type": "1283810796"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.FinalObservedTransfer.simpleRaw": {
+		"native": [
+			{
+				"axiom": "GuardRecovery.checked_library_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationGuardLibraryShape",
+				"owner": "GuardRecovery.checked_library_body",
+				"ownerUses": true,
+				"type": "4237577021"
+			},
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv39.Allowance.bound._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39AllowanceLayout",
+				"owner": "Inv39.Allowance.bound",
+				"ownerUses": true,
+				"type": "552694128"
+			},
+			{
+				"axiom": "Inv39.Allowance.checked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39AllowanceTerms",
+				"owner": "Inv39.Allowance.checked",
+				"ownerUses": true,
+				"type": "4131758039"
+			},
+			{
+				"axiom": "Inv39.Allowance.declaration._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39ApprovalEvent",
+				"owner": "Inv39.Allowance.declaration",
+				"ownerUses": true,
+				"type": "477272866"
+			},
+			{
+				"axiom": "Inv39.Allowance.spendChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39SpendShape",
+				"owner": "Inv39.Allowance.spendChecked",
+				"ownerUses": true,
+				"type": "3169928736"
+			},
+			{
+				"axiom": "Inv39.ERC20.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39UpdateBody",
+				"owner": "Inv39.ERC20.linked",
+				"ownerUses": true,
+				"type": "4260574854"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "3310675971"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "2969502244"
+			},
+			{
+				"axiom": "Inv39.Motion.linked._native.native_decide.ax_3",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Movement",
+				"owner": "Inv39.Motion.linked",
+				"ownerUses": true,
+				"type": "1514634417"
+			},
+			{
+				"axiom": "Inv39.balanceLayout._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39MappingLayout",
+				"owner": "Inv39.balanceLayout",
+				"ownerUses": true,
+				"type": "2562052351"
+			},
+			{
+				"axiom": "Inv39.transferEventDecl._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39EventLayout",
+				"owner": "Inv39.transferEventDecl",
+				"ownerUses": true,
+				"type": "4126178718"
+			},
+			{
+				"axiom": "Inv48.BountyGuardFrame.checked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48BountyGuardFrameSource",
+				"owner": "Inv48.BountyGuardFrame.checked",
+				"ownerUses": true,
+				"type": "669307110"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.escrowBodyFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionNormal",
+				"owner": "Inv48.ChildExtraction.escrowBodyFree",
+				"ownerUses": true,
+				"type": "402973351"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.modelTableFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionNormal",
+				"owner": "Inv48.ChildExtraction.modelTableFree",
+				"ownerUses": true,
+				"type": "845302747"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.safeSelected._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionSelection",
+				"owner": "Inv48.ChildExtraction.safeSelected",
+				"ownerUses": true,
+				"type": "3378377338"
+			},
+			{
+				"axiom": "Inv48.ChildExtraction.selectorAgreement._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ChildExtractionSelection",
+				"owner": "Inv48.ChildExtraction.selectorAgreement",
+				"ownerUses": true,
+				"type": "892284371"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.CollateralMinimum.aggregateCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CollateralMinimumCore",
+				"owner": "Inv48.CollateralMinimum.aggregateCertified",
+				"ownerUses": true,
+				"type": "4087466304"
+			},
+			{
+				"axiom": "Inv48.EscrowDecode.cleanupCertificate._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowDecodeCore",
+				"owner": "Inv48.EscrowDecode.cleanupCertificate",
+				"ownerUses": true,
+				"type": "193055066"
+			},
+			{
+				"axiom": "Inv48.EscrowEntry.checkedPair._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowEntryCertificate",
+				"owner": "Inv48.EscrowEntry.checkedPair",
+				"ownerUses": true,
+				"type": "3270660387"
+			},
+			{
+				"axiom": "Inv48.EscrowJoin.actualPair._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowJoinShape",
+				"owner": "Inv48.EscrowJoin.actualPair",
+				"ownerUses": true,
+				"type": "190410355"
+			},
+			{
+				"axiom": "Inv48.EscrowPrefix.actualCreation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowPrefixShape",
+				"owner": "Inv48.EscrowPrefix.actualCreation",
+				"ownerUses": true,
+				"type": "1491078186"
+			},
+			{
+				"axiom": "Inv48.EscrowTrace.actualTransfer._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48EscrowTraceShape",
+				"owner": "Inv48.EscrowTrace.actualTransfer",
+				"ownerUses": true,
+				"type": "1949530210"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.FundingFallthrough.checkedCertificate._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48FundingFallthroughCertificate",
+				"owner": "Inv48.FundingFallthrough.checkedCertificate",
+				"ownerUses": true,
+				"type": "3283391944"
+			},
+			{
+				"axiom": "Inv48.GuardArgsFrame.checkedGuards._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48GuardArgsFramePrefix",
+				"owner": "Inv48.GuardArgsFrame.checkedGuards",
+				"ownerUses": true,
+				"type": "1076734298"
+			},
+			{
+				"axiom": "Inv48.GuardArgsFrame.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48GuardArgsFrameCore",
+				"owner": "Inv48.GuardArgsFrame.checkedSource",
+				"ownerUses": true,
+				"type": "180931568"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.MinimumFullTrace.pureCertificateChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimumFullTracePieces",
+				"owner": "Inv48.MinimumFullTrace.pureCertificateChecked",
+				"ownerUses": true,
+				"type": "2014827664"
+			},
+			{
+				"axiom": "Inv48.ModelNoRaw.functionsFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ModelNoRaw",
+				"owner": "Inv48.ModelNoRaw.functionsFree",
+				"ownerUses": true,
+				"type": "402973351"
+			},
+			{
+				"axiom": "Inv48.ModelNoRaw.tableFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ModelNoRaw",
+				"owner": "Inv48.ModelNoRaw.tableFree",
+				"ownerUses": true,
+				"type": "845302747"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "249163743"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "3852983667"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "2250775785"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "4182328927"
+			},
+			{
+				"axiom": "Inv48.QuoteFundingFields.registeredNoReturn._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteFundingFieldsNormal",
+				"owner": "Inv48.QuoteFundingFields.registeredNoReturn",
+				"ownerUses": true,
+				"type": "2459069944"
+			},
+			{
+				"axiom": "Inv48.QuoteFundingFields.registeredOrdinary._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteFundingFieldsNormal",
+				"owner": "Inv48.QuoteFundingFields.registeredOrdinary",
+				"ownerUses": true,
+				"type": "1879727850"
+			},
+			{
+				"axiom": "Inv48.QuoteMinimumJoin.getterBinding._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteMinimumObservedSyntax",
+				"owner": "Inv48.QuoteMinimumJoin.getterBinding",
+				"ownerUses": true,
+				"type": "3572393145"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedPrep._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedPrep",
+				"ownerUses": true,
+				"type": "442549909"
+			},
+			{
+				"axiom": "Inv48.QuoteTransport.checkedSuffix._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteTransportShape",
+				"owner": "Inv48.QuoteTransport.checkedSuffix",
+				"ownerUses": true,
+				"type": "1633791312"
+			},
+			{
+				"axiom": "Inv48.ReportingGuardFrame.actualGuard._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ReportingGuardFrameSource",
+				"owner": "Inv48.ReportingGuardFrame.actualGuard",
+				"ownerUses": true,
+				"type": "3442515506"
+			},
+			{
+				"axiom": "Inv48.RequestPrologue.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestPrologueCertificate",
+				"owner": "Inv48.RequestPrologue.checkedSource",
+				"ownerUses": true,
+				"type": "3112318953"
+			},
+			{
+				"axiom": "Inv48.RequestPrologue.quoteMetadata._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestPrologueShape",
+				"owner": "Inv48.RequestPrologue.quoteMetadata",
+				"ownerUses": true,
+				"type": "840125281"
+			},
+			{
+				"axiom": "Inv48.RequestQuote.checkedCall._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RequestQuoteShape",
+				"owner": "Inv48.RequestQuote.checkedCall",
+				"ownerUses": true,
+				"type": "2453334343"
+			},
+			{
+				"axiom": "Inv48.SimpleWrapperArgs.checkedGetter._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48SimpleWrapperArgsCore",
+				"owner": "Inv48.SimpleWrapperArgs.checkedGetter",
+				"ownerUses": true,
+				"type": "1934631765"
+			},
+			{
+				"axiom": "Inv48.SimpleWrapperArgs.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48SimpleWrapperArgsSource",
+				"owner": "Inv48.SimpleWrapperArgs.checkedSource",
+				"ownerUses": true,
+				"type": "2421643201"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "Inv48.WholeQuote.bodyCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteShape",
+				"owner": "Inv48.WholeQuote.bodyCertified",
+				"ownerUses": true,
+				"type": "3810870602"
+			},
+			{
+				"axiom": "Inv48.WholeQuoteEvents.silenceChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteEventsCuts",
+				"owner": "Inv48.WholeQuoteEvents.silenceChecked",
+				"ownerUses": true,
+				"type": "3729618123"
+			},
+			{
+				"axiom": "Inv48.WrapperArgs.checkedSource._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WrapperArgsSource",
+				"owner": "Inv48.WrapperArgs.checkedSource",
+				"ownerUses": true,
+				"type": "1319715055"
+			},
+			{
+				"axiom": "Inv48.WrapperTraversal.bothPlans._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WrapperTraversalSource",
+				"owner": "Inv48.WrapperTraversal.bothPlans",
+				"ownerUses": true,
+				"type": "2618060045"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorFits._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorFits",
+				"ownerUses": true,
+				"type": "1995345711"
+			},
+			{
+				"axiom": "LiquidationBody.hoistEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedWholeEval",
+				"owner": "LiquidationBody.hoistEval",
+				"ownerUses": true,
+				"type": "3319708312"
+			},
+			{
+				"axiom": "LiquidationBody.signatureChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedLibrarySignature",
+				"owner": "LiquidationBody.signatureChecked",
+				"ownerUses": true,
+				"type": "3869222875"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.floor._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.floor",
+				"ownerUses": true,
+				"type": "2181594847"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.product._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.product",
+				"ownerUses": true,
+				"type": "542027860"
+			},
+			{
+				"axiom": "LiquidationLibrary.uncertaintyEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedUncertainty",
+				"owner": "LiquidationLibrary.uncertaintyEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32RoundingHelper",
+				"owner": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation",
+				"ownerUses": true,
+				"type": "3361026754"
+			},
+			{
+				"axiom": "_private.Inv39Model.0.Inv39.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39Model",
+				"owner": "_private.Inv39Model.0.Inv39.present",
+				"ownerUses": true,
+				"type": "3190335731"
+			},
+			{
+				"axiom": "_private.Inv39SupplyFields.0.Inv39.layoutPass._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39SupplyFields",
+				"owner": "_private.Inv39SupplyFields.0.Inv39.layoutPass",
+				"ownerUses": true,
+				"type": "3501126904"
+			},
+			{
+				"axiom": "_private.Inv39TransferBinding.0.Inv39.Transfer.verified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv39TransferBinding",
+				"owner": "_private.Inv39TransferBinding.0.Inv39.Transfer.verified",
+				"ownerUses": true,
+				"type": "1283810796"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.FinalObservedTransfer.suffixExact": {
+		"native": [
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.CollateralMinimum.aggregateCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CollateralMinimumCore",
+				"owner": "Inv48.CollateralMinimum.aggregateCertified",
+				"ownerUses": true,
+				"type": "4087466304"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "Inv48.WholeQuote.bodyCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48WholeQuoteShape",
+				"owner": "Inv48.WholeQuote.bodyCertified",
+				"ownerUses": true,
+				"type": "3810870602"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.RawPriceMonotone.decodedComparison": {
+		"native": [
+			{
+				"axiom": "GuardRecovery.checked_library_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationGuardLibraryShape",
+				"owner": "GuardRecovery.checked_library_body",
+				"ownerUses": true,
+				"type": "4237577021"
+			},
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.PositiveABI.metadataChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveABI",
+				"owner": "Inv48.PositiveABI.metadataChecked",
+				"ownerUses": true,
+				"type": "2149351745"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "249163743"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "3852983667"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "2250775785"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "4182328927"
+			},
+			{
+				"axiom": "Inv48.Public.checked_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PublicShape",
+				"owner": "Inv48.Public.checked_body",
+				"ownerUses": true,
+				"type": "355037297"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorFits._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorFits",
+				"ownerUses": true,
+				"type": "1995345711"
+			},
+			{
+				"axiom": "LiquidationBody.hoistEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedWholeEval",
+				"owner": "LiquidationBody.hoistEval",
+				"ownerUses": true,
+				"type": "3319708312"
+			},
+			{
+				"axiom": "LiquidationBody.signatureChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedLibrarySignature",
+				"owner": "LiquidationBody.signatureChecked",
+				"ownerUses": true,
+				"type": "3869222875"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.floor._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.floor",
+				"ownerUses": true,
+				"type": "2181594847"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.product._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.product",
+				"ownerUses": true,
+				"type": "542027860"
+			},
+			{
+				"axiom": "LiquidationLibrary.uncertaintyEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedUncertainty",
+				"owner": "LiquidationLibrary.uncertaintyEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32RoundingHelper",
+				"owner": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation",
+				"ownerUses": true,
+				"type": "3361026754"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.RawPriceMonotone.exportComparison": {
+		"native": [
+			{
+				"axiom": "GuardRecovery.checked_library_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationGuardLibraryShape",
+				"owner": "GuardRecovery.checked_library_body",
+				"ownerUses": true,
+				"type": "4237577021"
+			},
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.PositiveABI.metadataChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveABI",
+				"owner": "Inv48.PositiveABI.metadataChecked",
+				"ownerUses": true,
+				"type": "2149351745"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "249163743"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "3852983667"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "2250775785"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "4182328927"
+			},
+			{
+				"axiom": "Inv48.Public.checked_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PublicShape",
+				"owner": "Inv48.Public.checked_body",
+				"ownerUses": true,
+				"type": "355037297"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorFits._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorFits",
+				"ownerUses": true,
+				"type": "1995345711"
+			},
+			{
+				"axiom": "LiquidationBody.hoistEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedWholeEval",
+				"owner": "LiquidationBody.hoistEval",
+				"ownerUses": true,
+				"type": "3319708312"
+			},
+			{
+				"axiom": "LiquidationBody.signatureChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedLibrarySignature",
+				"owner": "LiquidationBody.signatureChecked",
+				"ownerUses": true,
+				"type": "3869222875"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.floor._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.floor",
+				"ownerUses": true,
+				"type": "2181594847"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.product._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.product",
+				"ownerUses": true,
+				"type": "542027860"
+			},
+			{
+				"axiom": "LiquidationLibrary.uncertaintyEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedUncertainty",
+				"owner": "LiquidationLibrary.uncertaintyEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32RoundingHelper",
+				"owner": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation",
+				"ownerUses": true,
+				"type": "3361026754"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.RawPriceMonotone.observationFromRaw": {
+		"native": [
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.CollateralMinimum.aggregateCertified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CollateralMinimumCore",
+				"owner": "Inv48.CollateralMinimum.aggregateCertified",
+				"ownerUses": true,
+				"type": "4087466304"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.MinimumSuccessInvert.firstRoute._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimumSuccessInvertSites",
+				"owner": "Inv48.MinimumSuccessInvert.firstRoute",
+				"ownerUses": true,
+				"type": "1946906969"
+			},
+			{
+				"axiom": "Inv48.MinimumSuccessInvert.secondRoute._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimumSuccessInvertSites",
+				"owner": "Inv48.MinimumSuccessInvert.secondRoute",
+				"ownerUses": true,
+				"type": "2566437275"
+			},
+			{
+				"axiom": "Inv48.ModelNoRaw.functionsFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ModelNoRaw",
+				"owner": "Inv48.ModelNoRaw.functionsFree",
+				"ownerUses": true,
+				"type": "402973351"
+			},
+			{
+				"axiom": "Inv48.ModelNoRaw.tableFree._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48ModelNoRaw",
+				"owner": "Inv48.ModelNoRaw.tableFree",
+				"ownerUses": true,
+				"type": "845302747"
+			},
+			{
+				"axiom": "Inv48.PositiveABI.metadataChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveABI",
+				"owner": "Inv48.PositiveABI.metadataChecked",
+				"ownerUses": true,
+				"type": "2149351745"
+			},
+			{
+				"axiom": "Inv48.Public.checked_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PublicShape",
+				"owner": "Inv48.Public.checked_body",
+				"ownerUses": true,
+				"type": "355037297"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.RawPriceMonotone.outputDecoded": {
+		"native": [
+			{
+				"axiom": "Inv48.Public.checked_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PublicShape",
+				"owner": "Inv48.Public.checked_body",
+				"ownerUses": true,
+				"type": "355037297"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	},
+	"Inv48.RawPriceMonotone.recover": {
+		"native": [
+			{
+				"axiom": "GuardRecovery.checked_library_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationGuardLibraryShape",
+				"owner": "GuardRecovery.checked_library_body",
+				"ownerUses": true,
+				"type": "4237577021"
+			},
+			{
+				"axiom": "Inv32Newton.initial._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.initial",
+				"ownerUses": true,
+				"type": "2781869253"
+			},
+			{
+				"axiom": "Inv32Newton.lowbitOfOdd._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32ExecutionBridge",
+				"owner": "Inv32Newton.lowbitOfOdd",
+				"ownerUses": true,
+				"type": "2965845382"
+			},
+			{
+				"axiom": "Inv32PanicChoice.computes._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32PanicChoice",
+				"owner": "Inv32PanicChoice.computes",
+				"ownerUses": true,
+				"type": "2332464843"
+			},
+			{
+				"axiom": "Inv32ProductValues.biggest._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32ProductValues",
+				"owner": "Inv32ProductValues.biggest",
+				"ownerUses": true,
+				"type": "2912647412"
+			},
+			{
+				"axiom": "Inv32WideEntry.lowBitPos._native.bv_decide.ax_1",
+				"closed": true,
+				"kind": "bv_decide",
+				"module": "Inv32WideEntry",
+				"owner": "Inv32WideEntry.lowBitPos",
+				"ownerUses": true,
+				"type": "4092198849"
+			},
+			{
+				"axiom": "Inv48.CloneGetters.checked_getters._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48CloneGettersCert",
+				"owner": "Inv48.CloneGetters.checked_getters",
+				"ownerUses": true,
+				"type": "410571771"
+			},
+			{
+				"axiom": "Inv48.FeedBinding.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48RoundedTableCheck",
+				"owner": "Inv48.FeedBinding.certified",
+				"ownerUses": true,
+				"type": "3366653593"
+			},
+			{
+				"axiom": "Inv48.Minima.TableCheck.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48MinimaTableCheck",
+				"owner": "Inv48.Minima.TableCheck.certified",
+				"ownerUses": true,
+				"type": "955433055"
+			},
+			{
+				"axiom": "Inv48.PositiveABI.metadataChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveABI",
+				"owner": "Inv48.PositiveABI.metadataChecked",
+				"ownerUses": true,
+				"type": "2149351745"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "249163743"
+			},
+			{
+				"axiom": "Inv48.PositiveMax.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveMaxShape",
+				"owner": "Inv48.PositiveMax.linked",
+				"ownerUses": true,
+				"type": "3852983667"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "2250775785"
+			},
+			{
+				"axiom": "Inv48.PositiveTernary.linked._native.native_decide.ax_2",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PositiveTernaryLink",
+				"owner": "Inv48.PositiveTernary.linked",
+				"ownerUses": true,
+				"type": "4182328927"
+			},
+			{
+				"axiom": "Inv48.Public.checked_body._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48PublicShape",
+				"owner": "Inv48.Public.checked_body",
+				"ownerUses": true,
+				"type": "355037297"
+			},
+			{
+				"axiom": "Inv48.Source.present._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48Model",
+				"owner": "Inv48.Source.present",
+				"ownerUses": true,
+				"type": "3735978177"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "LiquidationBody.denominatorFits._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedOperands",
+				"owner": "LiquidationBody.denominatorFits",
+				"ownerUses": true,
+				"type": "1995345711"
+			},
+			{
+				"axiom": "LiquidationBody.hoistEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedWholeEval",
+				"owner": "LiquidationBody.hoistEval",
+				"ownerUses": true,
+				"type": "3319708312"
+			},
+			{
+				"axiom": "LiquidationBody.signatureChecked._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedLibrarySignature",
+				"owner": "LiquidationBody.signatureChecked",
+				"ownerUses": true,
+				"type": "3869222875"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.floor._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.floor",
+				"ownerUses": true,
+				"type": "2181594847"
+			},
+			{
+				"axiom": "LiquidationLibrary.MathLinks.product._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedMathLinks",
+				"owner": "LiquidationLibrary.MathLinks.product",
+				"ownerUses": true,
+				"type": "542027860"
+			},
+			{
+				"axiom": "LiquidationLibrary.uncertaintyEval._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48LiquidationVerifiedUncertainty",
+				"owner": "LiquidationLibrary.uncertaintyEval",
+				"ownerUses": true,
+				"type": "2551442876"
+			},
+			{
+				"axiom": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32BoolHelper",
+				"owner": "_private.Inv32BoolHelper.0.Inv32BoolHelper.computed",
+				"ownerUses": true,
+				"type": "2132084458"
+			},
+			{
+				"axiom": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32Mul512",
+				"owner": "_private.Inv32Mul512.0.Inv32Mul512.impossibleBranch",
+				"ownerUses": true,
+				"type": "3654923019"
+			},
+			{
+				"axiom": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv32RoundingHelper",
+				"owner": "_private.Inv32RoundingHelper.0.Inv32RoundingHelper.operation",
+				"ownerUses": true,
+				"type": "3361026754"
+			},
+			{
+				"axiom": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified._native.native_decide.ax_1",
+				"closed": true,
+				"kind": "native_decide",
+				"module": "Inv48QuoteWideBoundsLinks",
+				"owner": "_private.Inv48QuoteWideBoundsLinks.0.Inv48.QuoteWideBounds.certified",
+				"ownerUses": true,
+				"type": "1356489696"
+			}
+		],
+		"standard": ["Classical.choice", "Quot.sound", "propext"]
+	}
+}

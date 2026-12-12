@@ -1,0 +1,18 @@
+{
+	"ShareToken": {
+		"bytecode": "8b82ac6baea579e9084c3f8ac1dddfdf0324c2e0a5ca6484b3577e935d7c1340",
+		"deployedBytecode": "ad7e7cacd577e4a48afcba8a58c6fdd45b625444632972d21a60c839c46a25b0"
+	},
+	"SecurityPoolSettlementBook": {
+		"bytecode": "04db63b59b15d22c7eae74e36d10211947d822e25d1cfc6ccf535dff82dd18e7",
+		"deployedBytecode": "36716ed67aa96db404f14ebed6d8dfcb44806948336aca0bcc702d98385b7efb"
+	},
+	"SecurityPoolForkCoordinator": {
+		"bytecode": "f33dbe3cbf2d2ca820aa520c076eef05c03664fae6e5f588e0958cf258d16d4d",
+		"deployedBytecode": "53ec61d287ecd4e0770a48600d83ecce4d5cada9b6e4b7f8a8e261b8336363ac"
+	},
+	"ShareTokenRecoveryTestPool": {
+		"bytecode": "0631d3c70193653bc00e05ee46540a7d57e267c8bed8a222ad13832d162a63b5",
+		"deployedBytecode": "4961f0178e6723b7cab1631fe21a08fc99c1d4466de084acdef9ab2b688e849f"
+	}
+}

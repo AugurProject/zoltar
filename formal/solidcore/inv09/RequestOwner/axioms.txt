@@ -1,0 +1,5 @@
+'Inv09.RequestOwner.dispatch_ready' depends on axioms: [propext]
+'Inv09.RequestOwner.promote_project' depends on axioms: [propext, Quot.sound]
+'Inv09.RequestOwner.selected_at_return' depends on axioms: [propext]
+'Inv09.RequestOwner.contributes.cursor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv09.RequestOwner.healthy_partial_return' depends on axioms: [propext, Classical.choice, Quot.sound]

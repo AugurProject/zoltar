@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+repo=$(git -C "$here" rev-parse --show-toplevel)
+lean=$(realpath "$(command -v "${LEAN:-lean}")")
+solc=$(realpath "$(command -v "${SOLC_039:-solc-0.8.39}")")
+[[ $("$lean" --version) == 'Lean (version 4.36.0,'* ]]
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+unset LEAN_SRC_PATH
+export LEAN_PATH="$work"
+python3 -IB "$here/../Passive/bind.py" "$repo" "$solc" > Inv66Source.lean
+python3 -IB - "$here/../../inv07/Inv07Proved.lean" > Inv07Residual.lean <<'PY'
+from pathlib import Path
+import re
+import sys
+
+helper, = re.findall(r'^private (theorem residual .*?)(?=\n\n/--)', Path(sys.argv[1]).read_text(), re.M | re.S)
+print(f'import Lean\nnamespace Inv07\n{helper}\nend Inv07')
+PY
+cp "$here/../../inv66/Inv66.lean" "$here/../../inv07/Current/Current.lean" .
+mv Current.lean Inv07Current.lean
+cp "$here/../Inv67.lean" .
+for module in Inv66Source Inv66 Inv07Residual Inv07Current Inv67; do
+  "$lean" -DwarningAsError=true -o "$module.olean" "$module.lean" > "$module.log"
+done
+for module in Maturity/Reachability Portfolio/Model Portfolio/Proof Reservation/Proof Deposits/Accounting \
+    Frozen/Accounting Combined/Accounting PooledFrozen/Accounting PooledRun/Accounting \
+    PublicQuote/Correspondence PooledQuote/Correspondence Passive/Passive; do
+  mkdir -p "$(dirname "$module")"
+  "$lean" -DwarningAsError=true --root="$here/.." -o "$module.olean" "$here/../$module.lean" > "$module.log"
+done
+"$lean" -DwarningAsError=true "$here/Rounding.lean" | tee reports
+diff -u "$here/axioms.txt" reports

@@ -1,0 +1,1185 @@
+{
+	"schema": 1,
+	"base": "ee2ea6e5955001ad2e73426e71a6f83e96d78fa8",
+	"entries": [
+		{
+			"path": "formal/solidcore/inv11/ChildSlots/README.md",
+			"historical": "ddd49522aa5c39186e332c65dcc4231a416b6a5dbf78b44edbc3246b6b5d8e6a",
+			"base": "2caec6d5be48bd84d8d6e5c830a143c25d0dce4085ee4805cbb28e1dfe141034",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["465ebb92f130d693198d33bdc61a204feffa4ca2", "f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "Replay instructions now name the immutable SolidCore revision instead of the patched base."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossShare/imports.sha256",
+			"historical": "4278cd2e7e2f4c9991a3b004966e41eaac95d3b62937a3d9759429ae16f8fe52",
+			"base": "99eb2ca6cc8c8e4e1ec9157d5e4de69c2fd6746b18427505cd053204b3144381",
+			"kind": "pin-refresh",
+			"commits": ["39eaa454330454998fe67e5ddb28007cf0336842"],
+			"revisions": ["465ebb92f130d693198d33bdc61a204feffa4ca2", "f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "62fe9e7f1b0c558404bf40e590773a0c80cd72fc", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "Only the Choices.lean digest changes, to the bridged proof-refactor bytes."
+		},
+		{
+			"path": "formal/solidcore/inv12/Choices/Choices.lean",
+			"historical": "7f7f01305c217223faf5129cbebaaf5d0da4097e67ff1cdb61317eb4709900c9",
+			"base": "d1424c8bfa4a58ce856e61a1bcf5af6df7f055a0f22664c8007871038f1ad36e",
+			"kind": "proof-refactor",
+			"commits": ["39eaa454330454998fe67e5ddb28007cf0336842"],
+			"revisions": ["465ebb92f130d693198d33bdc61a204feffa4ca2", "f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "62fe9e7f1b0c558404bf40e590773a0c80cd72fc", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "One hunk inside the proof of private theorem totals_step; no statement or definition changes."
+		},
+		{
+			"path": "formal/solidcore/inv22/replay.py",
+			"historical": "e0767761b28720aaa3597f2e958de0903a8d803387e6fa018ffcdbfea6446868",
+			"base": "8b6d4055a9333771c597775a9fa536d67dc1da71498a6e6037028e6f29312067",
+			"kind": "compiler-pin",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["465ebb92f130d693198d33bdc61a204feffa4ca2", "f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "SolidCore pin 6f899b8 to 9af8f8d and the matching error text."
+		},
+		{
+			"path": "formal/solidcore/inv62/replay.py",
+			"historical": "96330bba5b5527d9857dfc3214a6fbab943eb03c3a90c2e0aeaca1a256878cf7",
+			"base": "3d9c2b79c30174a7fc132dd273c40460ec5d61c01a94b507dc60f908b0e19e0a",
+			"kind": "compiler-pin",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["465ebb92f130d693198d33bdc61a204feffa4ca2", "f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "SolidCore pin 6f899b8 to 9af8f8d."
+		},
+		{
+			"path": "formal/solidcore/inv12/Journal/README.md",
+			"historical": "62cf6380dd11852e0497bd8afe6172ab3cb8ba06326ee45bc8f5a6216cebf3d9",
+			"base": "8765b15b6ad17a2be46ea5cf86ef9ef3fc312c200e1d1c6ad6529bffe54754a5",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "Replay instructions name the immutable SolidCore revision."
+		},
+		{
+			"path": "formal/solidcore/inv16/Catalogue/README.md",
+			"historical": "71bef65a83a152ee547221e338e1e7bcd1f2f2d28e5aa5ddf77c49dbaaffa459",
+			"base": "00028bb8ea94b0336444b26d0b9680dbe505359709ffcf87277e1e7d1c40eec3",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["465ebb92f130d693198d33bdc61a204feffa4ca2", "f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "Replay instructions name the immutable SolidCore revision."
+		},
+		{
+			"path": "formal/solidcore/inv16/NativePrepare/README.md",
+			"historical": "16a52dd9607bcc879ead30eab961d2a1e89429f13955ed70c95eaceb8b7d00eb",
+			"base": "d3403e2e45a28f149cbc5a874db95659d38f6431ebfa5148fb9fef57f74fd875",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "Build instructions drop the removed SolidCore patch step."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchStart/README.md",
+			"historical": "c78cc07bd3a1bb8cf0c7c3e933000fdaf3caf620da15316b440964f25b57b7af",
+			"base": "c4642f41755c6c6ce3d96b82f77b7be906ff97bb82d8d84779d52acafd041a34",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "41b3b1b8786a3c681af4882a4214b62e5508f9c1"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "Setup text: compiler build reference and proof-baseline object wording."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/README.md",
+			"historical": "91d899f2ad4fe131f3e58e67f27940ae65ecc1635b69d6ccace046fce597531e",
+			"base": "1cc043c4ffc298a03c2dd1608e8e2035e1c52ab3264c921dbe12b552ee437d93",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "41b3b1b8786a3c681af4882a4214b62e5508f9c1"],
+			"revisions": ["f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "Setup text: immutable DarkFlorist checkout replaces clone, patch and apply."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/replay.py",
+			"historical": "f574785d20edd4444261ca9b96c75935b3533d171435bfaa37c8237ee2eb9645",
+			"base": "5742efdab4dbdbdd69ed5cbf7fc4f22ddee08d301d89a68cd98c33e44c4d36be",
+			"kind": "compiler-pin",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["f1d6ec0a03ba8064eb0f97b163c0c4b08978e72e", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"reason": "CORE_REV 6f899b8 to c7ac0c7; no other change."
+		},
+		{
+			"path": "formal/solidcore/inv12/CommittedAllocation/CommittedAllocation.lean",
+			"historical": "0539e8da87a0e3bd620b6fd90ba72507e04ab0c1ea1c935a0ffb8ed07e9b8dd1",
+			"base": "eb28f92627ba3adae2cd59acd117203f61ddc625446ae0f0a43fb5bcce18b8c4",
+			"kind": "proof-refactor",
+			"commits": ["39eaa454330454998fe67e5ddb28007cf0336842"],
+			"revisions": ["4d1c70a49e0753255fa42c04c5fec2d5414572a4"],
+			"reason": "Proof-body rewrites in private slotEvents and inside the proof of firstRecovery; statements unchanged."
+		},
+		{
+			"path": "formal/solidcore/inv12/CommittedAllocation/README.md",
+			"historical": "e460e69b21d95e814ac4654fe4a6076900e6e75341ac881606494dcd26fbc7de",
+			"base": "0cfe333ce74a0d8a2c1d49cad51e1f6866210096efc2ed90c978b53eda53fc0b",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "41b3b1b8786a3c681af4882a4214b62e5508f9c1"],
+			"revisions": ["4d1c70a49e0753255fa42c04c5fec2d5414572a4"],
+			"reason": "Setup text: immutable DarkFlorist checkout replaces clone, patch and apply."
+		},
+		{
+			"path": "formal/solidcore/inv22/README.md",
+			"historical": "c6a50cbf9ccc9f37039fc1a8a1e183db3150657e39e6083ec01ac2093f63f26d",
+			"base": "9318928c21b17d34166ab3543abefcc429820eca811c84dbc8f0ff21d0eb3b29",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "41b3b1b8786a3c681af4882a4214b62e5508f9c1"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Setup text: pinned SolidCore checkout replaces the patched one."
+		},
+		{
+			"path": "formal/solidcore/inv62/README.md",
+			"historical": "c6a652779ea11fa289e3d709957a7fbe872049eb648162d7d0994b9236713668",
+			"base": "c374923cb86a70244e1e319b2a96220b1b24b59ee9bdb470b391e4cabe08f2db",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Setup text: immutable SolidCore revision replaces the patched base."
+		},
+		{
+			"path": "formal/solidcore/inv42/deps/MaturityMismatch.lean",
+			"historical": "197d0d06f3d50b4260de315d5995b96c90db1dd9930448e4de52ed4198230957",
+			"base": "ca5098623c252c58ab220aeebe1d21f93eeceb9337604b9edb13f727ac92cb0e",
+			"kind": "proof-refactor",
+			"commits": ["08c66d30d2be4bffeda0dd18fbd87c2465e2ad0b", "39eaa454330454998fe67e5ddb28007cf0336842"],
+			"revisions": ["55563156b6884ba15ed23246d398b50d50270369"],
+			"reason": "Removes one comment and inlines one rewrite step inside the proof of child_entry_slot."
+		},
+		{
+			"path": "formal/solidcore/inv12/PartialChoiceExecution/README.md",
+			"historical": "96bf85982bd994b58683082f64de57c2684eebe9aac81077f366601c5f3e50f2",
+			"base": "80c7494ba13a653c4684aa4388a419ecd26d6abda0c80f638a457860c574871a",
+			"kind": "documentation",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["6ec1efa9678d4f961e5630d629e8aafde644f69f"],
+			"reason": "Setup text: pinned SolidCore build replaces the patched one."
+		},
+		{
+			"path": "formal/solidcore/inv58/OpeningReads/replay.py",
+			"historical": "0c26006287226bc676c83f31d5607df7be258af889d56e0be9444dc527961e14",
+			"base": "22d8405d2700dd792db2c4df755dfb94d93c20db6fc2e454aa08ee1c85ea8d37",
+			"kind": "checker-extension",
+			"commits": ["e1cc4a3607dc6e65d17148bda54ba475cc0833b7"],
+			"revisions": ["e7bc73a447afe4be33589ea130c8313536ff07eb"],
+			"reason": "Adds compilation of the shared ChildRepHistoryExample fixture; no existing check changes."
+		},
+		{
+			"path": "formal/solidcore/inv09/LeafWriters/LeafWriters.lean",
+			"historical": null,
+			"base": "971384b9eb3c743502988da1926434ed92d1429d359bb0d19621794905ce3cd5",
+			"kind": "added-after-baseline",
+			"commits": ["019f9fc495821e9f28599f1877b0b1dece7f4682"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/LeafWriters/README.md",
+			"historical": null,
+			"base": "b5b1d1ebfd1f67e8f00ab876a990ba279adfae252925cb9a8470f18d870269d5",
+			"kind": "added-after-baseline",
+			"commits": ["019f9fc495821e9f28599f1877b0b1dece7f4682"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/LeafWriters/axioms.txt",
+			"historical": null,
+			"base": "4db0f867b04871a6e04fb09f9592567e9c6374cb21dc00baf45ec4a87f65aaa4",
+			"kind": "added-after-baseline",
+			"commits": ["019f9fc495821e9f28599f1877b0b1dece7f4682"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/LeafWriters/replay.py",
+			"historical": null,
+			"base": "ee8eb5f661823307f67219f3ba600f76a1fb31812d5328bd9fd52c0d4b4d1efd",
+			"kind": "added-after-baseline",
+			"commits": ["019f9fc495821e9f28599f1877b0b1dece7f4682"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/LeafWriters/writers.txt",
+			"historical": null,
+			"base": "b46fd074664d55dc1824d7cb525cb86315e9200668570e89f2f18e827490f0ec",
+			"kind": "added-after-baseline",
+			"commits": ["019f9fc495821e9f28599f1877b0b1dece7f4682"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/QueuedOrder/Origin.lean",
+			"historical": null,
+			"base": "3ab22928164ca7b51492d37f10f5047dc2c3cf54af12f3cda86f77e8a24940e3",
+			"kind": "added-after-baseline",
+			"commits": ["aa5c5120edc8e96a8c49205b55f8b8e5057f9f05"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/QueuedOrder/QueuedOrder.lean",
+			"historical": null,
+			"base": "b7d782e29adf7ba6b5ec623754420fd842d5968a6b92c28b81a78dceab64536e",
+			"kind": "added-after-baseline",
+			"commits": ["aa5c5120edc8e96a8c49205b55f8b8e5057f9f05"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/QueuedOrder/README.md",
+			"historical": null,
+			"base": "2b215ad7503298e016b967668ad8a3ec9430bcea67cb52a64bcd060d2071acf5",
+			"kind": "added-after-baseline",
+			"commits": ["aa5c5120edc8e96a8c49205b55f8b8e5057f9f05"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/QueuedOrder/replay.py",
+			"historical": null,
+			"base": "176847e069082cbfad22e8aeb25df9db2cf85fff00b31cea13f23311e47e28b8",
+			"kind": "added-after-baseline",
+			"commits": ["aa5c5120edc8e96a8c49205b55f8b8e5057f9f05"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/ReadyExecution/Audit.lean",
+			"historical": null,
+			"base": "7c938594eea11016beb3cb12da5bdc4eedf8b66bd8a876f6bcc46c6d178269f0",
+			"kind": "added-after-baseline",
+			"commits": ["3d33b18a28ba4ebd2c09eab5bd99803631539a32"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/ReadyExecution/Execution.lean",
+			"historical": null,
+			"base": "5d3ac1be7ac5160f14eb27c6cfd5bcb5173dd52c8323bdc5e69c24b37910babc",
+			"kind": "added-after-baseline",
+			"commits": ["3d33b18a28ba4ebd2c09eab5bd99803631539a32"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/ReadyExecution/Getters.lean",
+			"historical": null,
+			"base": "b7ad8687ca2726fbf7513acf02c6f9df6b604da76433ae9824196fe838c71db4",
+			"kind": "added-after-baseline",
+			"commits": ["3d33b18a28ba4ebd2c09eab5bd99803631539a32"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/ReadyExecution/README.md",
+			"historical": null,
+			"base": "b8dda8efab1e283093ec99b9d3c1fb352396523be8696efee4de82829016707a",
+			"kind": "added-after-baseline",
+			"commits": ["3d33b18a28ba4ebd2c09eab5bd99803631539a32"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/ReadyExecution/ReadyFixture.sol",
+			"historical": null,
+			"base": "ca28d6456e555eb39295dc6335d429d5a356cbcbbece3bd8382f82c81156d8e4",
+			"kind": "added-after-baseline",
+			"commits": ["3d33b18a28ba4ebd2c09eab5bd99803631539a32"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/ReadyExecution/replay.py",
+			"historical": null,
+			"base": "ccf4b1407224115011452df9679a8386e4450f4c4cbf9537f2825e354c3ed7a2",
+			"kind": "added-after-baseline",
+			"commits": ["3d33b18a28ba4ebd2c09eab5bd99803631539a32"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RequestOwner/Audit.lean",
+			"historical": null,
+			"base": "fb39c8595be4bd25acde5f915b734560fec30fc11d203257da35c10580914ab2",
+			"kind": "added-after-baseline",
+			"commits": ["e77032bc4f200ce2efe482ef4c44323254d54aaf"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RequestOwner/Cohorts.lean",
+			"historical": null,
+			"base": "4fbf22ed831114986793a5afa39c17334343d8b5fcf501467370041bf1896e07",
+			"kind": "added-after-baseline",
+			"commits": ["e77032bc4f200ce2efe482ef4c44323254d54aaf"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RequestOwner/Dispatch.lean",
+			"historical": null,
+			"base": "fdc2d34f9a68983d9c548de751dc6d72546b40e70f82fa2c3a52c80622591343",
+			"kind": "added-after-baseline",
+			"commits": ["e77032bc4f200ce2efe482ef4c44323254d54aaf"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RequestOwner/README.md",
+			"historical": null,
+			"base": "ed859a76f01f3795db73fe9114500e1f48ab52ff40933d46b7190c25df328a85",
+			"kind": "added-after-baseline",
+			"commits": ["e77032bc4f200ce2efe482ef4c44323254d54aaf"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RequestOwner/RequestOwner.lean",
+			"historical": null,
+			"base": "43006cdb1e7f0e5f9f53b2c13aab4a57811a6b08352a87f8af7c58504a0294df",
+			"kind": "added-after-baseline",
+			"commits": ["e77032bc4f200ce2efe482ef4c44323254d54aaf"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RequestOwner/axioms.txt",
+			"historical": null,
+			"base": "d9b4e1a7cba16e3653f14c76155faaa0d95193c564f61fa89aba7dec4d7d55af",
+			"kind": "added-after-baseline",
+			"commits": ["e77032bc4f200ce2efe482ef4c44323254d54aaf"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RequestOwner/replay.py",
+			"historical": null,
+			"base": "cdfa6ca1e7a8959bbd0f38a781bc3e54e0513e132bfc934cd61a2186fc088ad4",
+			"kind": "added-after-baseline",
+			"commits": ["e77032bc4f200ce2efe482ef4c44323254d54aaf"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/Accounting.lean",
+			"historical": null,
+			"base": "945d2f3bd28f27f686f6a00ea5171d10e12bfd3add455a2241e726efa6453fa9",
+			"kind": "added-after-baseline",
+			"commits": ["a152bae89b900df470c8e49c1b71ce7229a170af"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/Audit.lean",
+			"historical": null,
+			"base": "40aa236aec4ee20c7856c2305eb44a0d33c91f323d741653beca8b20b1c30654",
+			"kind": "added-after-baseline",
+			"commits": ["2249c681ffef07e3db9423f5944f938b440ec4ae", "a152bae89b900df470c8e49c1b71ce7229a170af", "e70d2f1e866d99519be57d90fd6d5f44d357839a"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/Examples.lean",
+			"historical": null,
+			"base": "f8f49252f5f2ac3f4c811d8c93a40297294a1ec3da2b87be861a61a50a74d331",
+			"kind": "added-after-baseline",
+			"commits": ["a152bae89b900df470c8e49c1b71ce7229a170af"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/Exports.lean",
+			"historical": null,
+			"base": "0522ba8ff440d92cb51f587f7ae446eda4753ba69768337d2ef331afb41ae3e1",
+			"kind": "added-after-baseline",
+			"commits": ["a152bae89b900df470c8e49c1b71ce7229a170af"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/README.md",
+			"historical": null,
+			"base": "219211bca7a907e74b3c426dddb491c72649f6f08d93689c314bbcc92d473369",
+			"kind": "added-after-baseline",
+			"commits": ["2249c681ffef07e3db9423f5944f938b440ec4ae", "a152bae89b900df470c8e49c1b71ce7229a170af", "e70d2f1e866d99519be57d90fd6d5f44d357839a"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/RequestReturn.lean",
+			"historical": null,
+			"base": "d75e6ec930efd10ad5a6ac5d6c1275cc395f494fdc820807fa64385f8e41e3f3",
+			"kind": "added-after-baseline",
+			"commits": ["2249c681ffef07e3db9423f5944f938b440ec4ae", "e70d2f1e866d99519be57d90fd6d5f44d357839a"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/Retained.lean",
+			"historical": null,
+			"base": "9818de360c3a400951adba927b726a75419689b6fce853b7722d4b16bdaab65b",
+			"kind": "added-after-baseline",
+			"commits": ["08c66d30d2be4bffeda0dd18fbd87c2465e2ad0b", "39eaa454330454998fe67e5ddb28007cf0336842", "a152bae89b900df470c8e49c1b71ce7229a170af"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/axioms.txt",
+			"historical": null,
+			"base": "b8b103c47b58cc1e8dc3973acb70e5e4b1f52ab1d7c3f5d62c127e2fd75f0cde",
+			"kind": "added-after-baseline",
+			"commits": ["2249c681ffef07e3db9423f5944f938b440ec4ae", "a152bae89b900df470c8e49c1b71ce7229a170af", "e70d2f1e866d99519be57d90fd6d5f44d357839a"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/RetirementAccounting/replay.py",
+			"historical": null,
+			"base": "fcea55af79cd80e9635155f31162f33fac6fe145d0857d6c81dc0d480509a29e",
+			"kind": "added-after-baseline",
+			"commits": ["2249c681ffef07e3db9423f5944f938b440ec4ae", "a152bae89b900df470c8e49c1b71ce7229a170af", "e70d2f1e866d99519be57d90fd6d5f44d357839a"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/SettledExports/Fixtures.lean",
+			"historical": null,
+			"base": "19ddd8626b6323f490e78a7f1e00634621e2b82049d2e842451ab76be2428327",
+			"kind": "added-after-baseline",
+			"commits": ["54f79323fc4810b9b24a6d0e1508f96904d53623"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/SettledExports/README.md",
+			"historical": null,
+			"base": "99e70252705863750e53c70d2eeb16d9a108397be58a2ce22b9e8e57cf7c42e6",
+			"kind": "added-after-baseline",
+			"commits": ["54f79323fc4810b9b24a6d0e1508f96904d53623"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/SettledExports/SettledExports.lean",
+			"historical": null,
+			"base": "5905cd3c2ddcbacf679393717e208031b34e6b3010540151e94983f882aff2ca",
+			"kind": "added-after-baseline",
+			"commits": ["54f79323fc4810b9b24a6d0e1508f96904d53623"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv09/SettledExports/replay.py",
+			"historical": null,
+			"base": "7cf9278438e95a9ab18238e8090c21d536cdcdd1783e87b7c947f48682c54a60",
+			"kind": "added-after-baseline",
+			"commits": ["54f79323fc4810b9b24a6d0e1508f96904d53623"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "0d3cbe291c87ae4d255f3e0950c8a9719c21a847", "4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees; ExportInventory diffs whole dependency trees; PendingHistory diffs whole dependency trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchAttribution/Audit.lean",
+			"historical": null,
+			"base": "4fb0fef4be852d0ed7e1afeb20ef411941d8f8cfdf199e92e5d22d3397d1a927",
+			"kind": "added-after-baseline",
+			"commits": ["771816cea2e9c115932a3b20aa59a86098d7ebe8"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchAttribution/BranchAttribution.lean",
+			"historical": null,
+			"base": "d219717a301afe88e386877e077b786e8d48e090bbfbdb5d7d24d90c71e97170",
+			"kind": "added-after-baseline",
+			"commits": ["771816cea2e9c115932a3b20aa59a86098d7ebe8"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchAttribution/README.md",
+			"historical": null,
+			"base": "5c2614e3d6d87550e321d8573f7ef63dd40a74a0271e4374f070cc0f552a716b",
+			"kind": "added-after-baseline",
+			"commits": ["771816cea2e9c115932a3b20aa59a86098d7ebe8"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchAttribution/axioms.txt",
+			"historical": null,
+			"base": "a337ed186aedd03870276aa93baabc0c00a4fa1b88b36dcbbc67759472388299",
+			"kind": "added-after-baseline",
+			"commits": ["771816cea2e9c115932a3b20aa59a86098d7ebe8"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchAttribution/replay.py",
+			"historical": null,
+			"base": "eaac2ef3f017a26beab0d30c18b470f1ac630d3b072d29e55ac70a3621f9561a",
+			"kind": "added-after-baseline",
+			"commits": ["771816cea2e9c115932a3b20aa59a86098d7ebe8"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchStart/BranchReadback.lean",
+			"historical": null,
+			"base": "b81a194ecae1b2dce21907033917968f0d88b72f678308977738c8976eaca248",
+			"kind": "added-after-baseline",
+			"commits": ["cbcc5fc2f87b6fad130ccc1e7f1e3f21ca622f51"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchStart/README.md",
+			"historical": null,
+			"base": "c4642f41755c6c6ce3d96b82f77b7be906ff97bb82d8d84779d52acafd041a34",
+			"kind": "added-after-baseline",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "41b3b1b8786a3c681af4882a4214b62e5508f9c1", "cbcc5fc2f87b6fad130ccc1e7f1e3f21ca622f51"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchStart/ReadbackFixture.lean",
+			"historical": null,
+			"base": "8a56835f2016454501acf65b724145e181489ab2e374a7871227c9b6cf5cd48a",
+			"kind": "added-after-baseline",
+			"commits": ["cbcc5fc2f87b6fad130ccc1e7f1e3f21ca622f51"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/BranchStart/replay.py",
+			"historical": null,
+			"base": "b1680f06e89576c59b8becf22c06202f7c88c048c85a67c43ccb16453ac30d4c",
+			"kind": "added-after-baseline",
+			"commits": ["cbcc5fc2f87b6fad130ccc1e7f1e3f21ca622f51"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/CashAllocation/CashAllocation.lean",
+			"historical": null,
+			"base": "08c13ec1473a0d4cb65f1369237b11c619eebd9927aae8664038210716c5b130",
+			"kind": "added-after-baseline",
+			"commits": ["6ec1efa9678d4f961e5630d629e8aafde644f69f"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/CashAllocation/README.md",
+			"historical": null,
+			"base": "e2e1f8082a6e70c67edf001a87479bd90aef0175ba32685f858e64b0964f720a",
+			"kind": "added-after-baseline",
+			"commits": ["6ec1efa9678d4f961e5630d629e8aafde644f69f"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/CashAllocation/replay.py",
+			"historical": null,
+			"base": "bbf7d1f842b0fe9ddb20327cbdc0c41bd99bc4eca604d0dbb3974f852ee68f12",
+			"kind": "added-after-baseline",
+			"commits": ["6ec1efa9678d4f961e5630d629e8aafde644f69f"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/CashAllocation/theorems.axioms",
+			"historical": null,
+			"base": "1b2dad05c46bbac52f77502fa606cf892dabea52a527ffe2a61b9e4f5fe61d3e",
+			"kind": "added-after-baseline",
+			"commits": ["6ec1efa9678d4f961e5630d629e8aafde644f69f"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/CashAllocation/writers.txt",
+			"historical": null,
+			"base": "439647e81c782bcf2a542c6af9f1203220ab0a13568e345037b4df78399aa3c6",
+			"kind": "added-after-baseline",
+			"commits": ["6ec1efa9678d4f961e5630d629e8aafde644f69f"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/ChoiceWrites/ChoiceMachine.lean",
+			"historical": null,
+			"base": "a5fecf5f2ff39c11eeb4cee3a640e3cfdec3f76cc1ffa4208c190fbede546aef",
+			"kind": "added-after-baseline",
+			"commits": ["74859c3a6a87d1c6c12934b5fcd9f17f268799e0"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/ChoiceWrites/ChoiceWrites.lean",
+			"historical": null,
+			"base": "981f16b3ce84fa938c9ef30b9bf2d3aca3deb25a690ad1c12f603e37762fe073",
+			"kind": "added-after-baseline",
+			"commits": ["74859c3a6a87d1c6c12934b5fcd9f17f268799e0"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/ChoiceWrites/Examples.lean",
+			"historical": null,
+			"base": "6a6a38f241ff4fcb0d113500e5c9524f42f3ead35d98f1a9916f8bb1dc8d4c4d",
+			"kind": "added-after-baseline",
+			"commits": ["74859c3a6a87d1c6c12934b5fcd9f17f268799e0"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/ChoiceWrites/README.md",
+			"historical": null,
+			"base": "6e111531b4fc390074e9d7e31fff9e9285341432be4f4561ba5b9f6eb4e5a0da",
+			"kind": "added-after-baseline",
+			"commits": ["74859c3a6a87d1c6c12934b5fcd9f17f268799e0"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/ChoiceWrites/replay.py",
+			"historical": null,
+			"base": "e94ae9a4ed2be5e45e07dedc00b27e598ee181a8b65e15f8433b537878fa57dd",
+			"kind": "added-after-baseline",
+			"commits": ["74859c3a6a87d1c6c12934b5fcd9f17f268799e0"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/GrossBinding.axioms",
+			"historical": null,
+			"base": "a0591ca73f4f9ead0ace06f2451987d5c115c55e48cbf7328ecd2d8cc17d5ecd",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/GrossBinding.lean",
+			"historical": null,
+			"base": "de002536e05339abf9ee0ad14088180a230fd2f1e072837fbc861c65f7a4f05f",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/GrossExamples.axioms",
+			"historical": null,
+			"base": "6cf10d7f30922de00237d30a610148cd63a1facb0aec93b30ea9f1a081e0d854",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/GrossExamples.lean",
+			"historical": null,
+			"base": "35341feb7efc13436d864ef2de4ff5f9c08bd5d84ab718f72fc72726abd8475b",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/GrossExecution.axioms",
+			"historical": null,
+			"base": "6d52a1fe5c229cc971e19a3a573ede2a23493b49298d8799af6dc8acf6fccd6b",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/GrossExecution.lean",
+			"historical": null,
+			"base": "ae5d8ac696b5d5ab46f68774724e875566e7c65d79a23c22088635cb10f66b3b",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/README.md",
+			"historical": null,
+			"base": "1cc043c4ffc298a03c2dd1608e8e2035e1c52ab3264c921dbe12b552ee437d93",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee", "3cffea0a860e5698914ae65cbee6d9913cb61586", "41b3b1b8786a3c681af4882a4214b62e5508f9c1"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/lower.py",
+			"historical": null,
+			"base": "6f18c122fa5c47b3d0871c14a088e7e8a0a0fb15d103ebc397433d9c7115e76a",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/replay.py",
+			"historical": null,
+			"base": "5742efdab4dbdbdd69ed5cbf7fc4f22ddee08d301d89a68cd98c33e44c4d36be",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee", "3cffea0a860e5698914ae65cbee6d9913cb61586"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv11/GrossExecution/solidcore.sha256",
+			"historical": null,
+			"base": "01dbb8db9d4024694889a89bfc747acb0437e176fbe5ee0bd88009272b092f8b",
+			"kind": "added-after-baseline",
+			"commits": ["3b1d1d7de7a14a159123cc6136540968382d15ee"],
+			"revisions": ["01e67813d43a35c540fc41365e14bd09a9a0a4a8", "d34bf4232f0e9e89f292bf1be529fa4435046077"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExportInventory diffs whole dependency trees; FreezeInventory diffs whole inv11, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/BranchCount/BranchCount.lean",
+			"historical": null,
+			"base": "28be15cb96bf7e654524c7eb72f262afd0b6a907abf8010e296b20dbdc05abd7",
+			"kind": "added-after-baseline",
+			"commits": ["e947b2324ae1f9cbd09782773bc0dfa1e40dbadc"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/BranchCount/README.md",
+			"historical": null,
+			"base": "d5901dbf35013d127252c637eb6cc31918eea9bb9c744e822ffd4fa23374b2ff",
+			"kind": "added-after-baseline",
+			"commits": ["e947b2324ae1f9cbd09782773bc0dfa1e40dbadc"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/BranchCount/axioms.txt",
+			"historical": null,
+			"base": "21ecd0e45633e5f52272a61fe9d07123723601f3c27f982ff027ae6952522ef1",
+			"kind": "added-after-baseline",
+			"commits": ["e947b2324ae1f9cbd09782773bc0dfa1e40dbadc"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/BranchCount/replay.py",
+			"historical": null,
+			"base": "1d293076bd6e27a86280013feac4419d82a727ad55e31443bdfabba009addf0c",
+			"kind": "added-after-baseline",
+			"commits": ["e947b2324ae1f9cbd09782773bc0dfa1e40dbadc"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/CommittedAllocation/CommittedAllocation.lean",
+			"historical": null,
+			"base": "eb28f92627ba3adae2cd59acd117203f61ddc625446ae0f0a43fb5bcce18b8c4",
+			"kind": "added-after-baseline",
+			"commits": ["39eaa454330454998fe67e5ddb28007cf0336842", "817787ad72f1619008937566962181b7b76c538d"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/CommittedAllocation/Fixtures.lean",
+			"historical": null,
+			"base": "ce7be6260f355217ec7ec16f54830e69bd366807a157201dfcbfe5e42893ae61",
+			"kind": "added-after-baseline",
+			"commits": ["817787ad72f1619008937566962181b7b76c538d"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/CommittedAllocation/README.md",
+			"historical": null,
+			"base": "0cfe333ce74a0d8a2c1d49cad51e1f6866210096efc2ed90c978b53eda53fc0b",
+			"kind": "added-after-baseline",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "41b3b1b8786a3c681af4882a4214b62e5508f9c1", "817787ad72f1619008937566962181b7b76c538d"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/CommittedAllocation/replay.py",
+			"historical": null,
+			"base": "834e5abb05e2b8c72a9aa7a72be1b80aae4e4d5a69e4c13e289b1631a9b67142",
+			"kind": "added-after-baseline",
+			"commits": ["817787ad72f1619008937566962181b7b76c538d"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/FullChoice/FullChoice.lean",
+			"historical": null,
+			"base": "45d9e8c0708c48d2c48bd4e5d02b7443c15b01fcc1dcc72a40be5b30b8b548a4",
+			"kind": "added-after-baseline",
+			"commits": ["6cbd126b8ccd468735593434ee3197c4737656c9"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/FullChoice/README.md",
+			"historical": null,
+			"base": "2faee0df780561c14205643991710d632a42cccb28325dd65e935ae41564ae72",
+			"kind": "added-after-baseline",
+			"commits": ["6cbd126b8ccd468735593434ee3197c4737656c9"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/FullChoice/replay.py",
+			"historical": null,
+			"base": "0edf9c5a191d6ece3cc81aca5f7d0d22832610bb9c2525317d40b0773a04eab1",
+			"kind": "added-after-baseline",
+			"commits": ["6cbd126b8ccd468735593434ee3197c4737656c9"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PartialChoiceExecution/PartialChoiceExecution.lean",
+			"historical": null,
+			"base": "53bd3160d69c17aa24fafa6c22c4dfb70eccc044383653a77817fe12d1674af0",
+			"kind": "added-after-baseline",
+			"commits": ["b6a9b10ac966bd67250e18c66d1806431d2c8d84"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PartialChoiceExecution/README.md",
+			"historical": null,
+			"base": "80c7494ba13a653c4684aa4388a419ecd26d6abda0c80f638a457860c574871a",
+			"kind": "added-after-baseline",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "b6a9b10ac966bd67250e18c66d1806431d2c8d84"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PartialChoiceExecution/execution.test.ts",
+			"historical": null,
+			"base": "becd55d0346320d5f454fed037a17cdf1ce6d1607c97f83e3bef468c14111d70",
+			"kind": "added-after-baseline",
+			"commits": ["b6a9b10ac966bd67250e18c66d1806431d2c8d84"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PartialChoiceExecution/replay.py",
+			"historical": null,
+			"base": "69efab4602be99aae104c59b0600566039dce93f56c1d11aef1099bc1dc964fb",
+			"kind": "added-after-baseline",
+			"commits": ["b6a9b10ac966bd67250e18c66d1806431d2c8d84"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PartialChoiceExecution/tsconfig.json",
+			"historical": null,
+			"base": "9b1bbcfd3876b2b9c41dfd652ade1d60362c7307952f91dc96100d1a18237566",
+			"kind": "added-after-baseline",
+			"commits": ["b6a9b10ac966bd67250e18c66d1806431d2c8d84"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PendingHistory/Examples.lean",
+			"historical": null,
+			"base": "cc66880bf109dac4dfa43d0055fc4c4d12289e181639d2add743116e6c1e59c7",
+			"kind": "added-after-baseline",
+			"commits": ["9b1cb1725a7c53c85b4e02e3065b2d246efb02d1"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PendingHistory/PendingHistory.lean",
+			"historical": null,
+			"base": "cae275d27ee271be75bf02885d48019c640ab7485062fa2a3bce228e00dbedc1",
+			"kind": "added-after-baseline",
+			"commits": ["9b1cb1725a7c53c85b4e02e3065b2d246efb02d1"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PendingHistory/README.md",
+			"historical": null,
+			"base": "bf6305ba42af08526b5602531a8868c2a0acb839ed11856f9a8fd20f3d4052c3",
+			"kind": "added-after-baseline",
+			"commits": ["9b1cb1725a7c53c85b4e02e3065b2d246efb02d1"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/PendingHistory/replay.py",
+			"historical": null,
+			"base": "d0840792dd0d3aa34a360f27217a66fb31475e654930fbb4948b7528f6367939",
+			"kind": "added-after-baseline",
+			"commits": ["9b1cb1725a7c53c85b4e02e3065b2d246efb02d1"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RecoveryExecution/README.md",
+			"historical": null,
+			"base": "f4f86135fc99feec1e123e52eeaed730099d64f0328ad2fbc11aa842ddd96d8d",
+			"kind": "added-after-baseline",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "91819b4d0c37522a5773cd2bf0ceaa7d96235c5f"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RecoveryExecution/RecoveryExamples.lean",
+			"historical": null,
+			"base": "44bce35eedbd50bec21e38efd57b2476f01c57e7a82190f29c4d2a0fb767052c",
+			"kind": "added-after-baseline",
+			"commits": ["91819b4d0c37522a5773cd2bf0ceaa7d96235c5f"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RecoveryExecution/RecoveryExecution.lean",
+			"historical": null,
+			"base": "b821444f35230938e3e72ed9224ff8af87a97ad2fa9858e53e22aee888a26c19",
+			"kind": "added-after-baseline",
+			"commits": ["91819b4d0c37522a5773cd2bf0ceaa7d96235c5f"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RecoveryExecution/RecoveryMachine.lean",
+			"historical": null,
+			"base": "29f7895016d4e4443a76c787e10e7e50e9dc64e649dfb1f19c577df3df0616e2",
+			"kind": "added-after-baseline",
+			"commits": ["91819b4d0c37522a5773cd2bf0ceaa7d96235c5f"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RecoveryExecution/lower.py",
+			"historical": null,
+			"base": "ae94f7b55bc47a829b382833fda5caa808ef36165094f0c9a11aff8733301034",
+			"kind": "added-after-baseline",
+			"commits": ["91819b4d0c37522a5773cd2bf0ceaa7d96235c5f"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RecoveryExecution/replay.py",
+			"historical": null,
+			"base": "d73ea3068e5df5568d61cdba04fa143fd2c979332d25d34cd453a9cf68c5e344",
+			"kind": "added-after-baseline",
+			"commits": ["91819b4d0c37522a5773cd2bf0ceaa7d96235c5f"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RowOrder/README.md",
+			"historical": null,
+			"base": "dc0fa003253fae65cb937f5db23bdd96606dd7231785eb72813306d98628348c",
+			"kind": "added-after-baseline",
+			"commits": ["7941973b40294979cfcb073027661664ab130776"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RowOrder/RowOrder.lean",
+			"historical": null,
+			"base": "a0f5c7bbc94c54470d25a2ec505fc2163a45e6fb658e76136ddc7468d46d8d97",
+			"kind": "added-after-baseline",
+			"commits": ["7941973b40294979cfcb073027661664ab130776"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RowOrder/axioms.txt",
+			"historical": null,
+			"base": "81666f19f197c8df48cbe7fd332e5a938903b66d5fa50bd76066c721f966e0d8",
+			"kind": "added-after-baseline",
+			"commits": ["7941973b40294979cfcb073027661664ab130776"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/RowOrder/replay.py",
+			"historical": null,
+			"base": "2b55ab605f1ec7563eabf2f361acc88e2cf4209c6765c6cb2d28d6ed680f734d",
+			"kind": "added-after-baseline",
+			"commits": ["7941973b40294979cfcb073027661664ab130776"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/UniverseIdentity/README.md",
+			"historical": null,
+			"base": "4a7fa6c458251a40d671d9104e96473795d196b8c8844459d83c13068369d154",
+			"kind": "added-after-baseline",
+			"commits": ["c232d3757ff2e4e48e91f643b1aec2c512027e9c"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/UniverseIdentity/UniverseIdentity.lean",
+			"historical": null,
+			"base": "11932a5b4ca8bb8b12fb7b9bbf4f66bcfb0c0c8828799e6694b88ff27f156267",
+			"kind": "added-after-baseline",
+			"commits": ["c232d3757ff2e4e48e91f643b1aec2c512027e9c"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/UniverseIdentity/axioms.txt",
+			"historical": null,
+			"base": "8c25c5c0d52ebd40b0826e1732b0d4bb0c125babf4fb92722e7b7249e8166fb7",
+			"kind": "added-after-baseline",
+			"commits": ["c232d3757ff2e4e48e91f643b1aec2c512027e9c"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv12/UniverseIdentity/replay.py",
+			"historical": null,
+			"base": "e9b64367d853e3eaf30a1992c295d2e8fe4c0882635b1bb4b78117f971c38f5c",
+			"kind": "added-after-baseline",
+			"commits": ["c232d3757ff2e4e48e91f643b1aec2c512027e9c"],
+			"revisions": ["4fcfefef47760a989745423f0fa8c5d182ebbcfd"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ChoiceWrites diffs whole inv09, inv12, inv22, inv61 and inv62 trees. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/BranchAncestry/BranchAncestry.lean",
+			"historical": null,
+			"base": "bac5040ab9355ba22cd2c16c6169662c20ab542b363f8e85672d4b4bb2c12128",
+			"kind": "added-after-baseline",
+			"commits": ["f35085b1c60814d2034b38dd071eecee7480fd8c"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/BranchAncestry/README.md",
+			"historical": null,
+			"base": "254fdebfbc5de2ab0ff9b043ae1d8a62c6bc6576ce44ae776754ae79724d5bd0",
+			"kind": "added-after-baseline",
+			"commits": ["f35085b1c60814d2034b38dd071eecee7480fd8c"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/BranchAncestry/replay.py",
+			"historical": null,
+			"base": "3b3744e3f7606a4e7294dfaf89c2b4cb08d70551fb633ab94067cf40510c1734",
+			"kind": "added-after-baseline",
+			"commits": ["f35085b1c60814d2034b38dd071eecee7480fd8c"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/ExistingFixFixture.sol",
+			"historical": null,
+			"base": "6ae6456a6ef3b7f5bc82cb58303d72c99f7948428de943c1cd9f2d5c2d76d4d8",
+			"kind": "added-after-baseline",
+			"commits": ["85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/Inv16ExistingFixExecution.lean",
+			"historical": null,
+			"base": "1b37aa11b22ff33b8d76ef0a13ee9459af96f24151fce76442e1a0c379a5b896",
+			"kind": "added-after-baseline",
+			"commits": ["85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/QueryFrame.lean",
+			"historical": null,
+			"base": "b87ad22e0ff79fc8336f570d5e78e9145d2ca617e0cd61c68467db3855075ac2",
+			"kind": "added-after-baseline",
+			"commits": ["85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/README.md",
+			"historical": null,
+			"base": "e24811a8a8b18b1a2494f905eb5edf482092ec498e7d137ee0b5e82e61814c01",
+			"kind": "added-after-baseline",
+			"commits": ["3cffea0a860e5698914ae65cbee6d9913cb61586", "85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/bind_execution.py",
+			"historical": null,
+			"base": "4c66e6f25d2049b8837fe5e6ef2e903a816991771cc25a4240bc8a85d6b6fc25",
+			"kind": "added-after-baseline",
+			"commits": ["85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/fixture.py",
+			"historical": null,
+			"base": "01ccaa3fe276c4c8751f1ba34a02aa8eb232484d08f5001082964682f8388e7b",
+			"kind": "added-after-baseline",
+			"commits": ["85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/ir.sha256",
+			"historical": null,
+			"base": "152f6140680a1cc13928cdde8dfb079d289ebb29bcc83d4af811d1023e78e46b",
+			"kind": "added-after-baseline",
+			"commits": ["85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/ExistingFixExecution/replay.py",
+			"historical": null,
+			"base": "2e392f283627b6d0e827b3df64c6089ffc2f154813e71225b4bc9f0a9378e56a",
+			"kind": "added-after-baseline",
+			"commits": ["85cb643c6991d2bc6c78609464d4c0d0724868cf"],
+			"revisions": ["7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/SourceLineage/Inv16SourceLineage.lean",
+			"historical": null,
+			"base": "a875f5f88ca3bd136f35fe54fdc7be885c2d0efffecd7f40bec953a59472726c",
+			"kind": "added-after-baseline",
+			"commits": ["839d5fc0eff9d3628bb419f537aaf5e04c06c313"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/SourceLineage/README.md",
+			"historical": null,
+			"base": "68771469b89c2c9f10d534ec0f23fee5e33fb79fb9b29078cc5a02021a5546fa",
+			"kind": "added-after-baseline",
+			"commits": ["839d5fc0eff9d3628bb419f537aaf5e04c06c313"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/SourceLineage/check.sh",
+			"historical": null,
+			"base": "0c73434a34ff7a302283499be1340d2b3c990321ff8c9f867e61f59c3d95c82c",
+			"kind": "added-after-baseline",
+			"commits": ["839d5fc0eff9d3628bb419f537aaf5e04c06c313"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		},
+		{
+			"path": "formal/solidcore/inv16/SourceLineage/sources.txt",
+			"historical": null,
+			"base": "0d6a431945ca29213dbefe64e3214c8704098fa139eaa823017829e7ffe59f75",
+			"kind": "added-after-baseline",
+			"commits": ["839d5fc0eff9d3628bb419f537aaf5e04c06c313"],
+			"revisions": ["2241065fafd28c0d0d8f3fb701366a031be5d5fb", "7c7d5dd739ed0bd026800a5e7cd9a34eb984b07e"],
+			"reason": "Added after the baseline by later invariant work, so absent from and not imported by the baseline closure. ExistingFixExecution diffs whole inv11 and inv16 trees except its own package; TailExecution diffs whole inv11 and inv16 trees except its own package. No runner globs these directories."
+		}
+	]
+}

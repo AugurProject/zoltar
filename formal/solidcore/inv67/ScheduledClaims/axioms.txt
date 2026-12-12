@@ -1,0 +1,5 @@
+'Inv67.ScheduledClaims.scheduled_passive' does not depend on any axioms
+'Inv67.ScheduledClaims.single_reservation' depends on axioms: [propext]
+'Inv67.ScheduledClaims.selected_zero_burn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.ScheduledClaims.held_route' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv67.ScheduledClaims.partial_keeps_funded' depends on axioms: [propext, Quot.sound]

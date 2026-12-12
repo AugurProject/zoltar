@@ -1,0 +1,75 @@
+import Model
+
+namespace Inv59.Payout
+
+def burnAddress : Nat := @BURN_ADDRESS@
+
+def settlementPayment (c : Custody) (s : State) : Payment :=
+  ⟨c.settlement, c.services, s.settlementFees⟩
+
+def assignedPayment (c : Custody) (ledger : Nat) (s : State) : Payment :=
+  ⟨c.services, ledger, s.capital ledger⟩
+
+def withdrawServiceFees (fund : Deliver) (c : Custody) (s : State) : Attempt := do
+  let receipts ← record fund (settlementPayment c s)
+  pure ({s with settlementFees := 0}, receipts)
+
+def withdrawCapitalCash (fund assign : Deliver) (c : Custody) (ledger : Nat) (s : State) :
+    Attempt := do
+  if s.capital ledger = 0 then none else
+    let (funded, incoming) ← withdrawServiceFees fund c {s with capital := put s.capital ledger 0}
+    let outgoing ← record assign (assignedPayment c ledger s)
+    pure (funded, incoming ++ outgoing)
+
+def fundLedger (fund assign : Deliver) (c : Custody) (ledger : Nat) (s : State) : Attempt :=
+  if s.localService ledger = 0 then some (s, []) else
+    withdrawCapitalCash fund assign c ledger {s with localService := put s.localService ledger 0}
+
+def sendCollateral (fund assign send : Deliver) (c : Custody) (ledger recipient amount : Nat)
+    (s : State) : Attempt := do
+  if amount = 0 then some (s, []) else
+    let (funded, incoming) ← fundLedger fund assign c ledger s
+    let outgoing ← record send ⟨ledger, recipient, amount⟩
+    pure (funded, incoming ++ outgoing)
+
+def flushServiceBurn (fund send : Deliver) (c : Custody) (universeId : Nat) (s : State) :
+    Attempt := do
+  let amount := s.serviceBurn universeId
+  let cleared := {s with serviceBurn := put s.serviceBurn universeId 0}
+  if amount = 0 then some (cleared, []) else
+    let (funded, incoming) ← withdrawServiceFees fund c cleared
+    let outgoing ← record send ⟨c.services, burnAddress, amount⟩
+    pure (funded, incoming ++ outgoing)
+
+def flushLocalBurn (fund assign send : Deliver) (c : Custody) (ledger : Nat) (s : State) :
+    Attempt :=
+  sendCollateral fund assign send c ledger burnAddress (s.localBurn ledger)
+    {s with localBurn := put s.localBurn ledger 0}
+
+-- The leaf fee slots are the snapshot after successful touch, with vesting abstracted.
+def selectedLeaf (ledger position : Nat) (s : State) : Nat × Nat :=
+  (ledger, s.positionNodes (ledger, position))
+
+def claimPositionFees (ledger position : Nat) (s : State) : Nat × State :=
+  let leaf := selectedLeaf ledger position s
+  (s.leafFees leaf, {s with leafFees := put s.leafFees leaf 0})
+
+def settleOwner (ledger owner : Nat) (s : State) : Option State := do
+  let key := (ledger, owner)
+  let position := s.positionOf key
+  if position = 0 then some s else
+    let (fees, claimed) := claimPositionFees ledger position s
+    let amount ← checkedAdd (s.owners key) fees
+    pure {claimed with owners := put claimed.owners key amount}
+
+def clearOwner (ledger owner : Nat) (s : State) : State :=
+  {s with owners := put s.owners (ledger, owner) 0}
+
+def claimEarnings (fund assign send : Deliver) (c : Custody) (ledger owner recipient : Nat)
+    (s : State) : Attempt := do
+  if recipient = 0 ∨ recipient = ledger then none else
+    let settled ← settleOwner ledger owner s
+    let amount := settled.owners (ledger, owner)
+    sendCollateral fund assign send c ledger recipient amount (clearOwner ledger owner settled)
+
+end Inv59.Payout

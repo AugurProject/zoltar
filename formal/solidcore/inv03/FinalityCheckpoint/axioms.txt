@@ -1,0 +1,6 @@
+'Inv03.FinalityCheckpoint.prefix_difference' depends on axioms: [propext]
+'Inv03.FinalityCheckpoint.indexed_history' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.maturity_debit' depends on axioms: [propext, Quot.sound]
+'Inv03.FinalityCheckpoint.reserve_prefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.writer_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv03.FinalityCheckpoint.individual_reservation' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,5 @@
+'Inv50.IdleCapacity.equal_books' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv50.IdleCapacity.equal_charges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv50.IdleCapacity.index_cap_after' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv50.IdleCapacity.first_question_cash' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Inv50.IdleCapacity.first_question_charge' depends on axioms: [propext, Classical.choice, Quot.sound]

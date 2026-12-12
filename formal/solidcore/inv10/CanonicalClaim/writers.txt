@@ -1,0 +1,31 @@
+SecurityPoolCapitalLifecycleDelegate._transferTakeoverPosition Owner.positionId | receiver.positionId = receiverId
+SecurityPoolCapitalLifecycleDelegate.acceptPrice liquidationPrice | liquidationPrice = OraclePriceMath.liquidationPrice(price, uncertainty)
+SecurityPoolCapitalLifecycleDelegate.acceptPrice priceValidUntil | priceValidUntil = validUntil
+SecurityPoolCapitalLifecycleDelegate.authorize Owner.positionId | owner.positionId = id
+SecurityPoolCapitalLifecycleDelegate.beginForkImport importing | importing = true
+SecurityPoolCapitalLifecycleDelegate.finishForkImport importing | importing = false
+SecurityPoolCapitalLifecycleDelegate.importChoice Owner.positionId | account.positionId = id
+SecurityPoolCapitalRepairAuctionDelegate.claimBid Owner.positionId | account.positionId = id
+SecurityPoolCapitalRepairAuctionDelegate.claimBid RepairAuctionCohort.remainingLots | cohort.remainingLots -= bid.filledLots
+SecurityPoolCapitalRepairAuctionDelegate.install repairAuctionCohort | repairAuctionCohort = RepairAuctionCohort({adapter: ISecurityPoolRepairAuctionCapital(adapter), positionId: id, remainingLots: lots, repPerLot: repPerLot, commitmentPerLot: commitmentPerLot, unallocatedFeesAttoEth: 0, feesPerLot: 0, feesPerLotRemainder: 0})
+SecurityPoolCapitalState._settleOwner Owner.positionId | account.positionId = 0
+SecurityPoolCommitmentIndex._create lastPositionId | ++lastPositionId
+SecurityPoolCommitmentIndex._create nodes | nodes[node] = Node({parent: 0, left: 0, right: 0, rep: rep, commitment: commitment, ethFees: 0, price: price, maximumPrice: price, positionId: id, height: 0, retired: false, healthEpoch: 0, retainedCommitment: remainingCommitment})
+SecurityPoolCommitmentIndex._create positions | positions[id] = Position({owner: owner, batch: batch, node: node, retiredRepClaimed: false, healthyMutationEpoch: healthObservationEpoch})
+SecurityPoolCommitmentIndex.clearLiquidation Position.healthyMutationEpoch | positions[id].healthyMutationEpoch = healthObservationEpoch
+SecurityPoolCommitmentIndex.cure Position.healthyMutationEpoch | positions[id].healthyMutationEpoch = healthObservationEpoch
+SecurityPoolCommitmentIndex.cure Position.healthyMutationEpoch | positions[id].healthyMutationEpoch = healthObservationEpoch
+SecurityPoolCommitmentIndex.moveRepairAuctionShare Node.healthEpoch | nodes[positions[receiverId].node].healthEpoch = observed
+SecurityPoolCommitmentIndex.moveRepairAuctionShare Position.healthyMutationEpoch | positions[receiverId].healthyMutationEpoch = mutation
+SecurityPoolCommitmentIndex.moveRepairAuctionShare auctionStartFloors | auctionStartFloors[receiverId] = CheckedCast.toUint48(block.timestamp)
+SecurityPoolCommitmentIndex.moveRepairAuctionShare liquidationPenalties | delete liquidationPenalties[receiverId]
+SecurityPoolCommitmentIndex.observeHealthy healthObservationEpoch | ++healthObservationEpoch
+SecurityPoolCommitmentIndex.observeHealthy observationTimes | observationTimes[epoch] = uint48(block.timestamp)
+SecurityPoolCommitmentIndex.observeHealthy observedPrice | observedPrice = price
+SecurityPoolCommitmentIndex.restartLiquidationClock distressRestart | distressRestart = CheckedCast.toUint48(block.timestamp)
+SecurityPoolCommitmentIndex.takeover liquidationPenalties | liquidationPenalties[id] = LiquidationPenalty(observationTimes[observation], penaltyPaid + takeoverReward)
+SecurityPoolCommitmentTree._observeHealthy Node.healthEpoch | node.healthEpoch = epoch
+SecurityPoolCommitmentTree._observeHealthy Node.healthEpoch | nodes[node.right].healthEpoch = epoch
+SecurityPoolCommitmentTree._push Node.healthEpoch | left.healthEpoch = node.healthEpoch
+SecurityPoolCommitmentTree._push Node.healthEpoch | node.healthEpoch = 0
+SecurityPoolCommitmentTree._push Node.healthEpoch | right.healthEpoch = node.healthEpoch

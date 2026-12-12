@@ -1,0 +1,43 @@
+name: Lean proof quality
+
+on:
+  pull_request:
+    paths:
+      - 'formal/solidcore/**'
+      - '.github/workflows/lean-quality.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/solidcore/**'
+      - '.github/workflows/lean-quality.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.36.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 -IB formal/solidcore/quality/check.py
+      - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64 # v1.7.0
+        with:
+          lake-package-directory: formal/solidcore/quality/lake_tools
+          auto-config: 'false'
+          use-mathlib-cache: 'false'
+          build: 'true'
+      - name: Run Lean and Batteries linters on the issuance proof
+        run: python3 -B formal/solidcore/quality/lake_tools.py lint formal/solidcore/inv05/Inv05Issuance.lean
+      - name: Check imports
+        run: python3 -B formal/solidcore/quality/lake_tools.py shake
+      - name: Check cleanup guards
+        run: python3 -B -m unittest discover -s formal/solidcore/quality
+      - run: git diff --exit-code

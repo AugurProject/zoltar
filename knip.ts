@@ -19,6 +19,7 @@ const config = (options => {
 					'docs/charts/chartRuntime.ts!',
 					'docs/runtime/{deploymentMaskDecoder,docsShell,responsiveDocs,interactiveTools,invariantExplorer}.ts!',
 					'tooling/**/*.test.ts',
+					'formal/solidcore/inv12/PartialChoiceExecution/execution.test.ts',
 					'tooling/contracts/prettier-solidity-batch.mjs!',
 					'bun-test-setup*.ts',
 					'docs/{charts/virtualModules,runtime/globals}.d.ts!',
@@ -29,7 +30,7 @@ const config = (options => {
 					'tooling/contracts/lint-no-nested-solidity-ternaries.mts!',
 					'tooling/repo/lint-no-{bare-catch,signal-wrapper-comparisons}.mts!',
 				],
-				project: ['**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}!', '!docs/assets/js/**', '!tooling/**!', '!bun-test-setup*.ts!'],
+				project: ['**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}!', '!docs/assets/js/**', '!formal/solidcore/inv12/PartialChoiceExecution/execution.test.ts!', '!tooling/**!', '!bun-test-setup*.ts!'],
 				ignoreDependencies: [
 					'@fontsource/ibm-plex-mono',
 					'@preact/signals',

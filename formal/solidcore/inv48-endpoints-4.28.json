@@ -1,0 +1,20 @@
+{
+	"endpoints": {
+		"Inv48FinalObservedTransferAudit": {
+			"Inv48.FinalObservedTransfer.actualChildTransfer": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.FinalObservedTransfer.atSharedInvocation": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.FinalObservedTransfer.fundingOfRecovered": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.FinalObservedTransfer.operationsRaw": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.FinalObservedTransfer.simpleRaw": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.FinalObservedTransfer.suffixExact": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"]
+		},
+		"Inv48RawPriceMonotoneAudit": {
+			"Inv48.RawPriceMonotone.decodedComparison": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.RawPriceMonotone.exportComparison": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.RawPriceMonotone.observationFromRaw": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.RawPriceMonotone.outputDecoded": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"],
+			"Inv48.RawPriceMonotone.recover": ["Classical.choice", "Lean.ofReduceBool", "Lean.trustCompiler", "Quot.sound", "propext"]
+		}
+	},
+	"source": "Lean 4.28.0 replay_inv48 at ee2ea6e5955001ad2e73426e71a6f83e96d78fa8, closure 46571c5a69ad337b5657387cc01a013b3c38872af0eb83b6c0d2052adfe1646d, endpoint-axioms.json"
+}

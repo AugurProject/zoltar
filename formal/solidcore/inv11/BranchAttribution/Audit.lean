@@ -1,0 +1,10 @@
+import BranchAttribution
+
+#print axioms CashAllocation.BranchAttribution.lastChoice
+#print axioms CashAllocation.BranchAttribution.getterAtCut
+#print axioms CashAllocation.BranchAttribution.grossStart
+#print axioms CashAllocation.BranchAttribution.groupedCut
+#print axioms CashAllocation.BranchAttribution.reorderedCuts
+#print axioms CashAllocation.BranchAttribution.chosenIdentifies
+#print axioms CashAllocation.BranchAttribution.grossFromChosen
+#print axioms CashAllocation.BranchAttribution.exactOutcomeIff

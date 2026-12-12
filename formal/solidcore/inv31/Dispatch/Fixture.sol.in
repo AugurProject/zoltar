@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: Unlicense
+pragma solidity 0.8.39;
+
+import { IReportOperations } from "solidity/contracts/statoblast/interfaces/IReportOperations.sol";
+import { DelegateCall } from "solidity/contracts/statoblast/DelegateCall.sol";
+import { Math } from "solidity/contracts/statoblast/openOracle/openzeppelin/contracts/utils/math/Math.sol";
+
+// The fixture feed answers both security-pool reads the production code makes.
+interface ISecurityPool {
+	function capitalLedger(uint248) external view returns (address);
+	function priceFeed(uint248) external view returns (address);
+}
+
+contract SecurityPoolCapitalLedger {
+	address private immutable pool;
+	address private commitmentIndex = address(1);
+	bool private entered;
+	address private reportOwner;
+	mapping(address => uint256) public principal;
+
+	constructor(address sponsor) {
+		pool = msg.sender;
+		principal[sponsor] = 5;
+	}
+
+	function securityPool() public view returns (address) { return pool; }
+	function universeId() private pure returns (uint248) { return 1; }
+
+	@FEED_GUARD@
+	@INITIALIZED@
+	@OWNER@
+	@WRAPPER@
+	@ALLOWLIST@
+
+	// A fixture principal account, with ordinary insufficient-balance rejection.
+	function withdrawPrincipal(uint256 amount, address) external {
+		address owner = _capitalOwner();
+		require(principal[owner] >= amount, "Insufficient fixture principal");
+		principal[owner] -= amount;
+	}
+
+	@SELECTOR_STUBS@
+}
+
+contract Feed {
+	uint256 private constant REPORT_OPERATION_GAS_OVERHEAD = @OVERHEAD@;
+	uint256 private constant MAXIMUM_REPORT_OPERATION_DATA_BYTES = @MAX_DATA@;
+	uint256 private constant MAXIMUM_REPORT_CALLBACK_GAS = @MAX_CALLBACK@;
+	uint256 private constant settlementTime = 0;
+	uint256 private constant lastPrice = 1;
+	uint256 private constant reportIdForFixture = 1;
+	SecurityPoolCapitalLedger private immutable ledger;
+	struct Candidate { address sponsor; }
+	mapping(uint256 => Candidate) public reports;
+	mapping(uint256 => IReportOperations.Batch) private operationBatches;
+	mapping(address => uint256) public sponsorOperationReport;
+	bool public completed;
+	event ReportOperationAttempted(uint256 indexed reportId, address indexed sponsor, uint256 indexed index, bool success);
+
+	constructor() { ledger = new SecurityPoolCapitalLedger(msg.sender); }
+
+	function universeId() private pure returns (uint248) { return 1; }
+	function securityPool() private view returns (ISecurityPool) { return ISecurityPool(address(this)); }
+	function capitalLedger(uint248) external view returns (address) { return address(ledger); }
+	function priceFeed(uint248) external view returns (address) { return address(this); }
+	function getSettlementCallbackGasLimit() private pure returns (uint32) { return @BASE_CALLBACK@; }
+
+	// The production funding machinery is represented by a successful assignment.
+	function _requestPrice(uint256, uint256, uint256, uint32) private returns (uint256) {
+		reports[reportIdForFixture] = Candidate(msg.sender);
+		return reportIdForFixture;
+	}
+
+	@REFUND@
+	@REGISTER@
+	@LOOP@
+
+	function registrationData() external view returns (bytes memory) {
+		IReportOperations.Operation[] memory ops = new IReportOperations.Operation[](3);
+		ops[0] = IReportOperations.Operation(100000, abi.encodeCall(SecurityPoolCapitalLedger.withdrawPrincipal, (2, address(1))));
+		ops[1] = IReportOperations.Operation(100000, abi.encodeCall(SecurityPoolCapitalLedger.withdrawPrincipal, (4, address(1))));
+		ops[2] = IReportOperations.Operation(100000, abi.encodeCall(SecurityPoolCapitalLedger.withdrawPrincipal, (3, address(1))));
+		IReportOperations.Batch memory batch = IReportOperations.Batch(600000, 1, 1, type(uint48).max, ops);
+		return abi.encodeCall(this.requestSecurityPoolPriceWithOperations, (1, 0, 0, batch));
+	}
+
+	function settle() external {
+		require(!completed && reports[reportIdForFixture].sponsor != address(0));
+		_executeReportOperations(reportIdForFixture, reports[reportIdForFixture].sponsor);
+		completed = true;
+	}
+}

@@ -1,0 +1,30 @@
+import Scenario
+
+#print axioms Inv39.TokenLifetime.installedBooks
+#print axioms Inv39.TokenLifetime.initializerUsesFreshCreate2
+#print axioms Inv39.TokenLifetime.initializerCannotReset
+#print axioms Inv39.TokenLifetime.successfulInitializerCaller
+#print axioms Inv39.TokenLifetime.ownerInitializerExcluded
+#print axioms Inv39.TokenLifetime.successfulInitializerExcluded
+#print axioms Inv39.TokenLifetime.CurrentApproval.actualApproval
+#print axioms Inv39.Transfer.transferRejected
+#print axioms Inv39.Allowance.actualTransferFrom
+#print axioms Inv39.Auth.actualPayment
+#print axioms Inv39.Auth.actualPermit
+#print axioms Inv39.Auth.actualCancellation
+#print axioms Inv39.ReadEvidence.publicReadStorage
+#print axioms Inv39.TokenLifetime.framingSelectorNames
+#print axioms Inv39.TokenLifetime.PublicEntry.successful
+#print axioms Inv39.TokenLifetime.SourceFrame.refines
+#print axioms Inv39.TokenLifetime.sourceLifetime
+#print axioms Inv39.TokenLifetime.ownerInitializeCannotEnter
+#print axioms Inv39.TokenLifetime.mixedCommittedLifetime
+#print axioms Inv39.TokenLifetime.noCommittedInitializer
+#print axioms Inv39.TokenLifetime.mintEffect
+#print axioms Inv39.Current.burnLowersBoth
+#print axioms Inv39.Current.transferPreservesBoth
+#print axioms Inv39.TokenLifetime.selfTransferBalances
+#print axioms Inv39.TokenLifetime.zeroTransferBalances
+#print axioms Inv39.TokenLifetime.rolledBackMints
+#print axioms Inv39.TokenLifetime.transferLedger
+#print axioms Inv39.TokenLifetime.nestedMints
