@@ -1,4 +1,4 @@
-# QST-01: current creation-clock and classifier refinements
+# QST-01: current creation-clock, classifier and scalar-name refinements
 
 [Catalogue claim](../../../docs/reference/invariants.html#qst-01) · [Boundary replay](Qst01CreationBoundary.lean)
 
@@ -78,9 +78,31 @@ and zero-tick controls, preserving the label count and unrelated sentinel.
 The [complete recursive audit](Qst01CompleteProved.lean) covers these theorems
 and fixtures, retaining all prior audits and fixtures.
 
-Complete registry history, deployment-clock admissibility and full answer-name
-coherence remain open. This is partial QST-01 progress, not an additional
-completed catalogue claim.
+The [early name-selector proofs](Qst01GetterEarlySelectors.lean) now execute
+`getAnswerOptionName` for every malformed scalar word and for canonical Invalid,
+preserving storage. They require neither display bounds, unit bytes, positive
+ticks nor a memory cap. The zero-tick name theorem returns `Invalid` for zero
+and `Malformed` for every other valid answer word. Eight further [paired public
+selector fixtures](Qst01GetterEarlyFixtures.lean) check these names against the
+actual malformed flag, physical ticks and sentinel; one uses a zero memory cap.
+The [early-name audit](Qst01GetterEarlyProved.lean) checks the generic call
+preparation, complete early executions, public specializations and fixtures.
+
+The [scalar name correspondence](Qst01ScalarNameCall.lean) composes the decoder
+with the unchanged existing full formatter. It derives the positive tick
+premise for the valid nonzero branch, then proves both actual public selectors
+agree on whether the name is `Malformed` for every valid scalar answer word.
+This default-context theorem retains the existing formatter's exact physical
+scalar storage, signed-range, increasing-bound, unit-length and byte premises.
+It is a value-correspondence theorem; it does not add a whole-state preservation
+claim for the formatter path. A [pure text lemma](Qst01ScalarNameSpec.lean)
+proves a numeric scalar label cannot equal `Malformed`, even with arbitrary
+unit bytes. The [combined recursive audit](Qst01ScalarNameProved.lean) retains
+all earlier theorem statements, premises, pins, audits and fixtures.
+
+Complete registry history, deployment-clock admissibility, categorical name
+coherence and the derivation of the stored-question bounds remain open. This
+is partial QST-01 progress, not an additional completed catalogue claim.
 
 The source baseline remains main `4e35331bcc`, native solc
 `0.8.39+commit.ce47f2c8`, SolidCore
