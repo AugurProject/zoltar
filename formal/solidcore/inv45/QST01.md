@@ -1,4 +1,4 @@
-# QST-01: current creation-clock and reserved-answer refinements
+# QST-01: current creation-clock and scalar-classifier refinements
 
 [Catalogue claim](../../../docs/reference/invariants.html#qst-01) · [Boundary replay](Qst01CreationBoundary.lean)
 
@@ -37,10 +37,29 @@ storage. Four further actual public-call fixtures exercise the lowest and
 highest reserved bits, both invalid-flag settings and the maximum word, check
 the public malformed flag, and retain an unrelated storage sentinel.
 The [recursive axiom audit](Qst01ReservedProved.lean) covers the generic reads,
-complete reserved classifier/call, getter body, selector and fixtures. The
-all-word public malformed-classifier correspondence and the other classifier
-branches remain open. This is partial QST-01 progress, not an additional
-completed catalogue claim.
+complete reserved classifier/call, getter body, selector and fixtures.
+
+The complete scalar `isMalformedAnswerOption` selector now also has an
+[all-word theorem](Qst01MalformedSelectors.lean). It derives every private
+classifier branch and the public named Boolean return from current execution:
+reserved bits force malformed; a clear high bit is malformed exactly when
+one of the two uint120 parts is nonzero; a set high bit is malformed exactly
+when the actual packed tick count is zero or differs from the sum of those
+parts. The theorem requires valid input words, zero outcome-label count,
+current storage fields and zero call value. It preserves storage and requires
+no positive tick count, creation timestamp, display bounds, unit bytes, memory
+cap or per-step execution/readiness premise. The packed count's word bound
+is derived from its physical read.
+
+Seven further actual selector fixtures cover zero ticks, matching and
+mismatching sums, the maximum uint120 tick count, canonical Invalid, a nonzero
+invalid payload and a reserved bit. They check the unrelated storage sentinel
+and packed tick count after the call. The [extended recursive
+audit](Qst01ClassifierProved.lean) checks all new execution and public selector
+lemmas and fixtures; all earlier fixtures and the INV-45 theorem are unchanged.
+Categorical classification, complete registry history, deployment-clock
+admissibility and full answer-name coherence remain open. This is partial
+QST-01 progress, not an additional completed catalogue claim.
 
 The source baseline remains main `4e35331bcc`, native solc
 `0.8.39+commit.ce47f2c8`, SolidCore
