@@ -89,7 +89,9 @@ class ReplayTests(unittest.TestCase):
                                 (['--with-transfer'], 'Rep039TransferProved'),
                                 (['--with-mint', '--with-history', '--with-transfer'], 'Rep039TransferProved'),
                                 (['--with-delegate'], 'Rep039DelegateProved'),
-                                (['--with-transfer', '--with-delegate'], 'Rep039DelegateProved')]:
+                                (['--with-transfer', '--with-delegate'], 'Rep039DelegateProved'),
+                                (['--with-approval'], 'Rep039ApprovalProved'),
+                                (['--with-delegate', '--with-approval'], 'Rep039ApprovalProved')]:
             with self.subTest(flags=flags), patch.object(replay, 'replay') as run:
                 replay.main(['models', 'core', *flags])
                 self.assertEqual(run.call_args.kwargs['entry'], expected)
@@ -106,6 +108,13 @@ class ReplayTests(unittest.TestCase):
         self.write('Rep039DelegateProved', 'import Rep039TransferProved\n', current=True)
         order = replay.stage(self.models, self.work, self.proofs, self.current, entry='Rep039DelegateProved')
         self.assertEqual(order, ['Inv39Generated', 'Inv39Base', 'Rep039TransferProved', 'Rep039DelegateProved'])
+        self.assertFalse((self.work / 'Rep039BurnProved.lean').exists())
+
+    def test_optional_approval_root_selects_combined_closure(self):
+        self.write('Rep039DelegateProved', 'import Inv39Base\n', current=True)
+        self.write('Rep039ApprovalProved', 'import Rep039DelegateProved\n', current=True)
+        order = replay.stage(self.models, self.work, self.proofs, self.current, entry='Rep039ApprovalProved')
+        self.assertEqual(order, ['Inv39Generated', 'Inv39Base', 'Rep039DelegateProved', 'Rep039ApprovalProved'])
         self.assertFalse((self.work / 'Rep039BurnProved.lean').exists())
 
     def test_mutated_model_rejected_before_staging(self):

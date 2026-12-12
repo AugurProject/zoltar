@@ -122,3 +122,11 @@ The historical INV-02 generated binding exits the compiler with SIGSEGV when it 
 Historical INV-54 OpeningWrites and PrefixExecution pass with the original typed-model digests and exact axiom checks. Their per-module compilation deadline is 600 seconds. Keep `LEAN_CACHE_LOG` outside captured Lean output: cache diagnostics on standard error otherwise contaminate the byte-exact typed-body digest when a replay merges standard error into standard output.
 
 Historical INV-64 LiveRescue and PublicOpening also pass their original source, external-token-record and exact axiom checks. Replay the proof tree at `f453dccd9396942b6e8483b02995d9b3d966c32f` with solc 0.8.35, using the original contract/no-deployment-manifest revisions `007d38df2d340043442fd757e9dc2a3a08d80bff` and `a85ae3acd42f6a9ca40bd4bd1c3f5f0cee7e96ea` respectively. The catalogue and primary deployment manifest are the `04ba74ac8c` evidence snapshot. Supply the digest-checked cached records through `--records`. These archives avoid substituting main's 0.8.39 source binders into a historical 0.8.35 dependency build. The four repaired Lean proof files used by these closures are byte-identical at that migration checkpoint and the current checkout. These historical passes do not add current-main catalogue claims to the tally.
+
+Current REP approval checkpoint: [APPROVAL.md](../inv39/Current/APPROVAL.md)
+adds complete current public `approve` selector semantics, exact physical
+allowance replacement, explicit disjoint-slot framing and storage-word bounds
+from one initial well-formed storage invariant across approval/reverted-call
+histories. It retains all previous current REP roots and pins. Larger normal
+mint/burn/transfer/delegated/signature histories and coordinator/world
+correspondence remain open; coverage stays **52/74**.
