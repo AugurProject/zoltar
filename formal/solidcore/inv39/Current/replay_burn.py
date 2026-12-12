@@ -1,4 +1,4 @@
-'''Replay current 0.8.39 REP burn and optional mint/capacity proofs without changing historical evidence.'''
+'''Replay current 0.8.39 REP burn, optional mint/capacity and call-history proofs without changing historical evidence.'''
 
 import argparse
 from graphlib import CycleError, TopologicalSorter
@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 PROOF_ROOT = HERE.parents[1]
 ENTRY = 'Rep039BurnProved'
 MINT_ENTRY = 'Rep039MintProved'
+HISTORY_ENTRY = 'Rep039HistoryProved'
 SOLIDCORE_REVISION = 'e35dfa436c3855f16a9ed15d251ec5c640dd4399'
 # Namespace-normalized outputs from pinned main 4e35331bcc, solc0.8.39 and Core e35dfa436c.
 MODEL_INPUTS = {
@@ -92,13 +93,22 @@ def replay(models, solidcore, dry_run=False, entry=ENTRY):
                             '-o', work / (name + '.olean'), work / (name + '.lean')],
                            cwd=solidcore, env=env, check=True)
 
-if __name__ == '__main__':
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('models', type=Path)
     parser.add_argument('solidcore', nargs='?', type=Path)
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--with-mint', action='store_true', help='Also replay current mint, cap-guard necessity and unused capacity')
-    args = parser.parse_args()
+    parser.add_argument('--with-history', action='store_true', help='Also replay current successful/reverted call histories and their mint budget')
+    args = parser.parse_args(argv)
     if not args.dry_run and args.solidcore is None:
         parser.error('solidcore is required unless --dry-run is set')
-    replay(args.models.resolve(), args.solidcore.resolve() if args.solidcore else None, args.dry_run, MINT_ENTRY if args.with_mint else ENTRY)
+    entry = ENTRY
+    if args.with_history:
+        entry = HISTORY_ENTRY
+    elif args.with_mint:
+        entry = MINT_ENTRY
+    replay(args.models.resolve(), args.solidcore.resolve() if args.solidcore else None, args.dry_run, entry=entry)
+
+if __name__ == '__main__':
+    main()

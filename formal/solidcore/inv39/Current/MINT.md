@@ -60,3 +60,7 @@ adoption, migration-credit accounting and the full fork lifecycle still need
 their current-source correspondence. These results do not close those entire
 catalogue claims; coverage remains **52/74**. Historical INV-39 proofs, models,
 fixtures, source hashes and entrypoints remain unchanged.
+
+The optional `--with-history` root adds the [current public-call history
+refinement](HISTORY.md), with derived success guards, full-state rollback,
+physical prefix readbacks and a cumulative mint budget from one initial ledger.
