@@ -12,7 +12,8 @@ import { EscalationGameFactory } from './EscalationGameFactory.sol';
 import { IQuestionForker } from '../interfaces/IQuestionForker.sol';
 import { QuestionLedger } from '../questions/QuestionLedger.sol';
 import { SecurityPoolUtils } from '../securityPool/SecurityPoolUtils.sol';
-import { SecurityPool, SecurityPoolBindings } from '../securityPool/SecurityPool.sol';
+import { SecurityPool } from '../securityPool/SecurityPool.sol';
+import { SecurityPoolBindings } from '../libraries/bindings/SecurityPoolBindings.sol';
 import { SecurityPoolBoundClones } from '../libraries/SecurityPoolBoundClones.sol';
 
 contract SecurityPoolFactory is ISecurityPoolFactory {

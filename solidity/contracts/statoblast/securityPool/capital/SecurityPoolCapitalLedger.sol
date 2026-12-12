@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Unlicense
 pragma solidity 0.8.39;
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
-import { SecurityPoolCapitalState, SecurityPoolCapitalBindings } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalBindings } from '../../libraries/bindings/SecurityPoolCapitalBindings.sol';
 import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../interfaces/ISecurityPoolRepairAuctionCapital.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from '../commitments/SecurityPoolCommitmentIndex.sol';

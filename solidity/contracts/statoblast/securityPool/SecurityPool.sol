@@ -13,7 +13,8 @@ import { ISecurityPoolForkCoordinator } from '../interfaces/ISecurityPoolForkCoo
 import { IERC20 } from '../../IERC20.sol';
 import { SafeERC20Ops } from '../../SafeERC20Ops.sol';
 import { Zoltar } from '../../Zoltar.sol';
-import { SecurityPoolCapitalBindings } from './capital/SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalBindings } from '../libraries/bindings/SecurityPoolCapitalBindings.sol';
+import { SecurityPoolBindings } from '../libraries/bindings/SecurityPoolBindings.sol';
 import { SecurityPoolCapitalLedger } from './capital/SecurityPoolCapitalLedger.sol';
 import { ICapitalFeeStreams } from '../interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from './commitments/SecurityPoolCommitmentIndex.sol';
@@ -26,62 +27,6 @@ import { SecurityPoolUtils } from './SecurityPoolUtils.sol';
 
 interface ISecurityPoolReporterIdentity {
 	function questionLedger() external view returns (IQuestionLedger);
-}
-
-/// @dev Canonical static ABI layout appended to each security pool clone.
-/// Getters read individual words; initialization decodes all fields with their exact types.
-library SecurityPoolBindings {
-	struct OriginConfig {
-		IERC20 collateralToken;
-		uint256 minimumReportCollateral;
-		uint248 universeId;
-		uint256 securityMultiplierBps;
-		uint256 reportPriorityFeeAttoEthPerGas;
-	}
-	/// @dev Each fee charges `annualFeeBps` on question principal: the holding fee while the
-	/// question waits for reporting, `purchaseFeePeriod` of it at each purchase and
-	/// `resolutionFeePeriod` of it once when reporting starts. Each period is also the time
-	/// its fee vests over. Before rounding and the purchase-fee minimum, each stream vests at the
-	/// holding rate for its charged principal; overlapping streams add their rates.
-	struct EconomicsConfig {
-		uint256 annualFeeBps;
-		uint256 minimumPurchaseFeeAttoEth;
-		uint256 minimumCommitmentAttoEth;
-		uint256 minimumOutcomeRate;
-		uint48 purchaseFeePeriod;
-		uint48 resolutionFeePeriod;
-	}
-	struct Config {
-		OriginConfig origin;
-		ISecurityPoolQuestionAdmissionPolicy questionAdmissionPolicy;
-		EconomicsConfig economics;
-	}
-
-	enum Field {
-		CollateralToken,
-		MinimumReportCollateral,
-		UniverseId,
-		SecurityMultiplierBps,
-		ReportPriorityFeeAttoEthPerGas,
-		QuestionAdmissionPolicy,
-		AnnualFeeBps,
-		MinimumPurchaseFeeAttoEth,
-		MinimumCommitmentAttoEth,
-		MinimumOutcomeRate,
-		PurchaseFeePeriod,
-		ResolutionFeePeriod
-	}
-	uint256 internal constant WORDS = uint256(Field.ResolutionFeePeriod) + 1;
-
-	function word(Field field) internal view returns (uint256) {
-		return SecurityPoolBoundClones.word(uint256(field), WORDS);
-	}
-	function boundAddress(Field field) internal view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(uint256(field), WORDS);
-	}
-	function configuration() internal view returns (Config memory) {
-		return abi.decode(SecurityPoolBoundClones.words(WORDS), (Config));
-	}
 }
 
 /// @notice Shared REP custody and aggregate settlement with personal vault commitments.
@@ -374,7 +319,17 @@ contract SecurityPool is ISecurityPool {
 		address rep = address(zoltar.getRepToken(universeId));
 		require(rep != address(0), 'Capital REP unavailable');
 		// Static struct encoding preserves the capital clone's nine ABI words.
-		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(SecurityPoolCapitalBindings.Config({universeId: universeId, repToken: rep, securityPool: address(this), zoltar: address(zoltar), securityMultiplierBps: statoblastSecurityMultiplierBps(), minimumCommitmentAttoEth: minimumCommitmentAttoEth(), lifecycleDelegate: capitalLifecycleDelegate, settlement: address(settlement), forkAuthority: address(forkController)}))));
+		SecurityPoolCapitalBindings.Config memory config;
+		config.universeId = universeId;
+		config.repToken = rep;
+		config.securityPool = address(this);
+		config.zoltar = address(zoltar);
+		config.securityMultiplierBps = statoblastSecurityMultiplierBps();
+		config.minimumCommitmentAttoEth = minimumCommitmentAttoEth();
+		config.lifecycleDelegate = capitalLifecycleDelegate;
+		config.settlement = address(settlement);
+		config.forkAuthority = address(forkController);
+		capital = SecurityPoolCapitalLedger(SecurityPoolBoundClones.create(capitalImplementation, abi.encode(config)));
 		capital.initialize(SecurityPoolCommitmentIndex(SecurityPoolBoundClones.create(commitmentIndexImplementation, abi.encode(address(capital)))), ICapitalFeeStreams(SecurityPoolBoundClones.create(feeStreamsImplementation, abi.encode(address(capital), purchaseFeePeriod(), resolutionFeePeriod()))));
 		capitalLedger[universeId] = capital;
 		emit UniversePrepared(universeId, address(capital));

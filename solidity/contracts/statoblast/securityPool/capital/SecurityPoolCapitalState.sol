@@ -7,37 +7,11 @@ import { ISecurityPool } from '../../interfaces/ISecurityPool.sol';
 import { ICapitalFeeStreams } from '../../interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from '../commitments/SecurityPoolCommitmentIndex.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../interfaces/ISecurityPoolRepairAuctionCapital.sol';
+import { SecurityPoolCapitalBindings } from '../../libraries/bindings/SecurityPoolCapitalBindings.sol';
 import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { Zoltar } from '../../../Zoltar.sol';
 import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.sol';
-
-/// @dev Canonical static ABI layout appended to every capital ledger clone.
-/// The lifecycle delegate reads the same bindings in the ledger's context.
-library SecurityPoolCapitalBindings {
-	struct Config {
-		uint248 universeId;
-		address repToken;
-		address securityPool;
-		address zoltar;
-		uint256 securityMultiplierBps;
-		uint256 minimumCommitmentAttoEth;
-		address lifecycleDelegate;
-		address settlement;
-		address forkAuthority;
-	}
-
-	uint256 internal constant WORDS = 9;
-	uint256 internal constant UNIVERSE_ID = 0;
-	uint256 internal constant REP_TOKEN = 1;
-	uint256 internal constant SECURITY_POOL = 2;
-	uint256 internal constant ZOLTAR = 3;
-	uint256 internal constant SECURITY_MULTIPLIER_BPS = 4;
-	uint256 internal constant MINIMUM_COMMITMENT_ATTO_ETH = 5;
-	uint256 internal constant LIFECYCLE_DELEGATE = 6;
-	uint256 internal constant SETTLEMENT = 7;
-	uint256 internal constant FORK_AUTHORITY = 8;
-}
 
 /// @dev Exact shared storage for the custody ledger and its delegates.
 /// Under delegatecall the delegates read their bindings from the clone's code; only the
