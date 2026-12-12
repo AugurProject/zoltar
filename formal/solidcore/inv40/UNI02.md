@@ -30,6 +30,13 @@ rollback are included. No guard-entry read observation or foreign-call premise
 is assumed. The source-word read normalizes its key and masks the full 256-bit
 field, including on raw interpreter maps.
 
+`forkSelectorFound` checks selector/name agreement across the actual function
+table. `publicForkSelectorDenied` therefore gives the same complete rejection
+through selector `0x022c590f`. `publicForkSelectorDeniedAnyValue` additionally
+covers every incoming call-value branch: accepted values reach the existing-fork
+guard, while rejected values return the original state through the early
+nonpayable check. The original zero-value theorem remains unchanged.
+
 This also establishes UNI-01's already-forked refusal boundary. The first
 successful fork's writes and the complete universe history remain open, as do
 UNI-02's question-admission clauses and the wording conflict above. Catalogue
@@ -40,6 +47,9 @@ interaction responder: two unknown-universe inputs return `Unknown universe`,
 and two physical nonzero fork-time slots return `Universe already forked`.
 The latter include genesis and a nonzero universe ID. All retain a sentinel
 storage slot, and no question-contract interaction is required before rejection.
+Two additional selector fixtures compare value one (empty nonpayable revert)
+with value zero (`Universe already forked`), preserving both a sentinel and the
+fork-time slot. All four earlier witnesses remain unchanged, for six in total.
 Recursive audits allow only standard axioms and Boolean native-evaluator facts
 for the generated checks and fixtures.
 
