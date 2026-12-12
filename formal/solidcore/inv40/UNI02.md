@@ -18,9 +18,22 @@ three parameters, uint248/uint256/uint256 ABI cleanup widths and empty returns.
 `forkGuardRejects` proves that a positive representable fork-time read causes the
 actual existing-fork guard to revert. `tokenGuardRejects` proves that a zero token
 read causes the actual compound registration guard to revert. Both preserve the
-entry runtime. Their storage-read observations remain explicit; neither theorem
-claims a whole fork transaction or a physical storage/history correspondence.
-These symbolic execution results use only standard Lean axioms.
+entry runtime. These guard lemmas retain their explicit storage-read observations
+and use only standard Lean axioms.
+
+`publicForkDenied` now derives the fork-time observation from the actual current
+`universes` mapping layout and captured alias. For every valid universe ID and
+word-sized question/ceiling, a positive source-word fork time makes the complete
+zero-value public `forkUniverse` call revert with `Universe already forked` and
+its original state. Parameter cleanup, alias binding, guard execution and public
+rollback are included. No guard-entry read observation or foreign-call premise
+is assumed. The source-word read normalizes its key and masks the full 256-bit
+field, including on raw interpreter maps.
+
+This also establishes UNI-01's already-forked refusal boundary. The first
+successful fork's writes and the complete universe history remain open, as do
+UNI-02's question-admission clauses and the wording conflict above. Catalogue
+coverage is unchanged. No calldata-decoder, bytecode or gas theorem is claimed.
 
 Four native fixtures execute the complete public selector with an empty
 interaction responder: two unknown-universe inputs return `Unknown universe`,

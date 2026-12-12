@@ -129,6 +129,18 @@ increase catalogue coverage.
   The combined history proves the physical minimum lock, positive bounded
   supply, subsequent positive lock-debit rejection and public reinitialization
   refusal. `ContextHistory.liquidity` embeds the earlier token history.
+- `actualSeedMints` refines both actual private seed mints, allowing local-variable
+  staging between them. Successful execution derives the nonzero recipient and
+  scale word bound, initialized LP books, unchanged prior allowances and
+  well-formed maps. A recipient equal to the lock remains admitted.
+- `SeedHistory.preserves` additionally includes an actual ordinary approval/permit
+  prefix before those mints and later `LiquidityHistory` segments. One pre-seed
+  zero physical LP ledger, allowance readback, ordinary authorization history and
+  well-formed state derive every later invariant. An initialized `Calls` witness
+  and scale word bound are conclusions. Physical minimum lock, positive bounded
+  supply and subsequent public debit/reinitialization refusal follow. The
+  surrounding successful public initializer's lifecycle/share-transfer execution
+  and its connection to this seed phase remain open.
 - `Initializer.sourcePrefix` checks the exact current public initializer prefix
   through its supply guard, retaining the entire later suffix. The complete
   current internal `totalSupply` getter and guard execution reject every
@@ -202,7 +214,9 @@ approval/spending with private mint/burn, reject public reinitialization after
 that mixed execution, and cover a mint to the lock followed by ordinary burn.
 The fourth is an explicit outside-domain witness: private `_burn(lock, 1000)`
 can reduce the lock to zero. No nonexistent guard is assumed. All 66 earlier
-fixtures remain unchanged. There are 70 fixtures in total.
+fixtures remain unchanged. Two further fixtures execute a public approval before
+both private seed mints, preserving allowance 7 with distinct and coincident
+recipients. All 70 earlier fixtures remain unchanged. There are 72 fixtures in total.
 
 ## Domain and remaining boundary
 
@@ -229,8 +243,10 @@ concrete-write history. Their correspondence is not yet derived from complete
 successful public initialization and pair liquidity-call/callback executions. Actual
 interleavings of all four token methods and the private mint/burn wrappers derive physical correspondence,
 ordinary call history and well-formed maps from one initial state. The initial
-logical call history and physical readbacks remain explicit; the token history
-does not establish successful public initialization, addition or removal.
+logical call history and physical readbacks remain explicit for `TokenHistory`
+and `LiquidityHistory`. `SeedHistory` derives that logical start from actual
+seed calls and one pre-seed zero LP/readback state. None establishes the complete
+successful public initializer, addition or removal.
 Initial physical zero/readback and foreign-slot separation are explicit. The generated primitive
 refinement does not silently turn the source census into that missing history
 lift. No calldata-decoder, EVM bytecode or gas theorem is claimed.
