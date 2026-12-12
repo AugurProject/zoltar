@@ -85,10 +85,19 @@ class ReplayTests(unittest.TestCase):
     def test_cli_selects_default_mint_and_history_roots(self):
         for flags, expected in [([], 'Rep039BurnProved'), (['--with-mint'], 'Rep039MintProved'),
                                 (['--with-history'], 'Rep039HistoryProved'),
-                                (['--with-mint', '--with-history'], 'Rep039HistoryProved')]:
+                                (['--with-mint', '--with-history'], 'Rep039HistoryProved'),
+                                (['--with-transfer'], 'Rep039TransferProved'),
+                                (['--with-mint', '--with-history', '--with-transfer'], 'Rep039TransferProved')]:
             with self.subTest(flags=flags), patch.object(replay, 'replay') as run:
                 replay.main(['models', 'core', *flags])
                 self.assertEqual(run.call_args.kwargs['entry'], expected)
+
+    def test_optional_transfer_root_selects_combined_closure(self):
+        self.write('Rep039HistoryProved', 'import Inv39Base\n', current=True)
+        self.write('Rep039TransferProved', 'import Rep039HistoryProved\n', current=True)
+        order = replay.stage(self.models, self.work, self.proofs, self.current, entry='Rep039TransferProved')
+        self.assertEqual(order, ['Inv39Generated', 'Inv39Base', 'Rep039HistoryProved', 'Rep039TransferProved'])
+        self.assertFalse((self.work / 'Rep039BurnProved.lean').exists())
 
     def test_mutated_model_rejected_before_staging(self):
         self.generated.write_bytes(self.generated.read_bytes() + b' ')

@@ -84,3 +84,6 @@ Embedding these standalone outcomes in coordinator/world execution and
 excluding an enclosing caller's reverted subtree remain open. No entire
 UNI-03/06/08/09 claim is counted complete; coverage remains **52/74**. Historical
 INV-39 models, proofs, fixtures, source hashes and entrypoints are unchanged.
+
+The optional `--with-transfer` root adds the [current public transfer and
+interleaved history refinement](TRANSFER.md), embedding this history unchanged.
