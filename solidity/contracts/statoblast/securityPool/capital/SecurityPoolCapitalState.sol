@@ -7,6 +7,7 @@ import { ISecurityPool } from '../../interfaces/ISecurityPool.sol';
 import { ICapitalFeeStreams } from '../../interfaces/ICapitalAccounting.sol';
 import { SecurityPoolCommitmentIndex } from '../commitments/SecurityPoolCommitmentIndex.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../interfaces/ISecurityPoolRepairAuctionCapital.sol';
+import { SecurityPoolCapitalBindings } from '../../libraries/bindings/SecurityPoolCapitalBindings.sol';
 import { SecurityPoolBoundClones } from '../../libraries/SecurityPoolBoundClones.sol';
 import { IERC20 } from '../../../IERC20.sol';
 import { Zoltar } from '../../../Zoltar.sol';
@@ -82,43 +83,38 @@ abstract contract SecurityPoolCapitalState {
 		return owners[owner].exported;
 	}
 
-	/// @dev A ledger clone binds, as ABI words in this order: its universe, that universe's REP, the
-	/// security pool, Zoltar, the security multiplier, the minimum commitment, the lifecycle
-	/// delegate, the pool's settlement and its fork coordinator. `SecurityPool._createCapital`
-	/// encodes them. They are read from the clone's code, so the delegates read them directly too.
-	uint256 internal constant CAPITAL_BINDING_WORDS = 9;
-	uint256 internal constant UNIVERSE_ID_BINDING_INDEX = 0;
-	uint256 internal constant REP_TOKEN_BINDING_INDEX = 1;
-	uint256 internal constant SECURITY_POOL_BINDING_INDEX = 2;
-	uint256 internal constant ZOLTAR_BINDING_INDEX = 3;
-	uint256 internal constant SECURITY_MULTIPLIER_BPS_BINDING_INDEX = 4;
-	uint256 internal constant MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX = 5;
-	uint256 internal constant SETTLEMENT_BINDING_INDEX = 7;
-	uint256 internal constant FORK_AUTHORITY_BINDING_INDEX = 8;
 	function universeId() public view returns (uint248) {
-		return uint248(SecurityPoolBoundClones.word(UNIVERSE_ID_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return
+			uint248(SecurityPoolBoundClones.word(SecurityPoolCapitalBindings.UNIVERSE_ID, SecurityPoolCapitalBindings.WORDS));
 	}
 	function repToken() public view returns (IERC20) {
-		return IERC20(SecurityPoolBoundClones.boundAddress(REP_TOKEN_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return
+			IERC20(SecurityPoolBoundClones.boundAddress(SecurityPoolCapitalBindings.REP_TOKEN, SecurityPoolCapitalBindings.WORDS));
 	}
 	/// @notice The security pool that created this ledger and authorizes its accounting.
 	function securityPool() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(SECURITY_POOL_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return
+			SecurityPoolBoundClones.boundAddress(SecurityPoolCapitalBindings.SECURITY_POOL, SecurityPoolCapitalBindings.WORDS);
 	}
 	function zoltar() public view returns (Zoltar) {
-		return Zoltar(SecurityPoolBoundClones.boundAddress(ZOLTAR_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+		return
+			Zoltar(SecurityPoolBoundClones.boundAddress(SecurityPoolCapitalBindings.ZOLTAR, SecurityPoolCapitalBindings.WORDS));
 	}
 	function securityMultiplierBps() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(SECURITY_MULTIPLIER_BPS_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return
+			SecurityPoolBoundClones.word(SecurityPoolCapitalBindings.SECURITY_MULTIPLIER_BPS, SecurityPoolCapitalBindings.WORDS);
 	}
 	function minimumCommitmentAttoEth() public view returns (uint256) {
-		return SecurityPoolBoundClones.word(MINIMUM_COMMITMENT_ATTO_ETH_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return
+			SecurityPoolBoundClones.word(SecurityPoolCapitalBindings.MINIMUM_COMMITMENT_ATTO_ETH, SecurityPoolCapitalBindings.WORDS);
 	}
 	function settlement() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(SETTLEMENT_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return
+			SecurityPoolBoundClones.boundAddress(SecurityPoolCapitalBindings.SETTLEMENT, SecurityPoolCapitalBindings.WORDS);
 	}
 	function forkAuthority() public view returns (address) {
-		return SecurityPoolBoundClones.boundAddress(FORK_AUTHORITY_BINDING_INDEX, CAPITAL_BINDING_WORDS);
+		return
+			SecurityPoolBoundClones.boundAddress(SecurityPoolCapitalBindings.FORK_AUTHORITY, SecurityPoolCapitalBindings.WORDS);
 	}
 	function _requireOpen() internal view {
 		require(!importing && zoltar().getForkTime(universeId()) == 0, 'Capital universe inactive');

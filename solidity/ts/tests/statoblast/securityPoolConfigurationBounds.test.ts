@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { encodeAbiParameters, parseAbiParameters } from '@zoltar/core-shared/evm/ethereum'
+import { concatHex, toHex, encodeAbiParameters, parseAbiParameters } from '@zoltar/core-shared/evm/ethereum'
 import { statoblast_securityPool_SecurityPool_SecurityPool as poolArtifact, statoblast_factories_SecurityPoolFactory_SecurityPoolFactory as factoryArtifact, statoblast_securityPool_capital_SecurityPoolCapitalLedger_SecurityPoolCapitalLedger as capitalArtifact } from '../../types/contractArtifact'
 import { getInfraContractAddresses } from '../../testSupport/simulator/utils/contracts/deployStatoblast'
 import { useSecurityPoolFixture, securityPoolEconomics } from './securityPoolFixture'
@@ -32,6 +32,29 @@ describe('security pool absolute configuration bounds', () => {
 		])
 		return client.simulateContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'deploySecurityPool', args: [configuration] })
 	}
+	test('factory retains exact length checks and rejects noncanonical typed words', async () => {
+		const client = f.owner()
+		const code = await client.getCode({ address: f.securityPool })
+		if (code === undefined) throw new Error('Pool clone runtime missing')
+		const bindings = code.slice(2 + 45 * 2)
+		const words = Array.from({ length: 12 }, (_, index) => BigInt(`0x${bindings.slice(index * 64, (index + 1) * 64)}`))
+		const encodeWords = (values: bigint[]) => concatHex(values.map(value => toHex(value, { size: 32 })))
+		const simulate = (values: bigint[]) => client.simulateContract({ abi: factoryArtifact.abi, address: getInfraContractAddresses().securityPoolFactory, functionName: 'deploySecurityPool', args: [encodeWords(values)] })
+		await expect(simulate(words)).resolves.toBeDefined()
+		for (const values of [words.slice(0, 11), [...words, 0n]]) await expect(simulate(values)).rejects.toThrow('Security pool configuration length invalid')
+		for (const [index, bits] of [
+			[0, 160],
+			[2, 248],
+			[5, 160],
+			[10, 48],
+			[11, 48],
+		] as const) {
+			const invalid = [...words]
+			invalid[index] = 1n << BigInt(bits)
+			await expect(simulate(invalid)).rejects.toThrow()
+		}
+	})
+
 	test('#1725 rejects an immutable fee exceeding an empty stream capacity', async () => {
 		await expect(deploy({ fee: max128 + 1n })).rejects.toThrow('Minimum purchase fee exceeds fee stream capacity')
 		await expect(deploy({ fee: max128 })).resolves.toBeDefined()

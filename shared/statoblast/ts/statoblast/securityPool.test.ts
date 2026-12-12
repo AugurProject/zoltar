@@ -37,6 +37,27 @@ describe('shared capital security pool deployment', () => {
 		expect(decodeFunctionData({ abi: factoryAbi, data: request.data })).toEqual({ functionName: 'deploySecurityPool', args: [configuration] })
 	})
 
+	for (const universeId of [0n, (1n << 248n) - 1n]) {
+		test(`named configuration groups retain the flat wire encoding at universe ${universeId}`, () => {
+			const request = buildSecurityPoolDeploymentRequest({ ...base, origin: { ...origin, universeId } })
+			const flat = encodeAbiParameters(parseAbiParameters('address,uint256,uint248,uint256,uint256,address,uint256,uint256,uint256,uint256,uint48,uint48'), [
+				origin.collateralToken,
+				origin.minimumReportCollateral,
+				universeId,
+				origin.securityMultiplierBps,
+				origin.reportPriorityFeeAttoEthPerGas,
+				questionAdmissionPolicy,
+				economics.annualFeeBps,
+				economics.minimumPurchaseFeeAttoEth,
+				economics.minimumCommitmentAttoEth,
+				economics.minimumOutcomeRate,
+				economics.purchaseFeePeriod,
+				economics.resolutionFeePeriod,
+			])
+			expect(decodeFunctionData({ abi: factoryAbi, data: request.data })).toEqual({ functionName: 'deploySecurityPool', args: [flat] })
+		})
+	}
+
 	test('reads the deployed security pool only from the canonical factory deployment event', () => {
 		const securityPool: Address = '0x00000000000000000000000000000000000000AA'
 		const topics = [toEventSelector(parseAbiItem('event SecurityPoolDeployed(address indexed securityPool, address indexed creator)')), topic(securityPool), topic(owner)]

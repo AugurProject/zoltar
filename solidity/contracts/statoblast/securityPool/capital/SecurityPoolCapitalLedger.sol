@@ -2,6 +2,7 @@
 pragma solidity 0.8.39;
 import { SecurityPoolUtils } from '../SecurityPoolUtils.sol';
 import { SecurityPoolCapitalState } from './SecurityPoolCapitalState.sol';
+import { SecurityPoolCapitalBindings } from '../../libraries/bindings/SecurityPoolCapitalBindings.sol';
 import { ISecurityPoolForkCoordinator } from '../../interfaces/ISecurityPoolForkCoordinator.sol';
 import { ISecurityPoolRepairAuctionCapital } from '../../interfaces/ISecurityPoolRepairAuctionCapital.sol';
 import { SecurityPoolCommitmentIndex, maximumHealthyPriceOf } from '../commitments/SecurityPoolCommitmentIndex.sol';
@@ -26,8 +27,6 @@ import { Math } from '../../openOracle/openzeppelin/contracts/utils/math/Math.so
 /// commitment. Retirement never leaves a sibling position with stale health.
 /// Index paths, not the number of owners or questions, bound work.
 contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
-	uint256 private constant LIFECYCLE_DELEGATE_BINDING_INDEX = 6;
-
 	using SafeERC20Ops for IERC20;
 	/// @notice Shared stateless reader, deployed once with this implementation.
 	SecurityPoolCapitalLens public immutable lens = new SecurityPoolCapitalLens();
@@ -44,7 +43,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	function lifecycleDelegate() public view returns (SecurityPoolCapitalLifecycleDelegate) {
 		return
-			SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(LIFECYCLE_DELEGATE_BINDING_INDEX, CAPITAL_BINDING_WORDS));
+			SecurityPoolCapitalLifecycleDelegate(SecurityPoolBoundClones.boundAddress(SecurityPoolCapitalBindings.LIFECYCLE_DELEGATE, SecurityPoolCapitalBindings.WORDS));
 	}
 
 	function _requireInitialized() private view {
@@ -140,8 +139,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 	function _deposit(address owner, uint256 amount) private {
 		_requireOpen();
 		require(owner != forkAuthority() && amount > 0, 'Invalid capital deposit');
-		_checkpointAccounting();
-		_settleOwner(owner);
+		_checkpointOwner(owner);
 		Owner storage account = owners[owner].account;
 		if (account.positionId == 0) {
 			account.freeAttoRep += amount;
@@ -173,10 +171,24 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		_changeHealthTarget(msg.sender, targetHealthFactorBps);
 	}
 	function _changeHealthTarget(address owner, uint256 targetHealthFactorBps) private {
+		_prepareOwnerOperation(owner);
+		_setHealthTarget(owner, targetHealthFactorBps);
+	}
+	/// @dev Keep operation preparation ordered: validate openness, allocate old income,
+	/// then claim the owner's existing position before changing its weights.
+	function _prepareOwnerOperation(address owner) private {
+		_requireOpen();
+		_checkpointOwner(owner);
+	}
+	/// @dev Also used before takeovers can materialize bids or change weights.
+	function _prepareOpenOperation() private {
 		_requireOpen();
 		_checkpointAccounting();
+	}
+	/// @dev Deposits validate their amount after openness but before this sequence.
+	function _checkpointOwner(address owner) private {
+		_checkpointAccounting();
 		_settleOwner(owner);
-		_setHealthTarget(owner, targetHealthFactorBps);
 	}
 	/// @dev The caller has required an open universe, checkpointed fees, and settled the owner.
 	function _setHealthTarget(address owner, uint256 targetHealthFactorBps) private {
@@ -197,9 +209,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		return _setCommitment(msg.sender, commitment, reportId, USE_FUNDED_REPORT);
 	}
 	function _setCommitment(address owner, uint256 commitment, uint256 reportId, bool useReport) private returns (uint96 id) {
-		_requireOpen();
-		_checkpointAccounting();
-		_settleOwner(owner);
+		_prepareOwnerOperation(owner);
 		id = owners[owner].account.positionId;
 		SecurityPoolCommitmentIndex.Account memory position = commitmentIndex.accountOf(id);
 		bool pending = position.batch != 0;
@@ -226,8 +236,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		_serveOwnerRetirement(id);
 	}
 	function _serveOwnerRetirement(uint96 id) private {
-		_requireOpen();
-		_checkpointAccounting();
+		_prepareOpenOperation();
 		// The auction cohort must be claimed bid by bid, never served as an owner's position.
 		require(id == 0 || id != repairAuctionCohort.positionId, 'Claim an individual repair auction bid');
 		_serveRetirement(id);
@@ -247,8 +256,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	/// @dev All question liabilities enter through this aggregate, after old-time fees.
 	function setDemand(uint256 demand) external onlyDemandAccounting {
-		_requireOpen();
-		_checkpointAccounting();
+		_prepareOpenOperation();
 		if (demand > demandAttoEth) {
 			_requireFresh();
 			require(demand <= commitmentIndex.eligibleActiveCommitment(conservativePrice), 'Healthy commitment insufficient');
@@ -358,11 +366,11 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 
 	/// @notice Keeper-owned acquisition with signed owner exposure and quote bounds.
 	function takeOverWithBounds(uint96 id, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds) external nonReentrant returns (uint96 receiverId) {
-		_prepareTakeover();
+		_prepareOpenOperation();
 		return _takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds);
 	}
 	function takeOverRepairAuctionBid(uint256 bidId, uint256 commitment, uint256 minimumTakeoverReward, uint256 maximumOwnRep, TakeoverBounds calldata bounds) external nonReentrant returns (uint96 receiverId) {
-		_prepareTakeover();
+		_prepareOpenOperation();
 		uint96 id = _claimRepairAuctionBid(bidId);
 		return _takeOver(msg.sender, false, id, commitment, minimumTakeoverReward, maximumOwnRep, bounds);
 	}
@@ -396,7 +404,7 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		} else if (selector == this.claimRepairAuctionBids.selector) {
 			_claimRepairAuctionBids(abi.decode(arguments, (uint256[])));
 		} else if (selector == this.takeOverWithBounds.selector || selector == this.takeOverRepairAuctionBid.selector) {
-			_prepareTakeover();
+			_prepareOpenOperation();
 			uint96 id;
 			uint256 commitment;
 			uint256 reward;
@@ -413,12 +421,6 @@ contract SecurityPoolCapitalLedger is SecurityPoolCapitalState {
 		} else {
 			revert('Not a report operation');
 		}
-	}
-
-	/// @dev Checkpoint before a takeover can materialize a bid or change position weights.
-	function _prepareTakeover() private {
-		_requireOpen();
-		_checkpointAccounting();
 	}
 
 	/// @dev The caller has required an open universe and checkpointed fees. The
